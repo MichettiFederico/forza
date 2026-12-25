@@ -1,6 +1,10 @@
-# Sur 40 · Paso del Lago
+# Sur 40 · Versión 0.4
 
 Descargá el ZIP del repositorio, extraelo completo y abrí **index.html** en Chrome o Edge con WebGL habilitado. No requiere internet. La portada es una ilustración. La pista y las camionetas se dibujan en tiempo real con Three.js.
+
+## Dos rutas de 5 km
+
+Elegí la ruta con ← y → o con los botones del menú. **Paso del Lago** tiene asfalto seco al atardecer. En **Bosque de Niebla** hay curvas diferentes, desniveles y lluvia. Frená antes de doblar porque el agarre disminuye. Cada ruta guarda su propio récord.
 
 ## Elegí cómo correr
 
@@ -15,6 +19,7 @@ Usá las flechas arriba y abajo para elegir y Enter para entrar. También podés
 | W / S o ↑ / ↓ | Acelerar / frenar y retroceder |
 | A / D o ← / → | Doblar con asistencia |
 | Espacio | Freno de mano |
+| H | Mostrar u ocultar la referencia de tu mejor contrarreloj |
 | L | Mostrar u ocultar la guía de curvas |
 | C | Cambiar entre tres cámaras |
 | R | Reubicar la pickup con dos segundos de recargo |
@@ -25,10 +30,16 @@ Usá las flechas arriba y abajo para elegir y Enter para entrar. También podés
 
 Las flechas turquesa señalan el trazado sugerido. Las naranjas recomiendan frenar. En equipos con gráficos integrados, usá **G** hasta ver **LIVIANO**. El juego intenta guardar la calidad y los tiempos en el navegador.
 
+## Cómo interpretar la contrarreloj
+
+Al mejorar tu marca se guarda una muestra de posición cada 5 metros. En el próximo intento el indicador de tiempo compara tu avance con la mejor pasada a la misma distancia. La camioneta celeste se ve cuando está adelante y cerca. No tiene colisiones. En calidad liviana se conservan el indicador y el punto del minimapa. Si tenés un récord de una versión anterior, su trayectoria estará disponible al superarlo.
+
+Al llegar, la tabla muestra el tiempo de cada tramo y la diferencia respecto del mismo tramo de tu anterior récord. En duelo se indica el acumulado. Los tiempos de paseo y duelo no reemplazan los de contrarreloj.
+
 ## Desarrollo
 
 El archivo game.js contiene la física arcade, el rival, la pista y el sonido sintetizado. paisaje.js incluye las texturas de vegetación y rocas. El terreno tiene desniveles y límites laterales. Es un recorrido cerrado de punto a punto. La representación de la Amarok y las prestaciones son aproximadas. Proyecto independiente sin afiliación con Volkswagen ni Forza.
 
-Para crear un HTML autónomo ejecutá `python build.py`. Para las pruebas opcionales instalá Playwright para Python y su Chromium y ejecutá `python smoke_test.py`. Podés definir CHROMIUM con la ruta de un navegador ya instalado. La prueba usa una sesión aislada y guarda sur40-test.png.
+Para crear un HTML autónomo ejecutá `python build.py`. Para las pruebas opcionales instalá Playwright para Python y su Chromium y ejecutá `python smoke_test.py`. Podés definir CHROMIUM con la ruta de un navegador ya instalado. La prueba usa una sesión aislada. Comprueba ambos recorridos y los tres modos, la referencia y la recuperación. Guarda capturas locales con los prefijos sur40-test y forest-.
 
 Three.js se distribuye bajo la licencia MIT de THREE-LICENSE.
