@@ -9,12 +9,58 @@ progress{display:block;width:18em;height:5px;appearance:none;margin:10px 0}progr
 #tip{top:88%;left:50%;transform:translateX(-50%);background:#ddff53;color:#112125;padding:13px 23px;text-shadow:none;white-space:nowrap;clip-path:polygon(5% 0,100% 0,95% 100%,0% 100%)}small{opacity:.86}#map{width:12em;height:8em;display:block}dialog{background:#101e2bef;color:white;border:none;padding:3em;text-align:center}dialog::backdrop{background:#06132466}button{background:#ddff53;color:#142121;font:inherit;padding:12px;border:none;cursor:pointer}
 #split{position:absolute;top:9%;left:50%;transform:translateX(-50%);background:#081522cf;padding:11px 18px;font-variant-numeric:tabular-nums}
 #result{color:#dcff51}
+:root{--lime:#dbff48}
+#home{position:absolute;inset:0;background:linear-gradient(90deg,#040b15df,transparent 69%),linear-gradient(0deg,#05121f8a,transparent 40%),url(portada.webp) 65% center/cover;display:flex;align-items:center;padding:0 6%;font-size:clamp(10px,1.04vw,19px)}
+#home[hidden], [hidden]{display:none!important}
+#home h2{font:italic 1000 min(11.6vw,21vh)/.94 Arial;margin:.1em 0 .12em;letter-spacing:-.09em;transform:skewX(-4deg)}
+#home h2 b{letter-spacing:-.095em}
+#home h3{font-size:1.1em;letter-spacing:.34em;margin:0 0 5vh}
+#home nav{display:grid;gap:1vh;width:min(30vw,390px)}
+#home button,dialog button{display:flex;align-items:center;justify-content:space-between;background:#101b28cc;color:#fff;border-left:3px solid #ffffff54;font:italic 900 1.28em Arial;text-align:left;padding:1em 1.1em;transform:skew(-6deg)}
+#home button:hover,#home button:focus-visible,#home .sel,dialog button:hover{background:var(--lime);color:#05131f;border-color:var(--lime)}
+#home button span{font:700 .66em Arial;letter-spacing:.04em;opacity:.75}
+#home em{font-style:normal;letter-spacing:.19em;position:absolute;bottom:5%;left:6%;font-size:.85em;color:#fffc}
+#home .edition{position:absolute;right:5%;bottom:5%;text-align:right}
+#home p{font-weight:500;color:#eff4ff;letter-spacing:.025em;font-size:1.05em;max-width:36vw;line-height:1.45}
+#home .tag{display:inline-block;font-style:italic;letter-spacing:.18em;font-weight:900;background:#fb5534;color:white;padding:.55em 1em;transform:skew(-6deg)}
+#home>div:first-child{margin-bottom:3vh}
+#sky{background-size:135% 67%}
+#shade{background:radial-gradient(ellipse at center,transparent 45%,#0003),linear-gradient(#030b1966,transparent 25%,transparent 67%,#05102399)}
+#map{background:radial-gradient(ellipse,#07132285,transparent 68%);width:14em;height:10em;mask-image:linear-gradient(transparent,#000 15%,black 85%,transparent)}
+#clock,#speed{font-variant-numeric:tabular-nums}
+#tach{position:absolute;bottom:-1.5em;right:-1.6em;width:18em;height:18em;pointer-events:none}
+section{right:6%;bottom:8%;text-align:center;min-width:14em}
+section progress{display:none}
+section i{border:none;color:var(--lime);margin-right:0}
+section strong{font-size:5.8em}
+section p{margin:.55em 0 1.3em;letter-spacing:.23em}
+#guide{position:absolute;left:50%;top:6%;transform:translateX(-50%);font-size:1.22em;font-style:italic;text-shadow:1px 2px 5px #111}
+#split{top:14%}
+#pos{font-size:1.26em;color:var(--lime)}
+dialog{border-top:4px solid var(--lime);border-radius:5px;padding:3em;box-shadow:0 15px 65px #0006}
+dialog button{width:100%;margin-top:1em;text-align:center;justify-content:center}
+dialog #resume{background:var(--lime);color:#09131c}
+@media(max-height:520px){#home button{padding:.55em}#home h3{margin-bottom:2vh}#home em{display:none}dialog{padding:1em}}
 </style>
 <div id="sky"></div><canvas id="screen3"></canvas><div id="shade"></div>
 <div id="split" hidden></div><header><b>SUR 40　 /　 ARGENTINA</b><h1>PASO DEL LAGO</h1><progress id="bar" max="5000" value="0"></progress><span id="meters"></span></header>
-<aside>CONTRARRELOJ<h1 id="clock">00:00.00</h1><small id="best"></small></aside>
+<aside><div id="event">CONTRARRELOJ</div><div id="pos"></div><h1 id="clock">00:00.00</h1><small id="best"></small></aside>
 <footer><canvas id="map" width="300" height="200"></canvas>AMAROK <b>V6</b><p><small id="mode"></small>　 ESC · MENÚ</p></footer>
-<section><i id="gear">N</i><strong id="speed">0</strong><p>KM/H</p><progress id="rpm" max="4800" value="850"></progress></section>
+<section><canvas width="380" height="380" id="tach"></canvas><i id="gear">N</i><strong id="speed">0</strong><p>KM/H</p><progress id="rpm" max="4800" value="850"></progress></section>
 <div id="tip">W / ↑　 ACELERÁ</div>
-<dialog id="menu"><b>SUR 40　 /　 PATAGONIA</b><h1 id="title"></h1><p id="result"></p><p>WASD o flechas · Conducir</p><p>Espacio · Freno de mano　 C · Cámara</p><p>G · Calidad　 M · Audio　 F · Pantalla completa</p><p>R · Volver a la pista　 T · Reiniciar</p><button id="resume">Continuar</button></dialog>
-<script src="three.min.js"></script><script src="game.js"></script></html>
+<div id="guide"></div>
+<div id="home">
+<div><span class="tag">PATAGONIA　 /　 ARGENTINA</span>
+<h2>SUR <b>40</b></h2>
+<h3>PASO DEL LAGO</h3>
+<nav aria-label="Modos de conducción">
+<button data-race="0" class="sel">Duelo en ruta <span>01　›</span></button>
+<button data-race="1">Contrarreloj <span>02　›</span></button>
+<button data-race="2">Paseo <span>03　›</span></button>
+</nav>
+<p id="desc">Superá a tu rival en los 5 km del paso de montaña.</p></div>
+<em>↑ ↓　 ELEGIR　　 ENTER　 SALIR A PISTA</em>
+<div class="edition">AMAROK <b>V6</b>　 /　 4×4</div>
+</div>
+<dialog id="menu"><b>SUR 40　 /　 PATAGONIA</b><h1 id="title"></h1><p id="result"></p><p>WASD o flechas · Conducir</p><p>Espacio · Freno de mano　 C · Cámara</p><p>G · Calidad　 M · Audio　 F · Pantalla completa</p><p>R · Volver a la pista　 T · Reiniciar　 L · Guía de curvas</p><button id="resume">Continuar</button><button id="back">Volver al inicio</button></dialog>
+<script src="three.min.js"></script><script src="paisaje.js"></script><script src="game.js"></script></html>

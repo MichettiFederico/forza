@@ -6,7 +6,9 @@ with sync_playwright() as pw:
     errors=[]
     p.on('pageerror',lambda error: errors.append(str(error)))
     p.goto(pathlib.Path('index.html').resolve().as_uri())
+    p.locator('[data-race="1"]').click()
     p.wait_for_function('window.THREE && document.getElementById("meters").textContent.length>0',timeout=12000)
+    p.wait_for_function('foliage.visible')
     p.screenshot(path='sur40-test.png')
     print(p.evaluate('[renderer.info.render.calls,renderer.info.render.triangles]'),flush=True)
     def run(n,buttons):
@@ -27,6 +29,24 @@ with sync_playwright() as pw:
     p.keyboard.press('Escape')
     p.keyboard.down('w');p.wait_for_timeout(1300);p.keyboard.up('w')
     assert p.evaluate('!paused&&v>0')
+    p.keyboard.press('Escape')
+    p.locator('#back').click()
+    p.locator('[data-race="0"]').click()
+    assert p.evaluate('race===0&&!home')
+    duel=run(90000,{"KeyW":True})
+    assert duel[4:]==[True,True,5]
+    print("Duelo",duel,p.evaluate('[foe,foeFinish,collisions]'))
+    assert p.evaluate('Number(localStorage.sur40)===record && record===bestSplits[4]')
+    p.locator('#back').click()
+    p.locator('[data-race="2"]').click()
+    assert p.evaluate('race===2&&document.getElementById("clock").hidden')
+    tour=run(90000,{"KeyW":True})
+    assert tour[4:]==[True,True,5]
+    assert p.evaluate('Number(localStorage.sur40)===record && record===bestSplits[4]')
+    print("Paseo",tour)
+    p.locator('#resume').click()
+    p.keyboard.press('l')
+    assert p.evaluate('!guide&&time===0&&!done&&!paused')
     assert not errors,errors
     print('OK')
     b.close()

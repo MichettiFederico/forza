@@ -1,24 +1,34 @@
-# Sur 40 | Paso del Lago
+# Sur 40 · Paso del Lago
 
-Contrarreloj ficticia de 5 km en la Patagonia. Prototipo de conducción arcade para PC. La pickup es una interpretación geométrica propia de la Amarok V6. Las prestaciones y el sonido sintetizado son aproximados. Sin afiliación con Volkswagen ni con la franquicia Forza.
+Descargá el ZIP del repositorio, extraelo completo y abrí **index.html** en Chrome o Edge con WebGL habilitado. No requiere internet. La portada es una ilustración. La pista y las camionetas se dibujan en tiempo real con Three.js.
 
-Extraé la carpeta completa y abrí index.html con Chrome o Edge con WebGL habilitado. No necesita conexión ni servidor. Si baja el rendimiento, presioná G una vez para limitar el ancho de renderizado a 854 píxeles. La interfaz conserva la resolución de la pantalla.
+## Elegí cómo correr
 
-- W o ↑ acelera. S o ↓ frena y luego retrocede.
-- A/D o ←/→ giran con asistencia. Espacio acciona el freno de mano.
-- C cambia entre seguimiento cercano, alto y cámara delantera.
-- R recupera la posición sobre la ruta y suma 2 segundos durante la carrera. T empieza de cero.
-- Esc pausa. F alterna pantalla completa. M silencia el motor.
-- G alterna entre calidad automática, liviana y alta.
+- **Duelo en ruta** — Ganale a la pickup naranja en una carrera de 5 km. El rival sigue su carril y regula la velocidad según las curvas. El minimapa lo señala en naranja.
+- **Contrarreloj** — Cruzá los cinco controles para registrar tu mejor marca local. Cada parcial se compara con la mejor carrera completa. La diferencia negativa indica que vas más rápido.
+- **Paseo** — Llegá al mirador sin rival, cronómetro visible ni cambios en el récord.
 
-Tu mejor tiempo se guarda localmente si el navegador lo permite. Los bordes de la ruta limitan la conducción. El escenario combina geometría 3D, pinos planos y un fondo panorámico generado para el proyecto. Sin tránsito ni mundo abierto.
+Usá las flechas arriba y abajo para elegir y Enter para entrar. También podés hacer clic. Acelerá para empezar.
+
+| Control | Acción |
+| --- | --- |
+| W / S o ↑ / ↓ | Acelerar / frenar y retroceder |
+| A / D o ← / → | Doblar con asistencia |
+| Espacio | Freno de mano |
+| L | Mostrar u ocultar la guía de curvas |
+| C | Cambiar entre tres cámaras |
+| R | Reubicar la pickup con dos segundos de recargo |
+| T | Reiniciar el tramo |
+| Esc | Pausar, continuar o volver al inicio desde el menú |
+| G | Calidad automática, liviana o alta |
+| M / F | Silenciar / pantalla completa |
+
+Las flechas turquesa señalan el trazado sugerido. Las naranjas recomiendan frenar. En equipos con gráficos integrados, usá **G** hasta ver **LIVIANO**. El juego intenta guardar la calidad y los tiempos en el navegador.
 
 ## Desarrollo
 
-index.html contiene la interfaz. game.js genera el entorno, el vehículo, el audio y la simulación con pasos de hasta 1/120 s. three.min.js se distribuye bajo la licencia MIT incluida en THREE-LICENSE.
+El archivo game.js contiene la física arcade, el rival, la pista y el sonido sintetizado. paisaje.js incluye las texturas de vegetación y rocas. El terreno tiene desniveles y límites laterales. Es un recorrido cerrado de punto a punto. La representación de la Amarok y las prestaciones son aproximadas. Proyecto independiente sin afiliación con Volkswagen ni Forza.
 
-## Versión 0.2
+Para crear un HTML autónomo ejecutá `python build.py`. Para las pruebas opcionales instalá Playwright para Python y su Chromium y ejecutá `python smoke_test.py`. Podés definir CHROMIUM con la ruta de un navegador ya instalado. La prueba usa una sesión aislada y guarda sur40-test.png.
 
-La cámara sigue el giro con retardo. La carrocería se inclina al frenar y doblar. El freno de mano aumenta el deslizamiento lateral. Los parciales de cada kilómetro se comparan con los de la mejor carrera completa. El menú de llegada muestra los contactos con los límites.
-
-Para ejecutar la prueba opcional desde la carpeta del juego, instalá Playwright para Python y su navegador Chromium. Ejecutá `python smoke_test.py`. Si ya tenés Chromium podés indicar la ruta al ejecutable en la variable de entorno CHROMIUM. La prueba genera una captura local y usa una sesión de navegador aislada.
+Three.js se distribuye bajo la licencia MIT de THREE-LICENSE.
