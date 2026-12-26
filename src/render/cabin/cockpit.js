@@ -310,7 +310,11 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
     const cs = cos(yaw),
       sn = sin(yaw),
       show = opponent.visible;
-    rear.position.set(x - sn * 2.8, hill(s) + 1.62 + grade(s) * cs * 2.8, -s + cs * 2.8);
+    rear.position.set(
+      x - sn * 2.8,
+      (p.track.urban ? p.track.height(x, s) : hill(s)) + 1.62 + grade(s) * cs * 2.8,
+      -s + cs * 2.8,
+    );
     rear.rotation.set(-0.095 - grade(s) * cs, PI - yaw, 0, 'YXZ');
     opponent.visible = p.racing && foe < s - 2 && foe > s - 146;
     const savedRotation = opponent.rotation.clone(),
