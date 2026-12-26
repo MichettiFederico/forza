@@ -121,6 +121,20 @@ export function trim({
     block(x - side * 13, -111, -40, 41, 12, 754, leather, 5);
     block(x - side * 19, -25, 87, 9, 260, 33, leather, 4);
     for (let j = 0; j < 4; j++) block(x - side * 54, -204, -166 + j * 26, 26, 6, 19, graphite, 2);
+    // Factory window-control pod: four recessed rocker switches and a separate lock key.
+    const switchX = x - side * 57;
+    block(switchX, -181, -96, 46, 9, 124, graphite, 5);
+    block(switchX, -176, -96, 40, 2, 116, piano, 3);
+    for (let j = 0; j < 4; j++) {
+      const z = -136 + j * 25;
+      block(switchX, -171, z, 23, 5, 18, plastic, 3);
+      block(switchX, -167.8, z, 15, 1.1, 10, metal, 1);
+      block(switchX, -166.9, z, 4, 0.7, 5, ice, 0.4);
+    }
+    block(switchX + side * 14, -171, -42, 13, 5, 17, graphite, 3);
+    block(switchX + side * 14, -167.8, -42, 7, 1, 9, metal, 1);
+    // Fine satin trim around the control pod, matching the restrained OEM cabin finish.
+    block(switchX, -174, -157, 42, 1.2, 3, metal, 0.5);
   }
   block(292, -366, -225, 181, 94, 304, leather, 19);
   block(292, -321, -213, 164, 17, 132, graphite, 6);
