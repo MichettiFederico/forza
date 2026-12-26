@@ -1,3 +1,5 @@
+import { shell } from './cabin/shell.js';
+import { seats } from './cabin/seats.js';
 import { clamp, $ } from '../core/state.js';
 const T = THREE,
   { min, max, cos, sin, abs, PI } = Math;
@@ -35,7 +37,6 @@ export function truck(w) {
       metalness: Math.min(0.9, reflectivity * 2.4),
     });
   const blue = paint(0x1268be, 0.095),
-    glass = paint(0x09131f, 0.067),
     chrome = paint(0xa8b6bf, 0.56),
     black = mat(0x101116),
     rubber = mat(0x19191b),
@@ -43,35 +44,44 @@ export function truck(w) {
   function box(x, y, z, w, h, d, m, r = 0, parent = body) {
     let g = cube;
     if (r) {
-      g = new T.BoxGeometry(w, h, d, 6, 6, 6);
-      let p = g.attributes.position,
-        v = new T.Vector3(),
-        half = new T.Vector3(w / 2 - r, h / 2 - r, d / 2 - r);
-      for (let i = 0; i < p.count; i++) {
-        v.fromBufferAttribute(p, i);
-        let q = v.clone().clamp(half.clone().negate(), half);
-        v.sub(q).normalize().multiplyScalar(r).add(q);
-        p.setXYZ(i, v.x, v.y, v.z);
+      // Round only the edge bands. Uniform subdivisions leave flat, chamfered corners.
+      r = Math.min(r, w * 0.499, h * 0.499, d * 0.499);
+      const n = 5;
+      g = new T.BoxGeometry(2, 2, 2, n, n, n);
+      const pos = g.attributes.position,
+        normal = g.attributes.normal;
+      const half = new T.Vector3(w / 2 - r, h / 2 - r, d / 2 - r),
+        point = new T.Vector3(),
+        direction = new T.Vector3();
+      for (let i = 0; i < pos.count; i++) {
+        point.fromBufferAttribute(pos, i);
+        direction.copy(point);
+        for (const axis of ['x', 'y', 'z']) {
+          direction[axis] =
+            Math.sign(point[axis]) * Math.max(0, (Math.abs(point[axis]) * n - 1) / (n - 1));
+          point[axis] = Math.sign(point[axis]) * half[axis];
+        }
+        direction.normalize();
+        point.addScaledVector(direction, r);
+        pos.setXYZ(i, point.x, point.y, point.z);
+        normal.setXYZ(i, direction.x, direction.y, direction.z);
       }
-      g.computeVertexNormals();
     }
     let o = mesh(parent, g, m, x, y, z);
     if (!r) o.scale.set(w, h, d);
     return o;
   }
   box(0, 0.47, 0, 1.64, 0.38, 5.12, black, 0.09);
-  box(0, 0.88, 0, 1.93, 0.64, 5.23, blue, 0.12);
+  shell({ box, body, blue, black, env, chrome, mesh });
+  const upholstery = seats({ texture, mesh, box, combineParts, chrome, black });
+  body.add(upholstery);
   box(0, 1.18, -1.92, 1.89, 0.15, 1.33, blue, 0.07);
   box(0, 1.231, -1.93, 0.73, 0.098, 1.21, blue, 0.047);
   for (const side of [-1, 1]) {
     const rib = box(0.47 * side, 1.236, -1.905, 0.105, 0.074, 1.255, blue, 0.036);
     rib.rotation.y = side * 0.14;
   }
-  box(0, 1.41, -0.32, 1.79, 0.59, 2.16, glass, 0.11);
-  box(0, 1.46, -1.46, 1.72, 0.068, 0.89, glass, 0.03).rotation.x = -0.69;
   box(0, 1.745, -0.22, 1.8, 0.126, 1.98, blue, 0.062);
-  box(0, 1.47, 0.75, 1.81, 0.6, 0.15, blue, 0.07);
-  box(0, 1.5, 0.83, 1.56, 0.405, 0.035, glass, 0.017);
   box(0, 1.76, 0.782, 0.45, 0.042, 0.035, led);
   box(0, 1.21, 1.71, 1.83, 0.053, 1.76, black, 0.026);
   for (let j = 0; j < 18; j++) box(0, 1.24, 0.91 + j * 0.095, 1.77, 0.009, 0.012, rubber);
@@ -144,8 +154,6 @@ export function truck(w) {
     box(0.78 * s, 1, -2.65, 0.37, 0.135, 0.05, white);
     box(0.923 * s, 1.225, 1.69, 0.07, 0.08, 1.82, blue, 0.034);
     box(0.84 * s, 1.482, 0.673, 0.156, 0.6, 0.2, blue, 0.07);
-    box(0.887 * s, 1.46, -0.36, 0.04, 0.52, 0.115, black);
-    box(0.85 * s, 1.466, -1.46, 0.095, 0.105, 0.9, blue, 0.046).rotation.x = -0.69;
     box(1.024 * s, 1.31, -1.23, 0.255, 0.158, 0.166, black, 0.07);
     box(1.025 * s, 1.361, -1.235, 0.254, 0.077, 0.167, blue, 0.038);
     box(0.99 * s, 0.32, -0.08, 0.16, 0.08, 2.26, chrome, 0.04);
@@ -368,5 +376,5 @@ export function truck(w) {
         if (child.isGroup && child.position.y > 0.3) child.rotation.x = -foe / 0.403;
     }
   }
-  return { env, box, badge, combineParts, car, opponent, position };
+  return { body, upholstery, env, box, badge, combineParts, car, opponent, position };
 }
