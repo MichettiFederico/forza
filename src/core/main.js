@@ -41,7 +41,7 @@ function start(map, racing) {
         for (const a of assets) a.dispose();
       }
       p.track = resolveMap(map);
-      world = createWorld(p.track, racing);
+      world = createWorld(p.track);
       model = truck(world);
       traffic = convoy(world.scene, model);
       render = effects(world, model, renderer, p);
