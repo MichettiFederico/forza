@@ -1,0 +1,38 @@
+export const clamp = (x, l, h) => Math.max(l, Math.min(h, x));
+export const $ = (id) => document.getElementById(id);
+export function read(k, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem('s40v7:' + k)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+export function save(k, v) {
+  try {
+    localStorage.setItem('s40v7:' + k, JSON.stringify(v));
+  } catch {}
+}
+export function createState() {
+  const options = {
+    quality: 0,
+    drive: 'AWD',
+    manual: false,
+    abs: true,
+    tcs: true,
+    stm: true,
+    line: true,
+    view: 3,
+    muted: false,
+  };
+  Object.assign(options, read('config', {}));
+  return {
+    options,
+    home: true,
+    paused: false,
+    done: false,
+    keys: {},
+    look: { pan: 0, tilt: 0, tx: 0, ty: 0 },
+    cap: 1280,
+    frames: 0,
+  };
+}

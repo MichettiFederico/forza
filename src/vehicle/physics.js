@@ -1,0 +1,188 @@
+import { clamp } from '../core/state.js';
+import { advanceAI } from './rival.js';
+const { abs, min, max, sin, cos, atan, atan2, sign, exp } = Math;
+const limits = [0, 32, 56, 82, 108, 135, 160, 185, 215];
+export function recover(p, penalty = false) {
+  const { road, slope, spawns } = p.track;
+  if (penalty && !p.racing && p.s >= p.track.end - 1) p.s = p.track.end - 30;
+  if (penalty && p.started && p.racing)
+    for (let i = 0; i < 240; i++) {
+      p.time += 1 / 120;
+      advanceAI(p, 1 / 120, false);
+    }
+  Object.assign(p, {
+    x: road(p.s) + spawns.jugador.offset,
+    v: 0,
+    yaw: atan(slope(p.s)),
+    angle: atan(slope(p.s)),
+    angular: 0,
+    steer: 0,
+    reverseDelay: 0,
+    lateral: 0,
+    roll: 0,
+    pitch: 0,
+    rollRate: 0,
+    pitchRate: 0,
+    heave: 0,
+    bounce: 0,
+    braking: false,
+    gearNow: 1,
+    wheelSpin: 0,
+    wheelAngle: 0,
+    shift: 0,
+    accel: 0,
+    hit: 0,
+    slip: 0,
+    spin: 0,
+    rpm: 820,
+    boosting: false,
+    ground: p.track.surface(spawns.jugador.offset),
+  });
+}
+export function reset(p) {
+  const { spawns } = p.track;
+  Object.assign(p, {
+    s: spawns.jugador.s,
+    foe: spawns.rival.s,
+    foeSpeed: 0,
+    foeFinish: 0,
+    started: false,
+    done: false,
+    paused: false,
+    time: 0,
+    collisions: 0,
+    top: 0,
+    boost: 1,
+    splits: [],
+    notice: '',
+    until: 0,
+    keys: {},
+  });
+  recover(p);
+}
+export function shiftGear(p, dir) {
+  if (
+    !dir ||
+    p.shift ||
+    p.gearNow + dir < 1 ||
+    p.gearNow + dir > 8 ||
+    (dir < 0 && p.v * 3.6 > limits[p.gearNow - 1] + 6)
+  )
+    return;
+  p.gearNow += dir;
+  p.shift = 0.16;
+}
+function tire(alpha, peak) {
+  const a = alpha / peak;
+  return Math.tanh(1.85 * a) * (0.78 + 0.22 / (1 + Math.max(0, abs(a) - 1) ** 2));
+}
+export function step(p, dt) {
+  const { keys: k, options: o, track: t } = p,
+    { road, grade, slope, end, checkpoints: cp } = t;
+  const up = k.KeyW || k.ArrowUp,
+    down = k.KeyS || k.ArrowDown,
+    hand = !!k.Space;
+  if (up || down) p.started = true;
+  if (!p.started || p.done) return;
+  p.time += dt;
+  p.hit = max(0, p.hit - dt);
+  if (p.racing) advanceAI(p, dt);
+  const speed = abs(p.v),
+    kmh = speed * 3.6,
+    last = p.v;
+  p.shift = max(0, p.shift - dt);
+  if (!o.manual) shiftGear(p, kmh > limits[p.gearNow] ? 1 : kmh < limits[p.gearNow - 1] - 7 ? -1 : 0);
+  const turn = +!!(k.KeyD || k.ArrowRight) - !!(k.KeyA || k.ArrowLeft);
+  p.steer += (turn - p.steer) * (1 - exp(-dt * (turn ? 5.8 : 9)));
+  const delta = (p.steer * 0.54) / (1 + 0.009 * speed * speed);
+  // Axle loads and a combined longitudinal/lateral friction budget.
+  const front = clamp(0.55 - (p.accel * 0.68) / (9.81 * 3.11), 0.32, 0.79);
+  const contact = (z) => t.surface(p.x + sin(p.yaw) * z - road(p.s + cos(p.yaw) * z));
+  const f = contact(1.4),
+    r = contact(-1.71);
+  p.ground = t.surface(p.x - road(p.s));
+  const gripF = front * 9.81 * f.agarre,
+    gripR = (1 - front) * 9.81 * r.agarre;
+  const slowing = !!((down && p.v > 0) || (up && p.v < 0));
+  p.braking = hand || slowing;
+  p.reverseDelay = down && !up && p.v <= 0 ? p.reverseDelay + dt : 0;
+  const reverse = down && (p.v < 0 || p.reverseDelay > 0.38);
+  p.boosting = !!((k.ShiftLeft || k.ShiftRight) && up && p.v > 1 && p.boost > 0 && !hand);
+  p.boost = clamp(p.boost + (p.boosting ? -0.24 : k.ShiftLeft || k.ShiftRight ? 0 : 0.046) * dt, 0, 1);
+  const gear = p.gearNow;
+  const request =
+    up && kmh < limits[gear] + 4
+      ? min(5.9 / Math.sqrt(gear), 108 / max(1, speed)) + (p.boosting ? 3 : 0)
+      : reverse
+        ? -3.4
+        : 0;
+  const available = gripR + (o.drive === 'AWD' ? gripF : 0);
+  p.spin = max(0, abs(request) - available) * (o.tcs ? 0.07 : 1);
+  const drive = (clamp(request, -available, available) * (p.shift ? 0.25 : 1)) / (1 + 0.105 * p.spin);
+  p.accel = slowing
+    ? -sign(last) * (gripF + gripR) * (o.abs ? 0.94 : 0.73)
+    : hand
+      ? -sign(last) * gripR
+      : drive;
+  const drag = p.ground.resistencia + 0.00075 * speed * speed;
+  p.v += (p.accel - (speed > 0.55 ? 9.81 * sin(grade(p.s)) * cos(p.yaw) : 0)) * dt;
+  p.v = sign(p.v) * max(0, abs(p.v) - dt * drag);
+  if ((slowing || hand) && p.v * last <= 0) p.v = 0;
+  p.v = clamp(p.v, -11, 61);
+  const reserve = Math.sqrt(max(0.065, 1 - (p.accel / (gripF + gripR)) ** 2));
+  const af = delta * sign(last) - atan2(p.lateral + 1.4 * p.angular, max(speed, 3));
+  const ar = -atan2(p.lateral - 1.71 * p.angular, max(speed, 3));
+  const fy = tire(af, f.pico) * gripF * reserve * (slowing && !o.abs ? 0.12 : 1);
+  const ry = (tire(ar, r.pico) * gripR * reserve * (hand ? 0.24 : 1)) / (1 + p.spin * 0.31);
+  p.slip = ar;
+  const low = clamp((speed - 3) / 5, 0, 1);
+  const yawAccel = (fy * 1.4 - ry * 1.71) / 2.55;
+  p.angular +=
+    dt *
+    (low * (yawAccel - p.angular * (o.stm && !hand ? 1.55 : 0.28)) +
+      (1 - low) * ((p.v * Math.tan(delta)) / 3.11 - p.angular) * 14);
+  p.angular = clamp(p.angular, -1.65, 1.65);
+  p.lateral += dt * (low * (fy + ry - p.angular * p.v) - (1 - low) * p.lateral * 12);
+  p.lateral = clamp(p.lateral, -speed * 0.6, speed * 0.6);
+  p.v *= exp(-abs(p.lateral * p.angular) * dt * 0.034);
+  p.yaw += p.angular * dt;
+  p.x += (sin(p.yaw) * p.v + cos(p.yaw) * p.lateral) * dt;
+  p.s += (cos(p.yaw) * p.v - sin(p.yaw) * p.lateral) * dt;
+  const next = cp[p.splits.length];
+  if (p.racing && p.s >= next) {
+    if (abs(p.x - road(next)) <= t.superficies[0].hasta) {
+      p.splits.push(p.time);
+      p.notice = 'CONTROL ' + p.splits.length + ' / ' + cp.length;
+      p.until = p.time + 1.5;
+      p.done = p.splits.length === cp.length;
+    } else {
+      p.s = next - 16;
+      recover(p, true);
+      p.notice = 'CONTROL OMITIDO   +2 s';
+      p.until = p.time + 2;
+    }
+  }
+  if (p.s < 0 || p.s > end || abs(p.x - road(p.s)) > t.limit - 1) {
+    p.s = clamp(p.s, 0, end);
+    p.x = road(p.s) + clamp(p.x - road(p.s), 1 - t.limit, t.limit - 1);
+    if (!p.done) {
+      p.v = p.lateral = 0;
+      p.notice = 'LÍMITE DEL VALLE · R PARA VOLVER';
+      p.until = p.time + 1;
+    }
+  }
+  p.rollRate +=
+    (clamp(p.angular * p.v * 0.006, -0.085, 0.085) - p.roll) * 82 * dt - 13 * p.rollRate * dt;
+  p.pitchRate +=
+    (clamp(((p.v - last) / dt) * 0.005, -0.067, 0.038) - p.pitch) * 90 * dt - 13 * p.pitchRate * dt;
+  const vertical = clamp(((grade(p.s + 1.6) - grade(p.s - 1.6)) * p.v * p.v) / 3.2, -6, 6);
+  p.bounce += (-vertical - 128 * p.heave - 14 * p.bounce) * dt;
+  p.heave = clamp(p.heave + p.bounce * dt, -0.06, 0.06);
+  p.roll += p.rollRate * dt;
+  p.pitch += p.pitchRate * dt;
+  p.angle += (p.yaw - p.angle) * (1 - exp(-7 * dt));
+  p.wheelAngle = delta;
+  p.wheelSpin = (p.wheelSpin || 0) - (p.v * dt) / 0.403;
+  p.rpm = clamp(820 + (kmh * 3600) / limits[gear] + p.spin * 400 - p.shift * 2500, 820, 4600);
+  p.top = max(p.top, kmh);
+}

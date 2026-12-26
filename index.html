@@ -62,26 +62,44 @@ dialog #resume{background:var(--lime);color:#09131c}
 .driving #shade{background:linear-gradient(#030d1b99,transparent 21%)}
 .driving #map{width:11em;height:8em}
 #camNotice{position:absolute;bottom:7%;right:5%;color:white;text-shadow:0 2px 4px #000;font-style:italic}
-#cab canvas{display:none}.driving footer{display:none}.driving aside{right:26%}.driving header{left:13%}</style>
+#cab canvas{display:none}.driving footer{display:none}.driving aside{right:26%}.driving header{left:13%}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:1em;background:#0003;padding:1em;accent-color:var(--lime)}
+select{background:#172f43;color:white;padding:.3em}
+#readings,#stats{position:absolute;left:4%;top:16%;background:#071622b5;padding:.75em;font-size:.86em}
+#readings{top:20%}.driving #readings{left:13%;top:16%}#stats{top:27%;left:13%}#boost{width:100%;margin:.5em 0 0}
+#home{z-index:3}
+#tip{top:69%}#menu{max-width:95vw}
+</style>
 <div id="sky"></div><canvas id="screen3"></canvas><div id="cab" hidden><canvas id="drops" width="1200" height="675"></canvas></div><div id="shade"></div>
-<div id="split" hidden></div><header><b>SUR 40　 /　 ARGENTINA</b><h1 id="stage">PASO DEL LAGO</h1><progress id="bar" max="5000" value="0"></progress><span id="meters"></span></header>
-<aside><div id="event">CONTRARRELOJ</div><div id="pos"></div><h1 id="clock">00:00.00</h1><small id="best"></small><p id="delta" hidden></p></aside>
+<div id="split" hidden></div><header><b>SUR 40　 /　 ARGENTINA</b><h1 id="stage"></h1><progress id="bar" max="5000" value="0"></progress><span id="meters"></span></header>
+<aside><div id="event"></div><div id="pos"></div><h1 id="clock">00:00.00</h1><small id="best"></small><p id="delta" hidden></p></aside>
 <footer><canvas id="map" width="300" height="200"></canvas>AMAROK <b>V6</b><p><small id="mode"></small>　 ESC · MENÚ</p></footer>
 <section><canvas width="380" height="380" id="tach"></canvas><i id="gear">N</i><strong id="speed">0</strong><p>KM/H</p><progress id="rpm" max="4800" value="850"></progress></section>
-<div id="tip">W / ↑　 ACELERÁ</div>
+<div id="tip">W / ↑　 ACELERÁ　　 ESC　 AJUSTES</div>
 <span id="camNotice" hidden></span><div id="guide"></div>
-<div id="home">
+<div id="readings"><span id="status"></span><progress id="boost" max="1"></progress></div><div id="stats" hidden></div><div id="home">
 <div><span class="tag">PATAGONIA　 /　 ARGENTINA</span>
 <h2>SUR <b>40</b></h2>
-<div id="tracks" aria-label="Ruta"><button data-track="0">Paso del Lago</button><button data-track="1">Bosque de Niebla</button></div><div id="forecast"></div>
-<nav aria-label="Modos de conducción">
-<button data-race="0" class="sel">Duelo en ruta <span>01　›</span></button>
-<button data-race="1">Contrarreloj <span>02　›</span></button>
-<button data-race="2">Paseo <span>03　›</span></button>
-</nav>
-<p id="desc">Superá a tu rival en los 5 km del paso de montaña.</p></div>
-<em>← →　 RUTA　　 ↑ ↓　 MODO　　 ENTER　 JUGAR</em>
-<div class="edition">AMAROK <b>V6</b>　 /　 4×4</div>
-</div>
-<dialog id="menu"><b>SUR 40　 /　 PATAGONIA</b><h1 id="title"></h1><p id="result"></p><div id="summary" hidden></div><div id="help"><p>WASD o flechas · Conducir</p><p>Espacio · Freno de mano　 C · Cámara　 V · Cabina</p><p>Arrastrá el mouse en cabina para mirar alrededor</p><p>G · Calidad　 M · Audio　 F · Pantalla completa</p><p>R · Volver a la pista　 T · Reiniciar　 L · Guía de curvas</p><p>H · Referencia de contrarreloj</p></div><button id="resume">Continuar</button><button id="back">Volver al inicio</button></dialog>
-<script src="three.min.js"></script><script src="paisaje.js"></script><script src="superficies.js"></script><script src="game.js"></script><script src="cabina.js"></script><script src="interior.js"></script></html>
+<div id="tracks" aria-label="Mapa"></div><div id="forecast"></div>
+<nav aria-label="Modo">
+<button data-race="0">Modo libre <span>01　›</span></button>
+<button data-race="1">Carrera <span>02　›</span></button>
+</nav><p id="desc">Elegí un modo para jugar</p></div>
+<em>← →　 MAPA　　 ↑ ↓　 MODO　　 ENTER　 JUGAR</em>
+<div class="edition">AMAROK <b>V6</b>　 /　 0.7</div></div>
+<dialog id="menu"><b>SUR 40　 /　 AMAROK V6</b><h1 id="title"></h1><p id="result"></p>
+<div id="help">
+<p>WASD o flechas · Espacio para derrapar · Shift para boost</p>
+<p>V cabina · C cámara · Arrastrá para mirar · R volver · T reiniciar</p>
+<p>Q / E cambios · H telemetría · G calidad · M audio · F pantalla completa</p>
+<div class="opts">
+<label>Tracción <select data-option="drive"><option>AWD</option><option>RWD</option></select></label>
+<label>Imagen <select data-option="quality"><option value="0">Dinámica</option><option value="1">Baja</option><option value="2">Media</option><option value="3">Alta</option></select></label>
+<label><input type="checkbox" data-option="manual"> Caja manual</label>
+<label><input type="checkbox" data-option="line"> Línea de frenada</label>
+<label><input type="checkbox" data-option="abs"> ABS</label>
+<label><input type="checkbox" data-option="tcs"> TCS</label>
+<label><input type="checkbox" data-option="stm"> Estabilidad</label>
+</div></div>
+<button id="resume">Continuar</button><button id="back">Volver al inicio</button></dialog>
+<script src="three.min.js"></script><script src="paisaje.js"></script><script src="superficies.js"></script><script type="module" src="src/core/main.js"></script></html>
