@@ -1,0 +1,126 @@
+import { $, read, save } from '../core/state.js';
+import { maps } from '../maps/registry.js';
+import { reset } from '../vehicle/physics.js';
+import { sound, mix } from '../core/audio.js';
+import { fmt } from './hud.js';
+export function menu(p, start, resize) {
+  let track = 0,
+    mode = 0;
+  const o = p.options,
+    buttons = [...document.querySelectorAll('[data-race]')];
+  const select = (i) => {
+    mode = (i + 2) % 2;
+    buttons.forEach((b, j) => b.classList.toggle('sel', j === mode));
+    $('desc').textContent = mode
+      ? 'Cruzá todos los controles y superá al rival.'
+      : 'Explorá sin reloj. Probá el agarre sobre tierra y césped.';
+  };
+  const routes = maps.map((m, i) => {
+    const el = document.createElement('button');
+    el.textContent = m.nombre;
+    el.onclick = () => choose(i);
+    $('tracks').append(el);
+    return el;
+  });
+  function choose(i) {
+    track = (i + maps.length) % maps.length;
+    routes.forEach((el, j) => el.setAttribute('aria-pressed', String(track === j)));
+    const m = maps[track];
+    $('forecast').textContent =
+      m.bioma.nombre.toUpperCase() +
+      '　 /　' +
+      m.checkpoints.at(-1) / 1000 +
+      ' KM　 /　' +
+      m.checkpoints.length +
+      ' CONTROLES';
+  }
+  function launch(i) {
+    sound();
+    start(maps[track], !!i);
+    $('home').hidden = true;
+    $('stage').textContent = p.track.nombre.toUpperCase();
+    $('bar').max = p.track.end;
+    $('event').textContent = i ? 'CARRERA · 1 / 1' : 'MODO LIBRE';
+    for (const id of ['bar', 'pos', 'clock']) $(id).hidden = !i;
+  }
+  buttons.forEach((b, i) => {
+    b.onmouseenter = b.onfocus = () => select(i);
+    b.onclick = () => launch(i);
+  });
+  choose(0);
+  select(0);
+  const settings = [...document.querySelectorAll('[data-option]')];
+  for (const el of settings)
+    el.onchange = () => {
+      o[el.dataset.option] =
+        el.type === 'checkbox'
+          ? el.checked
+          : el.dataset.option === 'quality'
+            ? Number(el.value)
+            : el.value;
+      save('config', o);
+      resize();
+    };
+  function pause() {
+    p.keys = {};
+    Object.assign(p.look, { id: null, pan: 0, tilt: 0, tx: 0, ty: 0 });
+    if (p.paused) {
+      $('menu').close();
+      p.paused = false;
+      if (p.done) reset(p);
+      return;
+    }
+    p.paused = true;
+    mix(p);
+    $('title').textContent = p.done ? (p.foeFinish ? 'SEGUNDO PUESTO' : 'PRIMER PUESTO') : 'PAUSA';
+    $('help').hidden = p.done;
+    $('result').textContent = '';
+    if (p.done) {
+      const key = 'best:' + p.track.id,
+        best = Math.min(p.time, read(key, Infinity));
+      save(key, best);
+      $('result').textContent =
+        'Tiempo ' +
+        fmt(p.time) +
+        ' · Mejor ' +
+        fmt(best) +
+        ' · Máxima ' +
+        Math.round(p.top) +
+        ' km/h · Contactos ' +
+        p.collisions;
+    }
+    for (const el of settings) {
+      const val = o[el.dataset.option];
+      if (el.type === 'checkbox') el.checked = val;
+      else el.value = val;
+    }
+    $('resume').textContent = p.done ? 'Otra carrera' : 'Continuar';
+    $('menu').showModal();
+  }
+  $('resume').onclick = pause;
+  $('menu').oncancel = (e) => {
+    e.preventDefault();
+    pause();
+  };
+  $('back').onclick = () => {
+    p.home = true;
+    p.paused = false;
+    $('menu').close();
+    $('home').hidden = false;
+    mix(p);
+  };
+  function browse(e) {
+    const k = e.code;
+    if (k === 'ArrowLeft' || k === 'ArrowRight') choose(track + (k === 'ArrowLeft' ? -1 : 1));
+    else if (k === 'ArrowDown' || k === 'ArrowUp') {
+      select(1 - mode);
+      buttons[mode].focus();
+    } else if (k === 'Enter' || k === 'Space' || k === 'KeyW') {
+      if (routes.includes(e.target) && k !== 'KeyW') return;
+      launch(mode);
+      if (k === 'KeyW') p.keys[k] = true;
+    } else return;
+    e.preventDefault();
+  }
+  return { pause, browse };
+}

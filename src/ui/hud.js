@@ -1,0 +1,96 @@
+import { $ } from '../core/state.js';
+const { abs, cos, sin, PI } = Math;
+export function fmt(t) {
+  return (
+    Math.floor(Math.round(t * 100) / 6000) +
+    ':' +
+    ((Math.round(t * 100) % 6000) / 100).toFixed(2).padStart(5, '0')
+  );
+}
+const map = $('map').getContext('2d');
+const dial = $('tach').getContext('2d');
+function instruments(speed, rpm) {
+  dial.clearRect(0, 0, 380, 380);
+  for (let i = 0; i < 62; i++) {
+    const a = (0.79 + (i / 61) * 1.42) * PI,
+      r = i % 5 ? 172 : 160;
+    dial.lineWidth = i % 5 ? 3 : 5;
+    dial.strokeStyle = i < (rpm / 4800) * 62 ? (i > 50 ? '#ff6038' : '#ddff48') : '#ffffff65';
+    dial.beginPath();
+    dial.moveTo(190 + r * cos(a), 190 + r * sin(a));
+    dial.lineTo(190 + 182 * cos(a), 190 + 182 * sin(a));
+    dial.stroke();
+  }
+}
+export function hud(p) {
+  const { s, x, v, rpm, yaw, foe, options: o, track: t, racing } = p;
+  const speed = abs(v) * 3.6;
+  if (o.view !== 3) instruments(speed, rpm);
+  $('speed').textContent = Math.round(speed);
+  $('gear').textContent = v < 0 ? 'R' : speed < 0.5 ? 'N' : p.gearNow;
+  $('clock').textContent = fmt(p.time);
+  $('bar').value = s;
+  $('pos').textContent = (s >= foe ? '1.º' : '2.º') + ' / 2　' + Math.round(abs(s - foe)) + ' m';
+  $('meters').textContent = racing
+    ? 'CONTROL ' +
+      Math.min(t.checkpoints.length, p.splits.length + 1) +
+      ' / ' +
+      t.checkpoints.length +
+      '　' +
+      Math.ceil((t.checkpoints[p.splits.length] ?? t.end) - s) +
+      ' m'
+    : p.ground.nombre.toUpperCase();
+  $('split').hidden = p.time >= p.until;
+  $('split').textContent = p.notice;
+  $('tip').hidden = p.started;
+  $('boost').value = p.boost;
+  $('status').textContent =
+    (p.boosting ? 'BOOST' : o.drive) +
+    ' · ' +
+    (o.manual ? 'M' : 'D') +
+    p.gearNow +
+    ' · ' +
+    ['AUTO', 'BAJA', 'MEDIA', 'ALTA'][o.quality];
+  $('stats').hidden = !p.telemetry;
+  if (p.telemetry)
+    $('stats').textContent =
+      (p.fps || '—') +
+      ' FPS · ' +
+      p.ground.nombre +
+      ' · ' +
+      Math.round(rpm) +
+      ' RPM · β ' +
+      ((p.slip * 180) / PI).toFixed(1) +
+      '° · ' +
+      (p.accel / 9.81).toFixed(2) +
+      ' g';
+  if (o.view === 3) return;
+  const px = (z) => 150 + 1.22 * (t.road(z) - x);
+  map.clearRect(0, 0, 300, 200);
+  map.beginPath();
+  for (let j = -36; j < 170; j += 2) map.lineTo(px(s + j), 160 - j);
+  map.lineCap = 'round';
+  map.strokeStyle = '#11203085';
+  map.lineWidth = 20;
+  map.stroke();
+  map.strokeStyle = 'white';
+  map.lineWidth = 6;
+  map.stroke();
+  if (racing) {
+    map.fillStyle = '#ff632d';
+    map.beginPath();
+    map.arc(px(foe) + t.spawns.rival.offset, 160 - foe + s, 8, 0, 7);
+    map.fill();
+  }
+  map.save();
+  map.translate(150, 160);
+  map.rotate(yaw);
+  map.fillStyle = '#dcff51';
+  map.beginPath();
+  map.moveTo(0, -20);
+  map.lineTo(14, 14);
+  map.lineTo(0, 8);
+  map.lineTo(-14, 14);
+  map.fill();
+  map.restore();
+}
