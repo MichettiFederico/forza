@@ -4,6 +4,44 @@ import { maps, resolveMap } from '../src/maps/registry.js';
 assert.equal(maps.length, 1, 'the game exposes one fixed driving location');
 assert.equal(maps[0].id, 'dique', 'Dique del Fuerte is the single default location');
 import { step, reset, recover, shiftGear } from '../src/vehicle/physics.js';
+
+{
+  const t = resolveMap(maps[0]),
+    p = createState();
+  p.track = t;
+  p.racing = false;
+  reset(p);
+  assert.equal(t.openWorld, true);
+  p.started = true;
+  p.traffic = [];
+  p.s = t.end + 12;
+  p.x = t.road(p.s) + 1.65;
+  p.yaw = Math.atan(t.slope(p.s));
+  p.v = 8;
+  p.keys = {};
+  step(p, 1 / 120);
+  assert(p.s > t.end, 'free drive continues beyond the race finish');
+
+  p.s = 100;
+  p.x = t.road(p.s) + t.limit + 1;
+  p.yaw = Math.atan(t.slope(p.s));
+  p.v = 0;
+  p.lateral = 0;
+  p.hit = 0;
+  step(p, 1 / 120);
+  assert(p.x - t.road(p.s) > t.limit - 1, 'free drive can leave the asphalt without a map clamp');
+
+  p.s = 1600;
+  p.x = t.road(p.s) + t.collisionEdges.right + 0.5;
+  p.yaw = Math.atan(t.slope(p.s)) + Math.PI / 2;
+  p.v = 10;
+  p.lateral = 0;
+  p.hit = 0;
+  const previousCollisions = p.collisions;
+  step(p, 1 / 120);
+  assert(p.collisions > previousCollisions, 'the lakeside guardrail produces a real collision');
+  assert(p.x - t.road(p.s) <= t.collisionEdges.right + 0.001, 'the guardrail blocks further passage');
+}
 for (const map of maps) {
   const p = createState(),
     t = resolveMap(map);
