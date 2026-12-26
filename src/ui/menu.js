@@ -1,5 +1,5 @@
 import { $, read, save } from '../core/state.js';
-import { maps } from '../maps/registry.js';
+import { selectable as maps } from '../maps/registry.js';
 import { reset } from '../vehicle/physics.js';
 import { sound, mix } from '../core/audio.js';
 import { fmt } from './hud.js';
@@ -12,6 +12,13 @@ export function menu(p, start, resize) {
   const o = p.options,
     buttons = [...document.querySelectorAll('[data-race]')];
   const select = (i) => {
+    if (maps[track].urban) {
+      mode = 0;
+      buttons[0].classList.add('sel');
+      buttons[1].classList.remove('sel');
+      $('desc').textContent = 'Doblá en las esquinas. Con Esc abrís el plano y elegís destino.';
+      return;
+    }
     mode = (i + 2) % 2;
     buttons.forEach((b, j) => b.classList.toggle('sel', j === mode));
     $('desc').textContent = mode
@@ -30,18 +37,23 @@ export function menu(p, start, resize) {
     routes.forEach((el, j) => el.setAttribute('aria-pressed', String(track === j)));
     const m = maps[track];
     save('lastMap', m.id);
+    buttons[1].hidden = m.urban === true;
+    select(mode);
     document.querySelector('#home .tag').textContent = m.bioma.nombre.toUpperCase() + '　 /　 ARGENTINA';
-    $('forecast').textContent =
-      m.bioma.nombre.toUpperCase() +
-      '　 /　' +
-      m.checkpoints.at(-1) / 1000 +
-      ' KM　 /　' +
-      m.checkpoints.length +
-      ' CONTROLES';
+    $('forecast').textContent = m.urban
+      ? m.km + ' KM DE VÍAS  /  ' + m.places.length + ' DESTINOS'
+      : m.bioma.nombre.toUpperCase() +
+        '　 /　' +
+        m.checkpoints.at(-1) / 1000 +
+        ' KM　 /　' +
+        m.checkpoints.length +
+        ' CONTROLES';
   }
   function launch(i) {
+    if (maps[track].urban) i = 0;
     sound();
     start(maps[track], !!i);
+    document.body.classList.toggle('urban', !!p.track.urban);
     $('home').hidden = true;
     $('stage').textContent = p.track.nombre.toUpperCase();
     $('bar').max = p.track.end;
@@ -77,6 +89,8 @@ export function menu(p, start, resize) {
     }
     p.paused = true;
     mix(p);
+    $('cityPanel').hidden = !p.track.urban;
+    if (p.track.urban) p.track.panel(p, pause);
     $('title').textContent = p.done ? (p.foeFinish ? 'SEGUNDO PUESTO' : 'PRIMER PUESTO') : 'PAUSA';
     $('help').hidden = p.done;
     $('result').textContent = '';
@@ -108,6 +122,7 @@ export function menu(p, start, resize) {
     pause();
   };
   $('back').onclick = () => {
+    document.body.classList.remove('urban');
     p.home = true;
     p.paused = false;
     $('menu').close();
