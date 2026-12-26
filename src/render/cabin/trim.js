@@ -148,4 +148,49 @@ export function trim({
 
   block(788, -113, -301, 113, 18, 304, leather, 8);
   bar([829, -128, -435], [715, 177, -291], 28, leather);
+
+  // Roof console, sun visors and grab handles: restrained factory-finish details.
+  block(291, 146, -407, 118, 17, 55, graphite, 8);
+  block(291, 138, -404, 105, 7, 45, plastic, 5);
+  block(291, 134, -400, 37, 2, 24, piano, 3);
+  block(291, 132, -397, 28, 1.2, 16, ice, 2);
+  for (const side of [-1, 1]) {
+    const x = 291 + side * 39;
+    ring(7, 1.1, metal, x, 135, -398, fixed, 28);
+    mesh(fixed, new T.CircleGeometry(5, 24), ice, x, 135, -396);
+    block(x, 128, -400, 13, 2, 10, rubberized, 3);
+  }
+  label('SOS', 291, 128, -394, 13, 4);
+  // Hinged visors sit close to the headliner and do not obstruct the windscreen.
+  for (const side of [-1, 1]) {
+    const x = 291 + side * 154;
+    block(x, 145, -351, 126, 9, 72, leather, 8);
+    block(x, 139, -351, 112, 1.5, 62, plastic, 5);
+    bar([x - side * 49, 151, -385], [x + side * 49, 151, -385], 3.2, metal);
+    // Folded roof grab handles, with satin end caps.
+    const hx = side < 0 ? -280 : 862;
+    bar([hx, 144, -332], [hx, 144, -271], 4.2, graphite);
+    bar([hx - 14, 144, -332], [hx + 14, 144, -332], 3.2, metal);
+    bar([hx - 14, 144, -271], [hx + 14, 144, -271], 3.2, metal);
+    for (const z of [-332, -271]) {
+      block(hx, 144, z, 11, 7, 8, plastic, 2);
+    }
+  }
+  // Door speaker grilles: shallow OEM perforated inserts, not oversized aftermarket pods.
+  for (const side of [-1, 1]) {
+    const x = side < 0 ? -325 : 812;
+    const face = x - side * 27;
+    ring(34, 2.1, graphite, face, -305, -115, fixed, 48);
+    ring(29, 1.1, metal, face - side * 0.5, -305, -115, fixed, 48);
+    mesh(fixed, new T.CircleGeometry(27, 40), rubberized, face - side, -305, -115);
+    for (let i = -3; i <= 3; i++) {
+      for (let j = -3; j <= 3; j++) {
+        if (i * i + j * j < 16) {
+          const dot = mesh(fixed, new T.CircleGeometry(0.85, 8), graphite,
+            face - side * 2, -305 + i * 6, -115 + j * 6);
+          dot.rotation.y = side * Math.PI / 2;
+        }
+      }
+    }
+  }
 }
