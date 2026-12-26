@@ -15,3 +15,15 @@ export function lateralReserve(longitudinalForce, availableGrip) {
   const utilization = clamp(Math.abs(longitudinalForce) / availableGrip, 0, 1);
   return Math.sqrt(Math.max(0.065, 1 - utilization * utilization));
 }
+
+// Semi-implicit damped spring used by the body and suspension response.
+export function springStep(position, velocity, target, dt, stiffness, damping, limit) {
+  let nextVelocity = velocity + ((target - position) * stiffness - velocity * damping) * dt;
+  let nextPosition = position + nextVelocity * dt;
+  if (Number.isFinite(limit)) {
+    const bounded = clamp(nextPosition, -limit, limit);
+    if (bounded !== nextPosition && Math.sign(nextVelocity) === Math.sign(nextPosition)) nextVelocity = 0;
+    nextPosition = bounded;
+  }
+  return [nextPosition, nextVelocity];
+}
