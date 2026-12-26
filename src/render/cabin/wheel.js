@@ -50,6 +50,20 @@ export function wheel({
     block(side * 22, -54, 1, 10, 62, 9, graphite, 4, rim).rotation.z = side * 0.24;
     block(side * 68, 6, -59, 65, 8, 10, plastic, 4, column).rotation.z = side * 0.15;
   }
+  // Proper lower spoke with a satin insert, keeping the original three-spoke wheel.
+  block(0, -39, -1, 23, 61, 14, plastic, 7, rim);
+  block(0, -50, 7, 13, 39, 2.4, metal, 1, rim);
+  block(0, -67, 7.4, 8, 7, 2.5, graphite, 1, rim);
+  block(0, -56, 8.5, 8, 1.1, 0.8, keyLine, 0, rim);
+
+  // Multifunction controls receive small tactile separators and scroll wheels.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i++)
+      block(side * 57, -2 + i * 6, 12.1, 33, 0.75, 0.8, keyLine, 0, rim);
+    ring(4.2, 1.05, metal, side * 77, -8, 11.5, rim, 32);
+    mesh(rim, new T.CircleGeometry(3.1, 24), piano, side * 77, -8, 12.5);
+  }
+
   block(0, 0, 6, 84, 70, 27, plastic, 13, rim);
   ring(17.6, 1.6, metal, 0, 1, 20, rim);
   mesh(rim, new T.CircleGeometry(16.7, 48), new T.MeshBasicMaterial({ map: badge }), 0, 1, 21);
