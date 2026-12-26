@@ -97,3 +97,27 @@ for (const map of maps) {
   assert.equal(spawnTraffic(t, true).length > 0, t.traffic.duringRace);
 }
 console.log('OK: Ultra, analog axes, traffic, contacts');
+
+{
+  const p = createState();
+  p.track = resolveMap(maps[0]);
+  reset(p);
+  assert.equal(p.options.manual, true);
+  for (let g = 2; g <= 6; g++) {
+    shiftGear(p, 1);
+    assert.equal(p.gearNow, g);
+    for (let i = 0; i < 31; i++) step(p, 1 / 120);
+  }
+  shiftGear(p, 1);
+  assert.equal(p.gearNow, 6);
+  p.v = 55;
+  shiftGear(p, -4);
+  assert.equal(p.gearNow, 6);
+  p.options.manual = false;
+  shiftGear(p, 2);
+  assert.equal(p.gearNow, 8);
+  p.options.manual = true;
+  step(p, 1 / 120);
+  assert.equal(p.gearNow, 6);
+  console.log('OK: six-speed manual, downshift lock, automatic switch');
+}

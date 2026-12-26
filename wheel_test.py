@@ -25,6 +25,7 @@ with sync_playwright() as pw:
   p.wait_for_function("document.querySelector('#status').textContent.includes('ULTRA')")
  try:
   drive()
+  p.keyboard.press("Escape");p.uncheck("[data-option=manual]");p.click("#resume");frames()
   assert p.evaluate('screen3.width===1600 && screen3.height===1000')
   p.keyboard.press('Escape')
   p.select_option('[data-option=quality]','1')
