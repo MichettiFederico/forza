@@ -160,7 +160,7 @@ export function trim({
     mesh(fixed, new T.CircleGeometry(5, 24), ice, x, 135, -396);
     block(x, 128, -400, 13, 2, 10, rubberized, 3);
   }
-  label('SOS', 291, 128, -394, 13, 4);
+  label('LIGHT', 291, 128, -394, 18, 4);
   // Hinged visors sit close to the headliner and do not obstruct the windscreen.
   for (const side of [-1, 1]) {
     const x = 291 + side * 154;
@@ -182,7 +182,8 @@ export function trim({
     const face = x - side * 27;
     ring(34, 2.1, graphite, face, -305, -115, fixed, 48).rotation.y = side * Math.PI / 2;
     ring(29, 1.1, metal, face - side * 0.5, -305, -115, fixed, 48).rotation.y = side * Math.PI / 2;
-    mesh(fixed, new T.CircleGeometry(27, 40), rubberized, face - side, -305, -115);
+    const speakerFace = mesh(fixed, new T.CircleGeometry(27, 40), rubberized, face - side, -305, -115);
+    speakerFace.rotation.y = side * Math.PI / 2;
     for (let i = -3; i <= 3; i++) {
       for (let j = -3; j <= 3; j++) {
         if (i * i + j * j < 16) {
