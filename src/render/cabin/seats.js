@@ -2,19 +2,19 @@
 export function seats({ texture, mesh, box, combineParts, chrome, black }) {
   const T = THREE;
   const grain = texture(512, 512, (c) => {
-    c.fillStyle = '#a96843';
+    c.fillStyle = '#292b2d';
     c.fillRect(0, 0, 512, 512);
     let seed = 71;
     for (let i = 0; i < 80000; i++) {
       seed = (seed * 16807) % 2147483647;
-      c.fillStyle = i % 2 ? '#ffd19627' : '#2a130a36';
+      c.fillStyle = i % 2 ? '#aeb2b526' : '#08090a42';
       c.fillRect(seed % 512, (seed >> 9) % 512, 1.7, 1.2);
     }
     for (let y = 0; y < 512; y += 8)
       for (let x = 0; x < 512; x += 8) {
-        c.fillStyle = '#48271c96';
+        c.fillStyle = '#10121478';
         c.fillRect(x, y, 2, 2);
-        c.fillStyle = '#fff2c742';
+        c.fillStyle = '#c3c5c52b';
         c.fillRect(x, y + 2, 2, 1);
       }
     for (const side of [-1, 1])
@@ -22,11 +22,11 @@ export function seats({ texture, mesh, box, combineParts, chrome, black }) {
         c.beginPath();
         c.moveTo(k, 0);
         c.lineTo(k + side * 512, 512);
-        c.strokeStyle = '#40221140';
+        c.strokeStyle = '#11131538';
         c.lineWidth = 7;
         c.setLineDash([]);
         c.stroke();
-        c.strokeStyle = '#f6c88b9a';
+        c.strokeStyle = '#b9bcbf55';
         c.lineWidth = 1.7;
         c.setLineDash([6, 4]);
         c.stroke();
@@ -38,8 +38,8 @@ export function seats({ texture, mesh, box, combineParts, chrome, black }) {
     bumpMap: grain,
     bumpScale: 0.0012,
   });
-  const hide = new T.MeshStandardMaterial({ color: 0x834329, roughness: 0.6 });
-  const piping = new T.MeshLambertMaterial({ color: 0xd49d72 });
+  const hide = new T.MeshStandardMaterial({ color: 0x292b2e, roughness: 0.72 });
+  const piping = new T.MeshLambertMaterial({ color: 0x777b7e });
   const set = new T.Group();
   const add = (x, y, z, w, h, d, m, r = 0) => box(x, y, z, w, h, d, m, r, set);
   function back(x, z, front) {
