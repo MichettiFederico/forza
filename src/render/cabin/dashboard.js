@@ -65,13 +65,13 @@ export function dashboard({
     ring(41.6, 0.6, ice, x, y, -424);
     const marks = texture(384, 384, (c) => {
       const g = c.createRadialGradient(192, 192, 5, 192, 192, 191);
-      g.addColorStop(0, '#1e2833');
-      g.addColorStop(0.7, '#070d14');
-      g.addColorStop(1, '#273746');
+      g.addColorStop(0, '#303438');
+      g.addColorStop(0.7, '#090a0b');
+      g.addColorStop(1, '#45494c');
       c.fillStyle = g;
       c.fillRect(0, 0, 384, 384);
       c.translate(192, 192);
-      c.fillStyle = '#daefff';
+      c.fillStyle = '#e8e8e3';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       // Satin inner bevel, graduated scale and the diesel red zone.
@@ -83,15 +83,15 @@ export function dashboard({
         c.stroke();
       }
       for (let r = 34; r < 100; r += 4) arc(r, 0, 2 * PI, '#859eba15', 1.3);
-      arc(180, 2.44, 6.98, '#418bba', 6);
-      arc(178, 2.44, 6.98, '#daeeff', 1.3);
+      arc(180, 2.44, 6.98, '#c7c9c8', 5);
+      arc(178, 2.44, 6.98, '#f1f0e9', 1.3);
       if (side < 0) arc(173, 5.77, 6.98, '#ed3c25', 14);
       arc(105, 2.44, 6.98, '#547489', 2);
       const n = side < 0 ? 6 : 12;
       for (let i = 0; i <= n * 5; i++) {
         const a = 2.44 + (4.54 * i) / (n * 5),
           big = i % 5 === 0;
-        c.strokeStyle = side < 0 && i > 21 ? '#ff5128' : '#e1f4ff';
+        c.strokeStyle = side < 0 && i > 21 ? '#d94a3f' : '#e8e8e3';
         c.lineWidth = big ? 5 : 2;
         c.beginPath();
         c.moveTo(174 * cos(a), 174 * sin(a));

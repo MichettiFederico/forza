@@ -21,13 +21,13 @@ export function trim({
   rim,
 }) {
   const T = THREE,
-    cognac = new T.MeshPhongMaterial({ color: 0x85482d, shininess: 18 }),
+    cognac = new T.MeshPhongMaterial({ color: 0x292c2f, shininess: 16 }),
     silver = flat(0xc1d1da);
   function label(text, x, y, z, w, h, parent = fixed) {
     const atlas = texture(256, 64, (c) => {
-      c.fillStyle = '#101418';
+      c.fillStyle = '#17191b';
       c.fillRect(0, 0, 256, 64);
-      c.fillStyle = '#e1eff5';
+      c.fillStyle = '#e2e3df';
       c.font = 'bold 44px Arial';
       c.textAlign = 'center';
       c.fillText(text, 128, 48, 244);

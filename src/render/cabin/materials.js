@@ -50,15 +50,15 @@ export function materials({ texture, flat }, env) {
     }
     return m;
   }
-  const leather = finish(0x242730, 18, 0.16),
-    dash = finish(0x292d34, 9, 0.2);
-  const rubberized = finish(0x10141a, 10, 0.11),
-    plastic = finish(0x161a21, 27);
-  const metal = finish(0x9babb5, 88, 0, 0.25),
-    graphite = finish(0x3a4048, 60, 0, 0.08);
+  const leather = finish(0x25282b, 22, 0.13),
+    dash = finish(0x303337, 12, 0.17);
+  const rubberized = finish(0x17191b, 12, 0.09),
+    plastic = finish(0x24272a, 24);
+  const metal = finish(0x9da2a5, 72, 0, 0.18),
+    graphite = finish(0x45494c, 42, 0, 0.05);
   const piano = finish(0x06090c, 70, 0, 0.035),
     inset = flat(0x050609),
-    thread = finish(0xa8b1b4, 12),
-    ice = flat(0x70c5ea);
+    thread = finish(0x85898c, 12),
+    ice = flat(0xd5c39a);
   return { leather, dash, rubberized, plastic, metal, graphite, piano, inset, thread, ice };
 }
