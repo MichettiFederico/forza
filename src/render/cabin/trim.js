@@ -133,7 +133,9 @@ export function trim({
   block(291, -343, -267, 181, 3, 100, plastic, 5);
   block(291, -342, -214, 178, 2, 3, metal, 1);
   for (const x of [244, 338]) {
-    mesh(fixed, new T.CylinderGeometry(20, 18, 13, 40), piano, x, -333, -268);
+    mesh(fixed, new T.CylinderGeometry(20, 18, 13, 40, 1, true), graphite, x, -333, -268);
+    const cupBase = mesh(fixed, new T.CircleGeometry(17, 36), piano, x, -339.35, -268);
+    cupBase.rotation.x = -Math.PI / 2;
     const lip = ring(19, 1.8, metal, x, -326.3, -268);
     lip.rotation.x = Math.PI / 2;
     ring(13, 0.9, graphite, x, -326.5, -268).rotation.x = Math.PI / 2;
