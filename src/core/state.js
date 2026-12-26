@@ -27,7 +27,10 @@ export function createState() {
   };
   const saved = read('config', {});
   Object.assign(options, saved);
-  if (saved.panorama === undefined) options.manual = true;
+  // Start every new session in the six-speed manual box and cockpit view,
+  // while still allowing temporary changes from the pause settings.
+  options.manual = true;
+  options.view = 3;
   if (![0, 1, 2, 3].includes(options.quality)) options.quality = 3;
   return {
     options,
