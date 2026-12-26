@@ -106,6 +106,19 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
       c.fillStyle = '#daefff';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
+      // Satin inner bevel, graduated scale and the diesel red zone.
+      function arc(r, a, b, col, w) {
+        c.strokeStyle = col;
+        c.lineWidth = w;
+        c.beginPath();
+        c.arc(0, 0, r, a, b);
+        c.stroke();
+      }
+      for (let r = 34; r < 100; r += 4) arc(r, 0, 2 * PI, '#859eba15', 1.3);
+      arc(180, 2.44, 6.98, '#418bba', 6);
+      arc(178, 2.44, 6.98, '#daeeff', 1.3);
+      if (side < 0) arc(173, 5.77, 6.98, '#ed3c25', 14);
+      arc(105, 2.44, 6.98, '#547489', 2);
       const n = side < 0 ? 6 : 12;
       for (let i = 0; i <= n * 5; i++) {
         const a = 2.44 + (4.54 * i) / (n * 5),
@@ -117,14 +130,15 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
         c.lineTo((big ? 151 : 162) * cos(a), (big ? 151 : 162) * sin(a));
         c.stroke();
         if (big) {
-          c.font = 'bold 21px Arial';
+          c.font = 'bold 24px Arial';
           c.fillText(side < 0 ? i / 5 : i * 4, 132 * cos(a), 132 * sin(a));
         }
       }
-      c.font = '16px Arial';
+      c.font = 'bold 17px Arial';
       c.fillText(side < 0 ? '×1000 rpm' : 'km/h', 0, 68);
     });
     mesh(fixed, new T.CircleGeometry(43, 64), new T.MeshBasicMaterial({ map: marks }), x, y, -426);
+    ring(5.4, 0.85, metal, x, y, -417);
     const pivot = new T.Group();
     pivot.position.set(x, y, -421);
     unit.add(pivot);
@@ -159,6 +173,27 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
     ring(6, 1.5, metal, x, -190, -437);
     ring(5, 1, plastic, x, -190, -436);
   }
+  // Knurled rotary encoders and the backlit strip under the navigation glass.
+  for (const x of [214, 368]) {
+    mesh(fixed, new T.CircleGeometry(4.8, 32), piano, x, -190, -434);
+    block(x, -186, -433, 1, 2, 1, ice);
+    for (let i = 0; i < 20; i++) {
+      const a = (PI * i) / 10;
+      block(x + 6 * cos(a), -190 + 6 * sin(a), -435, 1.9, 0.55, 1, graphite).rotation.z = a;
+    }
+  }
+  block(291, -222, -434, 161, 12, 12, piano, 4);
+  const buttons = texture(768, 56, (c) => {
+    c.fillStyle = '#0b1016';
+    c.fillRect(0, 0, 768, 56);
+    c.font = 'bold 32px Arial';
+    c.textAlign = 'center';
+    ['RADIO', 'MEDIA', '△', 'NAV', 'MENU'].forEach((label, i) => {
+      c.fillStyle = i === 2 ? '#ff583b' : i === 3 ? '#66d5ff' : '#c6ced9';
+      c.fillText(label, 77 + 153 * i, 40);
+    });
+  });
+  display(buttons, 291, -222, -427, 147, 10);
   wheel({
     column,
     rim,
