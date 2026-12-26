@@ -10,7 +10,10 @@ with sync_playwright() as pw:
     p.locator('[data-race="1"]').click()
     p.wait_for_function('window.THREE && document.getElementById("meters").textContent.length>0',timeout=12000)
     p.wait_for_function('foliage.visible')
+    p.wait_for_function('view===3 && dashboardReady && groundImage.complete && !car.visible')
     p.screenshot(path='sur40-test.png')
+    p.keyboard.press('v')
+    p.wait_for_function('view===0 && car.visible')
     print(p.evaluate('[renderer.info.render.calls,renderer.info.render.triangles]'),flush=True)
     def run(n,buttons):
         return p.evaluate("""([n,buttons])=>{keys=buttons;for(let j=0;j<n&&!done;j++)step(1/120);keys={};return [v,roll,s,time,done,paused,splits.length]}""",[n,buttons])

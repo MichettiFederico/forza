@@ -62,8 +62,8 @@ dialog #resume{background:var(--lime);color:#09131c}
 .driving #shade{background:linear-gradient(#030d1b99,transparent 21%)}
 .driving #map{width:11em;height:8em}
 #camNotice{position:absolute;bottom:7%;right:5%;color:white;text-shadow:0 2px 4px #000;font-style:italic}
-</style>
-<div id="sky"></div><canvas id="screen3"></canvas><div id="cab" hidden><canvas id="drops" width="1200" height="675"></canvas><canvas id="trim"></canvas><canvas id="panel" width="1600" height="900"></canvas></div><div id="shade"></div>
+#cab canvas{display:none}.driving footer{display:none}.driving aside{right:26%}.driving header{left:13%}</style>
+<div id="sky"></div><canvas id="screen3"></canvas><div id="cab" hidden><canvas id="drops" width="1200" height="675"></canvas></div><div id="shade"></div>
 <div id="split" hidden></div><header><b>SUR 40　 /　 ARGENTINA</b><h1 id="stage">PASO DEL LAGO</h1><progress id="bar" max="5000" value="0"></progress><span id="meters"></span></header>
 <aside><div id="event">CONTRARRELOJ</div><div id="pos"></div><h1 id="clock">00:00.00</h1><small id="best"></small><p id="delta" hidden></p></aside>
 <footer><canvas id="map" width="300" height="200"></canvas>AMAROK <b>V6</b><p><small id="mode"></small>　 ESC · MENÚ</p></footer>
@@ -83,5 +83,5 @@ dialog #resume{background:var(--lime);color:#09131c}
 <em>← →　 RUTA　　 ↑ ↓　 MODO　　 ENTER　 JUGAR</em>
 <div class="edition">AMAROK <b>V6</b>　 /　 4×4</div>
 </div>
-<dialog id="menu"><b>SUR 40　 /　 PATAGONIA</b><h1 id="title"></h1><p id="result"></p><div id="summary" hidden></div><div id="help"><p>WASD o flechas · Conducir</p><p>Espacio · Freno de mano　 C · Cámara　 V · Cabina</p><p>G · Calidad　 M · Audio　 F · Pantalla completa</p><p>R · Volver a la pista　 T · Reiniciar　 L · Guía de curvas</p><p>H · Referencia de contrarreloj</p></div><button id="resume">Continuar</button><button id="back">Volver al inicio</button></dialog>
-<script src="three.min.js"></script><script src="paisaje.js"></script><script src="superficies.js"></script><script src="game.js"></script><script src="interior.js"></script></html>
+<dialog id="menu"><b>SUR 40　 /　 PATAGONIA</b><h1 id="title"></h1><p id="result"></p><div id="summary" hidden></div><div id="help"><p>WASD o flechas · Conducir</p><p>Espacio · Freno de mano　 C · Cámara　 V · Cabina</p><p>Arrastrá el mouse en cabina para mirar alrededor</p><p>G · Calidad　 M · Audio　 F · Pantalla completa</p><p>R · Volver a la pista　 T · Reiniciar　 L · Guía de curvas</p><p>H · Referencia de contrarreloj</p></div><button id="resume">Continuar</button><button id="back">Volver al inicio</button></dialog>
+<script src="three.min.js"></script><script src="paisaje.js"></script><script src="superficies.js"></script><script src="game.js"></script><script src="cabina.js"></script><script src="interior.js"></script></html>

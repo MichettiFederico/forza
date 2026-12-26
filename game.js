@@ -63,11 +63,15 @@ const road=s=>wet?24*sin(.013*s)-14*sin(.025*s)+47*sin(.005*s)+5*sin(.033*s):34*
 const hill=z=>wet?7+4*sin(.015*z)+1.65*cos(.026*z):5+3.3*sin(z*.012)+1.3*sin(z*.021)-1.2*cos(z*.017);
 const grade=z=>Math.atan((hill(z+3)-hill(z-3))/6);
 function strip(a,b,l,r,h1,h2,m,repeat=1){
- let p=[],uv=[],idx=[];
+ let p=[],uv=[],idx=[],shades=[];
  for(let s=a,i=0;s<=b;s+=3,i+=2){
  let x=road(s),y=m===water?0:hill(s);p.push(x+l,y+h1,-s,x+r,y+h2,-s);uv.push(0,s/12,repeat,s/12);
+ for(const edge of [l,r]){
+  const shade=wet||m===water?1:canopy(s+edge*.8);
+  shades.push(shade*.97,shade,shade*.95+.05)
+ }
  if(s>a)idx.push(i-2,i-1,i,i-1,i+1,i)}
- let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();mesh(scene,g,m)
+ let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.setAttribute('color',new T.Float32BufferAttribute(shades,3));m.vertexColors=true;g.computeVertexNormals();mesh(scene,g,m)
 }
 const pine=texture(256,512,c=>{
  c.fillStyle='#3d281f';c.fillRect(123,60,10,452);
@@ -119,6 +123,23 @@ function grove(trees,rocks,tufts){
  foliage.vertexColors=true;mesh(scene,g,foliage)
 }
 const steel=mat(0x878886),white=flat(0xf5efe0),red=flat(0xec4413);
+function canopy(z){
+ return 1-.53*clamp((sin(z*.136)+sin(z*.037)+.45*sin(z*.86)-.25)*.82,0,1)
+}
+// A galvanized W-beam with two ridges and a folded top edge.
+const galvanized=new T.MeshPhongMaterial({color:0x88949a,specular:0xb6c2ce,shininess:36,side:T.DoubleSide});
+function barrier(a,b){
+ const profile=[[.05,.31],[-.052,.35],[-.052,.397],[.027,.455],[.027,.48],[-.052,.545],[-.052,.594],[.05,.633],[.094,.625]];
+ const pos=[],idx=[];
+ for(let z=a;z<=b;z+=3){
+  const base=pos.length/3,n=profile.length;
+  profile.forEach(([dx,dy],k)=>{
+   pos.push(road(z)+6.43+dx,hill(z)+dy,-z);
+   if(base&&k){const i=base+k;idx.push(i-n-1,i-1,i,i-n-1,i,i-n)}
+  })
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();mesh(scene,g,galvanized)
+}
 function buildRoad(){
 for(let a=-150;a<5400;a+=150){
  const b=a+150;
@@ -129,11 +150,11 @@ for(let a=-150;a<5400;a+=150){
  }
  else{strip(a,b,5,16,-.01,-1.6,grass);strip(a,b,16,34,-1.6,-14,grass,2);
  strip(a,b,15,320,-1.4,-1.4,water,7);}
- strip(a,b,6.5,6.5,.32,.63,new T.MeshBasicMaterial({color:0x96918a,side:T.DoubleSide}));
+ barrier(a,b);
  let tufts=[],shadows=[],trees=[],posts=[],rocks=[],markers=[],reflect=[];
  for(let s=a;s<b;s+=3){
  let x=road(s);
- posts.push([x+6.5,.23,-s,.13,.9,.15]);
+ posts.push([x+6.55,.185,-s,.115,.858,.15]);
  if(s%15===0)for(let side of [-1,1]){
  markers.push([x+side*5.55,.37,-s,.13,.86,.14]);reflect.push([x+side*5.55,.64,-s+.08,.14,.13,.02])}
  for(let j=0;j<3;j++){
@@ -295,8 +316,12 @@ let roll=0,pitch=0,rollRate=0,pitchRate=0,lateral=0,angle=0,shift=0;
 let splits=[],bestSplits=[],splitUntil=0,collisions=0,gearNow=1;
 try{bestSplits=JSON.parse(localStorage.sur40Splits||'[]')||[]}catch{}
 const shiftPoints=[0,32,56,82,108,135,160,185];
-let keys={},x,s,v,yaw,steer,time,paused=false,done=false,view=0,started=false,record=Infinity;
-try{record=+localStorage.sur40||Infinity}catch{}
+let keys={},x,s,v,yaw,steer,time,paused=false,done=false,view=3,started=false,record=Infinity;
+try{
+ record=+localStorage.sur40||Infinity;
+ const camera=localStorage.getItem('sur40Camera');
+ if(camera!==null&&/^[0-3]$/.test(camera))view=Number(camera)
+}catch{}
 // The opponent follows the same centreline and adjusts speed before each bend.
 const opponent=car.clone(true),copper=paint(0xff6024,.12),rear=flat(0xfa1709);
 opponent.traverse(o=>{if(o.material===blue)o.material=copper;if(o.material===led)o.material=rear});
@@ -367,7 +392,14 @@ wetSurface.onBeforeCompile=shader=>{
  float pool=smoothstep(.1,.6,noise*1.9+.19*sin(pos.x*3.2+sin(pos.z*.73)));
  float fres=pow(1.-clamp(abs(dir.y),0.,1.),3.);
  float sky=clamp(1.-abs(dir.x+.15*dir.y)*1.9+ripple,0.,1.);
- diffuseColor.rgb=diffuseColor.rgb*.54+vec3(.48,.64,.76)*fres*sky*(.12+.41*pool);
+ float scatter=.78+.22*sin(pos.x*5.9+sin(pos.x*3.4)+pos.z*.13+noise*3.);
+ diffuseColor.rgb=diffuseColor.rgb*.49+vec3(.48,.64,.76)*fres*sky*(.12+.41*pool)*scatter;
+ vec2 beam=pos.xz-tail.xy;
+ float depth=-beam.y;
+ float lane=abs(beam.x-beam.y*tail.z);
+ float width=1.6+max(depth,0.)*.19;
+ float cone=smoothstep(2.,6.,depth)*(1.-smoothstep(10.,32.,depth))*(1.-smoothstep(width*.42,width,lane));
+ diffuseColor.rgb+=cone*(vec3(.119,.127,.112)+diffuseColor.rgb*.65);
  for(int k=0;k<2;k++){
    vec3 lamp=k==0?tail:rival;
    vec2 p=pos.xz-lamp.xy;
@@ -599,7 +631,30 @@ function sound(){
  for(let n of [1,1.5,3,6.01,9,12.02]){
  let osc=audio.createOscillator(),g=audio.createGain();osc.type=n===3?'triangle':'sine';g.gain.value=n===3?1.2:.64/Math.sqrt(n);osc.connect(g);g.connect(volume);osc.start();tones.push([osc,n])}
 }
+// Drag to look around. Always return to the road when the pointer is released.
+const look={pan:0,tilt:0,tx:0,ty:0,id:null};
+const windshieldInput=$('shade');
+function releaseLook(){
+ look.id=null;look.tx=look.ty=0
+}
+function centerLook(){
+ releaseLook();look.pan=look.tilt=0
+}
+window.addEventListener('pointerdown',e=>{
+ if(home||paused||view!==3||e.button!==0||look.id!==null)return;
+ look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;
+ windshieldInput.setPointerCapture(e.pointerId)
+});
+window.addEventListener('pointermove',e=>{
+ if(look.id!==e.pointerId)return;
+ look.tx=clamp((e.clientX-look.x)/innerWidth*1.45,-.35,.43);
+ look.ty=clamp((look.y-e.clientY)/innerHeight*.68,-.225,.08)
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(event,e=>{
+ if(look.id===e.pointerId)releaseLook()
+});
 function pause(){
+ centerLook();
  if(paused){$('menu').close();if(done)reset()}
  else{showFinish();$('result').textContent=done?(race===0?(foeFinish?'Segundo puesto':'Primer puesto'):race===1?(newBest?'NUEVO RÉCORD　':'MEJOR TIEMPO　')+fmt(record):'Llegaste al mirador'):'';
  $('title').textContent=done?(race===2?'FIN DEL PASEO':'META　'+fmt(time)):'PAUSA';$('resume').textContent=done?'Otra carrera':'Continuar';$('menu').showModal()}
@@ -627,12 +682,13 @@ onkeydown=e=>{
  if(k==='KeyF'){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}
  if(k==='KeyM'){muted=!muted;pauseRendered=false}
  if(k==='KeyC'||k==='KeyV'){
-   view=k==='KeyV'?(view===3?0:3):(view+1)%4;pauseRendered=false;
+   centerLook();view=k==='KeyV'?(view===3?0:3):(view+1)%4;pauseRendered=false;
+   try{localStorage.setItem('sur40Camera',String(view))}catch{}
    $('camNotice').textContent=['SEGUIMIENTO','PANORÁMICA','CAPÓ','CABINA'][view];$('camNotice').hidden=false;
    clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('camNotice').hidden=true,1600)
  }
  if(k==='KeyR'&&!paused){recover();if(started)for(let i=0;i<240;i++){time+=1/120;if(race===0)aiStep(1/120,true)}}
- if(k==='KeyT'){if(paused)pause();reset()}
+ if(k==='KeyT'){centerLook();if(paused)pause();reset()}
 };
 onkeyup=e=>delete keys[e.code];
 // Sample the triangular strip under each contact patch. The mesh has a 3 m pitch.
@@ -747,21 +803,23 @@ function draw(){
  for(let [o,n] of tones)o.frequency.setTargetAtTime(rpm*n/60,audio.currentTime,.055);
  volume.gain.setTargetAtTime(muted||paused||!started?0:(accel>0?.066:.036)*(shift>0?.6:1)*(view===3?.76:1),audio.currentTime,.04)}
  car.position.set(x,hill(s),-s);car.rotation.order='YXZ';car.rotation.y=-yaw;car.rotation.x=grade(s)*cos(yaw);
- wheelContact();
+ wheelContact();sun.intensity=wet?1.05:2.2*canopy(s);
  led.color.set(braking?0xffb197:0xff2415);
  playerLight.opacity=braking?.99:.42;foeLight.opacity=foeSpeed>25?.77:.33;
  drivingLine(speed);instruments(speed,rpm);$('split').hidden=race!==1||done||time>=splitUntil;
  let a=view>=2?yaw:angle;
+ if(view===3)a+=look.pan;
  const fov=view===3?66+min(3,speed*.018):54+min(7,speed*.037);
  if(abs(cam.fov-fov)>.15){cam.fov=fov;cam.updateProjectionMatrix()}
  const dist=[7.65,10.6,-1.975,-.44][view],height=[3.04,4.72,1.56,1.54+heave*.7][view];
- const rise=grade(s)*cos(a),sway=roll*.04;
- cam.position.set(x-sin(a)*dist,height+hill(s)-dist*rise,-s+cos(a)*dist);
- if(view===3){cam.position.x-=.37*cos(a);cam.position.z-=.37*sin(a)}
- const pitchCam=(view===3?-.109+pitch*.54:view===2?-.055:-.164)+rise*.89;
+ const facing=view===3?yaw:a;
+ const rise=grade(s)*cos(facing),sway=roll*.04;
+ cam.position.set(x-sin(facing)*dist,height+hill(s)-dist*rise,-s+cos(facing)*dist);
+ if(view===3){cam.position.x-=.37*cos(yaw);cam.position.z-=.37*sin(yaw)}
+ const pitchCam=(view===3?-.109+pitch*.54+look.tilt:view===2?-.055:-.164)+rise*.89;
  cam.rotation.order='YXZ';cam.rotation.set(pitchCam,-a,view===3?roll*.32:sway);
  const horizon=.50+Math.tan(pitchCam)/2/Math.tan(cam.fov*PI/360);
- $('sky').style.backgroundPosition=(50+a*39)+'% '+(100*horizon-57.4)+'vh';
+ $('sky').style.backgroundPosition=clamp(50+a*39,0,100)+'% '+min(0,100*horizon-57.4)+'vh';
  $('speed').textContent=Math.round(speed);$('gear').textContent=v<0?'R':speed<.5?'N':gear;
  $('rpm').value=rpm;$('clock').textContent=fmt(time);$('bar').value=s;
  $('meters').textContent=((5000-s)/1000).toFixed(2).replace('.',',')+' KM A META';
@@ -771,7 +829,7 @@ function draw(){
  map.lineCap='round';map.strokeStyle='#11203085';map.lineWidth=20;map.stroke();map.strokeStyle='white';map.lineWidth=6;map.stroke();
  if(race===0){map.fillStyle='#ff632d';map.beginPath();map.arc(140+1.28*(road(foe)-1.94-road(s)),165-foe+s,9,0,7);map.fill()}
  reference();map.save();map.translate(140+1.28*(x-road(s)),165);map.rotate(yaw);map.fillStyle='#dcff51';map.beginPath();map.moveTo(0,-20);map.lineTo(14,14);map.lineTo(0,8);map.lineTo(-14,14);map.fill();map.restore();
- weather();interior(speed,rpm);renderer.render(scene,cam)
+ weather();interior(speed,rpm)
 }
 let prev=0,frames=0,total=0;
 function frame(now){
@@ -779,6 +837,8 @@ function frame(now){
  if(home){requestAnimationFrame(frame);return}
  if(paused&&pauseRendered){requestAnimationFrame(frame);return}
  if(!paused){
+ const damping=1-Math.exp(-min(delta,.2)*12);
+ look.pan+=(look.tx-look.pan)*damping;look.tilt+=(look.ty-look.tilt)*damping;
  for(let left=min(delta,.2);left>0&&!paused;left-=1/120)step(min(left,1/120));
  if(quality===0){
   total+=delta;
