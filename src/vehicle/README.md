@@ -1,1 +1,1 @@
-physics.js usa metros, segundos y radianes. Las cargas de ambos ejes limitan las fuerzas de los neumáticos. rival.js comparte la ruta y los límites de la etapa.
+physics.js usa metros, segundos y radianes. Las cargas de ambos ejes limitan las fuerzas de los neumáticos. En el modo libre del Dique no hay límite longitudinal ni borde invisible: la escena se genera por sectores y solo frenan los obstáculos físicos del entorno. En carrera se conservan los límites de la etapa. rival.js comparte la ruta de carrera.
