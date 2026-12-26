@@ -1,3 +1,5 @@
+import { geometry } from './geometry.js';
+import { wheelSets } from './wheels.js';
 import { coachwork } from './coachwork.js';
 import { shell } from './cabin/shell.js';
 import { seats } from './cabin/seats.js';
@@ -42,36 +44,7 @@ export function truck(w) {
     black = mat(0x101116),
     rubber = mat(0x19191b),
     led = flat(0xff3931);
-  function box(x, y, z, w, h, d, m, r = 0, parent = body) {
-    let g = cube;
-    if (r) {
-      // Round only the edge bands. Uniform subdivisions leave flat, chamfered corners.
-      r = Math.min(r, w * 0.499, h * 0.499, d * 0.499);
-      const n = 5;
-      g = new T.BoxGeometry(2, 2, 2, n, n, n);
-      const pos = g.attributes.position,
-        normal = g.attributes.normal;
-      const half = new T.Vector3(w / 2 - r, h / 2 - r, d / 2 - r),
-        point = new T.Vector3(),
-        direction = new T.Vector3();
-      for (let i = 0; i < pos.count; i++) {
-        point.fromBufferAttribute(pos, i);
-        direction.copy(point);
-        for (const axis of ['x', 'y', 'z']) {
-          direction[axis] =
-            Math.sign(point[axis]) * Math.max(0, (Math.abs(point[axis]) * n - 1) / (n - 1));
-          point[axis] = Math.sign(point[axis]) * half[axis];
-        }
-        direction.normalize();
-        point.addScaledVector(direction, r);
-        pos.setXYZ(i, point.x, point.y, point.z);
-        normal.setXYZ(i, direction.x, direction.y, direction.z);
-      }
-    }
-    let o = mesh(parent, g, m, x, y, z);
-    if (!r) o.scale.set(w, h, d);
-    return o;
-  }
+  const { box, combineParts } = geometry(mesh, cube, body);
   box(0, 0.47, 0, 1.64, 0.38, 5.12, black, 0.09);
   shell({ box, body, blue, black, env, chrome, mesh });
   const upholstery = seats({ texture, mesh, box, combineParts, chrome, black });
@@ -146,59 +119,7 @@ export function truck(w) {
     o.rotation.y = s === 1 ? 0 : PI;
     o.scale.setScalar(0.205);
   }
-  let wheels = [];
-  for (let s of [-1, 1]) {
-    box(0.923 * s, 1.225, 1.69, 0.07, 0.08, 1.82, blue, 0.034);
-    box(0.84 * s, 1.482, 0.673, 0.156, 0.6, 0.2, blue, 0.07);
-    box(1.024 * s, 1.31, -1.23, 0.255, 0.158, 0.166, black, 0.07);
-    box(1.025 * s, 1.361, -1.235, 0.254, 0.077, 0.167, blue, 0.038);
-    box(0.99 * s, 0.32, -0.08, 0.16, 0.08, 2.26, chrome, 0.04);
-    for (let z of [0.55, -0.53]) {
-      box(0.971 * s, 1.075, z, 0.041, 0.038, 0.196, chrome, 0.018);
-      box(0.966 * s, 0.844, z + 0.22, 0.003, 0.65, 0.008, black);
-    }
-    for (let z of [-1.64, 1.47]) {
-      const wheel = new T.Group();
-      wheel.position.set(0.904 * s, 0.403, z);
-      car.add(wheel);
-      wheels.push(wheel);
-      function cyl(radius, len, m, x) {
-        mesh(wheel, new T.CylinderGeometry(radius, radius, len, 32), m, s * x).rotation.z = PI / 2;
-      }
-      cyl(0.403, 0.29, rubber, 0);
-      cyl(0.274, 0.021, chrome, 0.15);
-      cyl(0.249, 0.022, black, 0.154);
-      cyl(0.205, 0.009, chrome, 0.165);
-      cyl(0.187, 0.01, rubber, 0.167);
-      cyl(0.086, 0.03, chrome, 0.166);
-      for (const r of [0.284, 0.355, 0.371])
-        mesh(
-          wheel,
-          new T.TorusGeometry(r, 0.004, 5, 40),
-          r < 0.3 ? chrome : rubber,
-          s * (r < 0.3 ? 0.153 : 0.14),
-        ).rotation.y = PI / 2;
-      mesh(
-        wheel,
-        new T.CircleGeometry(0.049, 24),
-        new T.MeshBasicMaterial({ map: badge }),
-        0.19 * s,
-      ).rotation.y = (s * PI) / 2;
-      for (let i = 0; i < 5; i++)
-        for (let offset of [-0.06, 0.06])
-          box(0.17 * s, 0, 0, 0.02, 0.48, 0.017, chrome, 0, wheel).rotation.x = (i * PI) / 5 + offset;
-      for (let n = 0; n < 36; n++) {
-        const a = (n * PI) / 18;
-        box(0, 0.399 * cos(a), 0.399 * sin(a), 0.277, 0.011, 0.038, rubber, 0, wheel).rotation.x = a;
-      }
-      for (let n = 0; n < 6; n++) {
-        const a = (n * PI) / 3;
-        box(0.185 * s, 0.06 * cos(a), 0.06 * sin(a), 0.013, 0.016, 0.016, black, 0, wheel);
-      }
-      mesh(body, new T.TorusGeometry(0.462, 0.059, 6, 24, PI), black, 0.973 * s, 0.415, z).rotation.y =
-        PI / 2;
-    }
-  }
+  const wheels = wheelSets({ box, mesh, body, car, black, blue, chrome, rubber, badge });
   function rail(a, b, r, m) {
     const u = new T.Vector3(...a),
       v = new T.Vector3(...b),
@@ -221,36 +142,6 @@ export function truck(w) {
   box(0, 1.711, 1.008, 0.41, 0.032, 0.011, led);
   box(0, 0.622, 2.643, 1.43, 0.012, 0.01, trim);
   box(0, 1.165, 2.643, 1.52, 0.018, 0.017, trim);
-  // Combine static parts in local space. Wheels and suspension still move separately.
-  function combineParts(group) {
-    const sets = new Map();
-    for (const part of group.children) {
-      if (!part.isMesh || part.material.transparent) continue;
-      if (!sets.has(part.material)) sets.set(part.material, []);
-      sets.get(part.material).push(part);
-    }
-    for (const [material, parts] of sets) {
-      if (parts.length < 2) continue;
-      const data = { position: [], normal: [], uv: [] },
-        indices = [];
-      for (const part of parts) {
-        part.updateMatrix();
-        const geo = part.geometry.clone().applyMatrix4(part.matrix);
-        const base = data.position.length / 3;
-        for (const key in data) data[key].push(...geo.attributes[key].array);
-        for (let j = 0; j < (geo.index?.count ?? geo.attributes.position.count); j++) {
-          indices.push(base + (geo.index ? geo.index.getX(j) : j));
-        }
-        group.remove(part);
-        geo.dispose();
-      }
-      const joined = new T.BufferGeometry();
-      for (const key in data)
-        joined.setAttribute(key, new T.Float32BufferAttribute(data[key], key === 'uv' ? 2 : 3));
-      joined.setIndex(indices);
-      mesh(group, joined, material);
-    }
-  }
   combineParts(body);
   wheels.forEach(combineParts);
   const shadow = texture(128, 128, (c) => {
