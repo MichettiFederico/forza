@@ -164,6 +164,8 @@ console.log('OK: Ultra, analog axes, traffic, contacts');
   p.track = resolveMap(maps[0]);
   reset(p);
   assert.equal(p.options.manual, true);
+  assert.equal(p.options.view, 3, 'cockpit view remains the default interior');
+  assert.equal(p.engineLoad, 0);
   for (let g = 2; g <= 6; g++) {
     shiftGear(p, 1);
     assert.equal(p.gearNow, g);
