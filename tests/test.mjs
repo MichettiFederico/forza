@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { createState } from '../src/core/state.js';
 import { maps, resolveMap } from '../src/maps/registry.js';
+assert.equal(maps.length, 1, 'the game exposes one fixed driving location');
+assert.equal(maps[0].id, 'dique', 'Dique del Fuerte is the single default location');
 import { step, reset, recover, shiftGear } from '../src/vehicle/physics.js';
 for (const map of maps) {
   const p = createState(),
