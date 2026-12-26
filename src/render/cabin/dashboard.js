@@ -131,6 +131,39 @@ export function dashboard({
   vent(-212, -160, 93, 78);
   vent(177, -164, 51, 98);
   vent(406, -164, 51, 98);
+
+  // Slim factory-style upper centre air outlet with satin surround.
+  block(291, -105, -477, 169, 31, 45, graphite, 8);
+  block(291, -105, -452, 159, 22, 12, piano, 4);
+  block(291, -105, -445, 154, 2, 3, metal, 1);
+  for (let i = -5; i <= 5; i++)
+    block(291 + i * 12, -105, -439, 2.2, 17, 4, plastic, 1).rotation.z = -i * 0.012;
+
+  // Discreet hazard switch, correctly integrated into the fascia.
+  block(291, -128, -466, 36, 23, 15, piano, 5);
+  const hazard = texture(96, 72, (c) => {
+    c.fillStyle = '#111518';
+    c.fillRect(0, 0, 96, 72);
+    c.strokeStyle = '#d84a3f';
+    c.lineWidth = 7;
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(48, 10);
+    c.lineTo(82, 59);
+    c.lineTo(14, 59);
+    c.closePath();
+    c.stroke();
+    c.fillStyle = '#e6ddd0';
+    c.font = 'bold 23px Arial';
+    c.textAlign = 'center';
+    c.fillText('!', 48, 52);
+  });
+  display(hazard, 291, -128, -457, 17, 13);
+
+  // Glovebox seam and a narrow satin pull, matching the Highline trim.
+  block(552, -247, -437, 310, 2, 3, graphite, 1);
+  block(574, -237, -434, 78, 5, 8, metal, 2);
+  block(574, -235, -429, 57, 1.4, 1.8, ice);
   block(291, -173, -477, 177, 112, 55, piano, 15);
   block(291, -173, -449, 170, 103, 6, graphite, 3);
   block(291, -173, -445, 166, 100, 5, inset, 2);
