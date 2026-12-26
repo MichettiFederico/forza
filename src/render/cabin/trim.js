@@ -17,6 +17,7 @@ export function trim({
   inset,
   flat,
   fixed,
+  stick,
   rim,
 }) {
   const T = THREE,
@@ -68,9 +69,18 @@ export function trim({
   block(291, -365, -350, 179, 97, 205, plastic, 16);
   block(291, -326, -340, 119, 22, 144, graphite, 8);
   block(291, -313, -340, 108, 7, 132, rubberized, 3);
-  block(291, -293, -332, 22, 54, 27, metal, 10);
-  block(291, -266, -332, 45, 44, 54, leather, 16);
-  label('4MOTION', 291, -267, -304, 33, 8);
+  stick.position.set(291, -307, -332);
+  const bellows = mesh(stick, new T.CylinderGeometry(10, 43, 40, 16, 5), leather, 0, 18, 0);
+  bellows.scale.z = 1.28;
+  mesh(stick, new T.CylinderGeometry(8, 11, 29, 24), metal, 0, 45, 0);
+  mesh(stick, new T.SphereGeometry(23, 32, 20), leather, 0, 71, 0).scale.y = 1.08;
+  ring(16, 1.8, metal, 0, 80, 14, stick).rotation.x = -0.49;
+  const cap = mesh(stick, new T.CircleGeometry(16, 36), piano, 0, 80, 15);
+  cap.rotation.x = -0.49;
+  label('1   3   5', 0, 84, 22, 22, 6, stick);
+  label('2   4   6', 0, 76, 24, 22, 6, stick);
+  block(0, 80, 24, 21, 1, 1, metal, 0, stick);
+  for (const x of [-10, 0, 10]) block(x, 80, 24, 1, 5, 1, metal, 0, stick);
   // Stalks, paddle shifters and wheel controls.
   for (const side of [-1, 1]) {
     block(side * 68, 19, -15, 12, 46, 6, graphite, 3, rim).rotation.z = side * 0.25;

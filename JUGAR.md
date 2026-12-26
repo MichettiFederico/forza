@@ -1,6 +1,12 @@
-# Sur 40 · 0.10
+# Sur 40 · 0.11
 
 [Jugar en el navegador](https://michettifederico.github.io/forza/)
+
+## Cabina manual
+
+La caja manual de seis marchas usa embrague asistido. Acelerá con W, subí con E y bajá con Q. Las reducciones que exceden el régimen permitido se bloquean. Mantené S al detenerte para retroceder. En Esc podés volver a la automática de ocho marchas.
+
+Con V entrás a la cabina. La vista panorámica manual combina una imagen de alta resolución con instrumentos, volante y palanca animados sobre el recorrido 3D. Arrastrá para mirar alrededor con la cámara 3D. Para mantener esa cámara desmarcá la vista panorámica en Esc.
 
 ## Recorridos
 
@@ -45,7 +51,7 @@ Ultra reemplaza al perfil Alta. En una partida sin ajustes previos se inicia en 
 
 1. Conectá el volante, abrí el juego y pulsá un botón del volante. En la partida, abrí Esc y expandí **Volante y pedales**.
 2. Elegí tu dispositivo. Si figura como estándar, probá el giro y los pedales en los indicadores. Para equipos sin asignación o con otro orden, centrá el volante y soltá los pedales. Elegí Dirección, girá completamente a la derecha y volvé al centro. Elegí cada pedal, pisalo a fondo y soltalo.
-3. Activá **Caja manual**. Elegí Subir marcha y pulsá la leva derecha. Hacé lo mismo con Bajar marcha y la izquierda. Si usás una palanca en H, asigná las posiciones que se registren como botones, con la palanca en el centro antes de cada asignación. Admite hasta ocho marchas hacia adelante. Al mover la palanca al centro se conserva la última marcha. No simula embrague, punto muerto ni retorno de fuerza.
+3. Activá **Caja manual**. Elegí Subir marcha y pulsá la leva derecha. Hacé lo mismo con Bajar marcha y la izquierda. Si usás una palanca en H, asigná las posiciones que se registren como botones, con la palanca en el centro antes de cada asignación. Admite seis marchas hacia adelante. Al mover la palanca al centro se conserva la última marcha. El embrague es asistido y no admite pedal independiente, punto muerto ni retorno de fuerza.
 4. Las asignaciones se guardan en este navegador por dispositivo. El teclado sigue disponible. El pedal de freno detiene la camioneta. Mantené S para retroceder.
 
 Hace falta que el navegador exponga el dispositivo y sus ejes o botones mediante Gamepad API. Para probar los controles simulados, ejecutá `python wheel_test.py` con el mismo servidor que para la prueba de interfaz.

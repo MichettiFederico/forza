@@ -93,12 +93,12 @@ select{background:#172f43;color:white;padding:.3em}
 #devices details{margin-top:.6em}
 #hintWheel{color:#ffda96;min-height:1.5em}
 </style>
-<div id="sky"></div><canvas id="screen3"></canvas><div id="cab" hidden><canvas id="drops" width="1200" height="675"></canvas></div><div id="shade"></div>
+<div id="sky"></div><canvas id="screen3"></canvas><div id="cab" hidden><canvas id="panorama"></canvas><canvas id="drops" width="1200" height="675"></canvas></div><div id="shade"></div>
 <div id="split" hidden></div><header><b>SUR 40　 /　 ARGENTINA</b><h1 id="stage"></h1><progress id="bar" max="5000" value="0"></progress><span id="meters"></span></header>
 <aside><div id="event"></div><div id="pos"></div><h1 id="clock">00:00.00</h1><small id="best"></small><p id="delta" hidden></p></aside>
 <footer><canvas id="map" width="300" height="200"></canvas>AMAROK <b>V6</b><p><small id="mode"></small>　 ESC · MENÚ</p></footer>
 <section><canvas width="380" height="380" id="tach"></canvas><i id="gear">N</i><strong id="speed">0</strong><p>KM/H</p><progress id="rpm" max="4800" value="850"></progress></section>
-<div id="tip">W / ↑　 ACELERÁ　　 I　 EXTERIOR　　 ESC　 VOLANTE Y AJUSTES</div>
+<div id="tip">W　 ACELERÁ　　 Q / E　 CAMBIOS　　 ESC　 AJUSTES</div>
 <span id="camNotice" hidden></span><div id="guide"></div>
 <div id="readings"><span id="status"></span><progress id="boost" max="1"></progress></div><div id="stats" hidden></div><div id="inspectHelp"><b>I</b>　VOLVER　　 ARRASTRÁ PARA GIRAR　　 RUEDA PARA ACERCAR</div><div id="home">
 <div><span class="tag">SUR 40　 /　 ARGENTINA</span>
@@ -109,7 +109,7 @@ select{background:#172f43;color:white;padding:.3em}
 <button data-race="1">Carrera <span>02　›</span></button>
 </nav><p id="desc">Elegí un modo para jugar</p></div>
 <em>← →　 MAPA　　 ↑ ↓　 MODO　　 ENTER　 JUGAR</em>
-<div class="edition">AMAROK <b>V6</b>　 /　 0.10</div></div>
+<div class="edition">AMAROK <b>V6</b>　 /　 0.11</div></div>
 <dialog id="menu"><b>SUR 40　 /　 AMAROK V6</b><h1 id="title"></h1><p id="result"></p>
 <div id="help">
 <p>WASD o flechas · Espacio para derrapar · Shift para boost</p>
@@ -118,7 +118,8 @@ select{background:#172f43;color:white;padding:.3em}
 <div class="opts">
 <label>Tracción <select data-option="drive"><option>AWD</option><option>RWD</option></select></label>
 <label>Imagen <select data-option="quality"><option value="0">Dinámica</option><option value="1">Baja</option><option value="2">Media</option><option value="3">Ultra</option></select></label>
-<label><input type="checkbox" data-option="manual"> Caja manual</label>
+<label><input type="checkbox" data-option="manual"> Caja manual · 6 marchas</label>
+<label><input type="checkbox" data-option="panorama"> Cabina panorámica manual</label>
 <label><input type="checkbox" data-option="line"> Línea de frenada</label>
 <label><input type="checkbox" data-option="abs"> ABS</label>
 <label><input type="checkbox" data-option="tcs"> TCS</label>
@@ -130,7 +131,7 @@ select{background:#172f43;color:white;padding:.3em}
 <select id="device" aria-label="Dispositivo"></select>
 <output id="metersWheel"></output>
 <div id="bindings"></div>
-<details><summary>Palanca en H · marchas 1 a 8</summary>
+<details><summary>Palanca en H · marchas 1 a 6</summary>
 <p>Asigná cada posición que tu palanca registre como botón. Volver al centro conserva la última marcha.</p>
 <div id="gearSlots"></div></details>
 <output id="hintWheel" role="status"></output>

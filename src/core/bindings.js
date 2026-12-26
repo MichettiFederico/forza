@@ -69,7 +69,7 @@ export function readControls(profile, pads) {
   const get = (k) => sample(profile[k], pads, k === 'turn');
   const turn = get('turn');
   let slot;
-  for (let n = 1; n <= 8; n++)
+  for (let n = 1; n <= 6; n++)
     if (get('g' + n) > 0.5) {
       slot = n;
       break;

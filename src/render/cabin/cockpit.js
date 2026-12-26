@@ -1,3 +1,4 @@
+import { panoramicCabin } from './panorama.js';
 import { clamp } from '../../core/state.js';
 const T = THREE,
   { sin, cos, abs, min, max, PI } = Math;
@@ -212,7 +213,10 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
     badge,
   });
   const firstExtra = fixed.children.length;
+  const stick = new T.Group();
+  unit.add(stick);
   trim({
+    stick,
     block,
     ring,
     bar,
@@ -266,6 +270,23 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
   combineParts(rim);
   let last = -1;
   const updateDisplays = displays({ p, ctx, nc, lcd, nav, needles });
+  const wingScene = new T.Scene(),
+    wingCam = new T.OrthographicCamera(0, 1000, 563, 0, 0.1, 10);
+  wingCam.position.z = 1;
+  for (const side of [-1, 1]) {
+    const g = new T.PlaneGeometry(42, 104);
+    const uv = g.attributes.uv;
+    for (let j = 0; j < uv.count; j++) uv.setX(j, 0.5 - side * 0.322 + (0.5 - uv.getX(j)) * 0.128);
+    mesh(
+      wingScene,
+      g,
+      new T.MeshBasicMaterial({ map: target.texture, color: 0xb6c7d8 }),
+      500 + side * 484,
+      563 - (244 * 0.93 + 563 * 0.07),
+      0,
+    );
+  }
+  const panorama = panoramicCabin(p, nav.image, glassLayer, wipe);
   function renderMirror() {
     const {
       cap,
@@ -284,7 +305,7 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
       target.setSize(width, ultra ? 300 : 100);
       last = -1;
     }
-    if (!live || (time >= last && time - last < (ultra ? 1 / 30 : 0.1))) return;
+    if ((!live && !p.options.panorama) || (time >= last && time - last < (ultra ? 1 / 30 : 0.1))) return;
     last = time;
     const cs = cos(yaw),
       sn = sin(yaw),
@@ -310,6 +331,27 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
   return function renderCabin(speed, rpm) {
     const { s, steer, v, angular, roll, heave, pitch, accel, look, yaw } = p;
     const inside = p.options.view === 3 && !p.inspect;
+    const wide =
+      inside &&
+      p.options.manual &&
+      p.options.panorama &&
+      look.id == null &&
+      Math.abs(look.pan) + Math.abs(look.tilt) < 0.015 &&
+      panorama.ready();
+    panorama.show(wide);
+    const selected = v < -0.05 ? 0 : p.gearNow;
+    // Leave the old gate, cross the neutral rail, then engage the new gear.
+    const u = clamp(1 - p.shift / 0.24, 0, 1);
+    const gate = (g) => (g === 0 ? -1.6 : Math.floor((g - 1) / 2) - 1);
+    const row = (g) => (g % 2 || !g ? -1 : 1);
+    const previous = p.previousGear;
+    const across = clamp(3 * u - 1, 0, 1);
+    stick.rotation.z = p.options.manual
+      ? -0.25 * (gate(previous) * (1 - across) + gate(selected) * across)
+      : 0;
+    stick.rotation.x = p.options.manual
+      ? 0.33 * (row(previous) * max(0, 1 - 3 * u) + row(selected) * max(0, 3 * u - 2))
+      : 0;
     const close = inside || p.inspect || p.options.view === 0;
     if (unit.parent !== (inside ? world : body)) {
       if (inside) {
@@ -329,6 +371,19 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
     }
     if (!inside) {
       renderer.render(scene, cam);
+      return;
+    }
+    if (wide) {
+      renderMirror();
+      // Move the horizon up without tilting the roadway or stretching the sky.
+      cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.166, innerWidth, innerHeight);
+      renderer.render(scene, cam);
+      cam.clearViewOffset();
+      renderer.autoClear = false;
+      renderer.clearDepth();
+      renderer.render(wingScene, wingCam);
+      renderer.autoClear = true;
+      panorama.draw(speed, rpm, rim.rotation.z, stick.rotation, wet);
       return;
     }
     renderMirror();

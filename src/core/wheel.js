@@ -10,7 +10,7 @@ const actions = {
   down: 'Bajar marcha',
   up: 'Subir marcha',
 };
-for (let n = 1; n <= 8; n++) actions['g' + n] = n + 'ª';
+for (let n = 1; n <= 6; n++) actions['g' + n] = n + 'ª';
 function devices() {
   try {
     return Array.from(navigator.getGamepads?.() ?? []).filter((d) => d && d.connected !== false);
