@@ -1,12 +1,5 @@
-Cabina de Sur 40
+El interior usa módulos separados para carcasa, asientos, tablero, volante, consola, materiales e instrumental. La cabina mantiene la escala local de 0,0015 m por unidad.
 
-- shell.js define marcos y cristales en metros.
-- seats.js crea butacas y tapizados compartidos.
-- cockpit.js monta el tablero y el espejo. Escala local de 0,0015 m por unidad.
-- dashboard.js dibuja las piezas fijas del tablero.
-- wheel.js contiene volante y levas.
-- trim.js contiene puertas, climatizador y consola.
-- materials.js define el acabado de las superficies.
-- displays.js actualiza agujas y pantallas.
+El puesto de conducción incorpora pedales articulados de freno y acelerador, animados con las entradas del conductor. El volante, el asiento y la cámara reciben una vibración sutil ligada a las RPM y a la carga. La pantalla del cuadro muestra carga del motor y distintivos V6 TDI/4MOTION; no inventa valores de combustible ni temperatura. La palanca manual conserva su animación durante el cambio. El parabrisas y los espejos mantienen sus pases de lluvia y renderizado propios.
 
-La tecla I y la órbita están en src/core/input.js y src/core/camera.js. Para editar el interior alcanza con abrir el módulo correspondiente.
+Amarok interior documentation
