@@ -36,6 +36,10 @@ export function menu(p, start, resize) {
 
   function launch(i) {
     if (map.urban) i = 0;
+    // Restore the requested defaults whenever a new session is launched.
+    o.manual = true;
+    o.view = 3;
+    save('config', o);
     sound();
     start(map, !!i);
     document.body.classList.toggle('urban', !!p.track.urban);
