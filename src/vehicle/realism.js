@@ -1,5 +1,12 @@
 import { clamp } from '../core/state.js';
 
+// Frame-rate independent response used by cabin controls and instruments.
+export function dampedFollow(current, target, dt, rate = 12) {
+  const step = clamp(dt, 0, 0.1);
+  const alpha = 1 - Math.exp(-Math.max(0, rate) * step);
+  return current + (target - current) * alpha;
+}
+
 // Load-sensitive tyre grip: doubling axle load does not double available force.
 // The exponent is deliberately mild for a road-oriented SUV tyre.
 export function axleGrip(loadShare, friction) {

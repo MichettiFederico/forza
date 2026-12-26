@@ -1,4 +1,5 @@
 import { clamp } from '../../core/state.js';
+import { dampedFollow } from '../../vehicle/realism.js';
 const T = THREE,
   { sin, cos, abs, min, max, PI } = Math;
 export function displays({ p, ctx, nc, lcd, nav, needles }) {
@@ -15,8 +16,8 @@ export function displays({ p, ctx, nc, lcd, nav, needles }) {
     const dt = clamp((p.time || 0) - previousTime, 0, 0.08);
     previousTime = p.time || previousTime;
     const smoothing = 1 - Math.exp(-dt * 12);
-    filteredSpeed += (speed - filteredSpeed) * smoothing;
-    filteredRpm += (rpm - filteredRpm) * (1 - Math.exp(-dt * 9));
+    filteredSpeed = dampedFollow(filteredSpeed, speed, dt, 12);
+    filteredRpm = dampedFollow(filteredRpm, rpm, dt, 9);
     const gear = v < 0 ? 'R' : speed < 0.5 ? 'N' : (p.options.manual ? 'M' : 'D') + p.gearNow;
     const load = Math.round((p.engineLoad ?? 0) * 100);
     const state = gear + Math.round(speed) + '/' + Math.floor(s / 10) + '/' + load + '/' + Number(!!p.boosting);
