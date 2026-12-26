@@ -8,6 +8,8 @@ El juego abre directamente en el Dique del Fuerte. Ya no hay que elegir un mapa 
 
 En **Modo libre** recorré la costa del dique sin reloj ni meta. En **Carrera** cruzá los seis controles y competí contra la otra Amarok. El recorrido tiene aproximadamente 2,4 km, con sierras, lago, muelles y un tramo sobre el murallón.
 
+En **Modo libre** podés seguir manejando más allá de los 2,4 km y salir del asfalto; el terreno y la vegetación se generan a medida que avanzás, también al retroceder. No hay un borde invisible del mapa. El guardarraíl junto al lago y el talud rocoso del lado opuesto funcionan como obstáculos físicos y provocan choques. En **Carrera**, en cambio, se mantiene el recorrido y la meta de la etapa.
+
 ## Cabina y caja manual
 
 La sesión siempre comienza con la caja manual de seis marchas y la vista de cabina activada, tanto en Modo libre como en Carrera. Podés alternar entre cabina y cámara exterior durante la partida.
