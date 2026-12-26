@@ -1,7 +1,7 @@
 import { spawnTraffic, moveTraffic } from './traffic.js';
 import { clamp } from '../core/state.js';
 import { advanceAI } from './rival.js';
-import { axleGrip, lateralReserve } from './realism.js';
+import { axleGrip, lateralReserve, springStep } from './realism.js';
 const { abs, min, max, sin, cos, atan, atan2, sign, exp } = Math;
 const manual = [0, 35, 65, 100, 138, 175, 215];
 const automatic = [0, 32, 56, 82, 108, 135, 160, 185, 215];
@@ -239,14 +239,13 @@ export function step(p, dt) {
       }
     }
   }
-  p.rollRate +=
-    (clamp(p.angular * p.v * 0.006, -0.085, 0.085) - p.roll) * 82 * dt - 13 * p.rollRate * dt;
-  p.pitchRate +=
-    (clamp(((p.v - last) / dt) * 0.005, -0.067, 0.038) - p.pitch) * 90 * dt - 13 * p.pitchRate * dt;
+  const rollTarget = clamp(p.angular * p.v * 0.006, -0.085, 0.085);
+  [p.roll, p.rollRate] = springStep(p.roll, p.rollRate, rollTarget, dt, 82, 13, 0.085);
+  const pitchTarget = clamp(((p.v - last) / dt) * 0.005, -0.067, 0.038);
+  [p.pitch, p.pitchRate] = springStep(p.pitch, p.pitchRate, pitchTarget, dt, 90, 13, 0.067);
   const verticalGrade = t.gradeAt ? t.gradeAt(p.x, p.s + 1.6, p.yaw) - t.gradeAt(p.x, p.s - 1.6, p.yaw) : grade(p.s + 1.6) - grade(p.s - 1.6);
   const vertical = clamp((verticalGrade * p.v * p.v) / 3.2, -6, 6);
-  p.bounce += (-vertical - 128 * p.heave - 14 * p.bounce) * dt;
-  p.heave = clamp(p.heave + p.bounce * dt, -0.06, 0.06);
+  [p.heave, p.bounce] = springStep(p.heave, p.bounce, -vertical / 128, dt, 128, 14, 0.06);
   p.roll += p.rollRate * dt;
   p.pitch += p.pitchRate * dt;
   p.angle += (p.yaw - p.angle) * (1 - exp(-7 * dt));
