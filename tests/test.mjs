@@ -4,11 +4,19 @@ import { maps, resolveMap } from '../src/maps/registry.js';
 assert.equal(maps.length, 1, 'the game exposes one fixed driving location');
 assert.equal(maps[0].id, 'dique', 'Dique del Fuerte is the single default location');
 import { step, reset, recover, shiftGear } from '../src/vehicle/physics.js';
-import { axleGrip, lateralReserve } from '../src/vehicle/realism.js';
+import { axleGrip, lateralReserve, springStep } from '../src/vehicle/realism.js';
 
 assert(axleGrip(0.7, 1) + axleGrip(0.3, 1) < 2 * axleGrip(0.5, 1));
 assert.equal(lateralReserve(0, 5), 1);
 assert(Math.abs(lateralReserve(5, 5) - Math.sqrt(0.065)) < 1e-12);
+const settledSpring = springStep(0, 0, 0.05, 1 / 120, 82, 13, 0.085);
+assert(settledSpring[0] > 0 && settledSpring[0] < 0.05);
+let springPosition = 0, springVelocity = 0;
+for (let i = 0; i < 1200; i++)
+  [springPosition, springVelocity] = springStep(springPosition, springVelocity, 0, 1 / 120, 82, 13, 0.085);
+assert(Math.abs(springPosition) < 1e-5 && Math.abs(springVelocity) < 1e-4);
+const limitedSpring = springStep(0.084, 2, 0.2, 1 / 30, 90, 4, 0.085);
+assert(Math.abs(limitedSpring[0]) <= 0.085 && limitedSpring.every(Number.isFinite));
 
 
 {
