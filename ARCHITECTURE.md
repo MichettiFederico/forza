@@ -25,3 +25,5 @@
 | panorama cabina | src/render/cabin/panorama.js |
 | menú interfaz hud plano | src/ui/menu.js src/ui/hud.js src/ui/planner.js index.html |
 | pruebas | tests/README.md tests/run.py tests/test.mjs |
+
+| dinámica interior cabina pedales vibración | src/render/cabin/cockpit.js src/render/cabin/displays.js |
