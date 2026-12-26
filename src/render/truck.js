@@ -335,8 +335,14 @@ export function truck(w) {
   function position(p) {
     const { x, s, yaw, heave, pitch, roll, foe, foeSpeed, braking } = p;
     const { road, hill, grade, slope, spawns } = p.track;
-    car.position.set(x, hill(s), -s);
-    car.rotation.set(grade(s) * cos(yaw), -yaw, 0, 'YXZ');
+    const urban = p.track.urban;
+    car.position.set(x, urban ? p.track.height(x, s) : hill(s), -s);
+    car.rotation.set(
+      urban ? p.track.gradient(x, s, yaw) : grade(s) * cos(yaw),
+      -yaw,
+      urban ? p.track.gradient(x, s, yaw + PI / 2) : 0,
+      'YXZ',
+    );
     for (const wheel of wheels) {
       wheel.rotation.set(p.wheelSpin || 0, wheel.position.z < 0 ? -(p.wheelAngle || 0) : 0, 0, 'YXZ');
     }
@@ -356,10 +362,10 @@ export function truck(w) {
         const wx = w.position.x,
           wz = w.position.z;
         const z = s - wz * cs - wx * sn;
-        const distance = abs(x + wx * cs - wz * sn - road(z));
+        const distance = urban ? 0 : abs(x + wx * cs - wz * sn - road(z));
         const rough = clamp((distance - 4.62) * 2, 0, 1);
         const ripple = 0.0021 * sin(z * 2.3) + rough * (0.019 * sin(z * 4.5) + 0.009 * sin(z * 12.3));
-        const h = pavement(z) - hill(s) + wz * rise + ripple;
+        const h = urban ? ripple : pavement(z) - hill(s) + wz * rise + ripple;
         w.position.y = 0.404 + h;
         if (wz < 0) nose += h;
         else back += h;

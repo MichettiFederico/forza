@@ -37,7 +37,7 @@ export function displays({ p, ctx, nc, lcd, nav, needles }) {
       ctx.fillText('V6', 217, 36);
       ctx.fillStyle = '#c1e7fc';
       ctx.font = 'bold 26px Arial';
-      ctx.fillText(((p.track.end - s) / 1000).toFixed(2) + ' km', 128, 229);
+      ctx.fillText(p.track.urban ? 'TANDIL' : ((p.track.end - s) / 1000).toFixed(2) + ' km', 128, 229);
       lcd.needsUpdate = true;
     }
     needles[0].rotation.z = -2.44 - 4.54 * clamp(rpm / 6000, 0, 1);
@@ -51,6 +51,11 @@ export function displays({ p, ctx, nc, lcd, nav, needles }) {
       lastNav = s;
       nextTraffic = p.trafficTime + 0.2;
       previousMode = p.racing;
+      if (p.track.urban) {
+        p.track.drawMap(p, nc, 512, 300);
+        nav.needsUpdate = true;
+        return;
+      }
       nc.fillStyle = '#142534';
       nc.fillRect(0, 0, 512, 300);
       nc.lineWidth = 2;

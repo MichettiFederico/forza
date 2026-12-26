@@ -1,3 +1,4 @@
+import { district } from './district.js';
 import { clamp, $ } from '../core/state.js';
 const T = THREE,
   { min, max, cos, sin, abs, PI } = Math;
@@ -310,6 +311,27 @@ export function createWorld(track) {
   };
   roadImage.src = asphaltSource;
 
+  if (track.urban) {
+    const helpers = {
+      scene,
+      cam,
+      setFiltering,
+      flat,
+      mat,
+      mesh,
+      texture,
+      plane,
+      cube,
+      white,
+      red,
+      rand,
+      canopy,
+      grove,
+      grass,
+      asphalt,
+    };
+    return { ...helpers, ...district(helpers, track) };
+  }
   const [lane, shoulder] = surfaces.map((v) => v.hasta);
   const scenery = track.scenery?.({
     cam,

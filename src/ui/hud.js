@@ -25,6 +25,7 @@ function instruments(speed, rpm) {
 export function hud(p) {
   const { s, x, v, rpm, yaw, foe, options: o, track: t, racing } = p;
   const speed = abs(v) * 3.6;
+  if (t.urban) $('stage').textContent = (p.street || 'Tandil').toUpperCase();
   if (o.view !== 3) instruments(speed, rpm);
   $('speed').textContent = Math.round(speed);
   $('gear').textContent = v < 0 ? 'R' : speed < 0.5 ? 'N' : p.gearNow;
@@ -65,6 +66,11 @@ export function hud(p) {
       '° · ' +
       (p.accel / 9.81).toFixed(2) +
       ' g';
+  if (t.urban) {
+    $('meters').textContent = p.route?.label || 'TANDIL   /   ESC · PLANO';
+    t.drawMap(p, map, 300, 200);
+    return;
+  }
   if (o.view === 3) return;
   const px = (z) => 150 + 1.22 * (t.road(z) - x);
   map.clearRect(0, 0, 300, 200);

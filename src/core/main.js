@@ -29,6 +29,7 @@ function start(map, racing) {
     });
     if (map.id !== p.track?.id) {
       if (world) {
+        world.dispose?.();
         const assets = new Set();
         world.scene.traverse((o) => {
           if (o.geometry) assets.add(o.geometry);

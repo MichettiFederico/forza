@@ -5,6 +5,10 @@ const { abs, min, max, sin, cos, atan, atan2, sign, exp } = Math;
 const manual = [0, 35, 65, 100, 138, 175, 215];
 const automatic = [0, 32, 56, 82, 108, 135, 160, 185, 215];
 export function recover(p, penalty = false) {
+  if (p.track.urban && penalty) {
+    p.track.place(p, p.x, p.s, true);
+    return;
+  }
   const { road, slope, spawns } = p.track;
   if (penalty && !p.racing && p.s >= p.track.end - 1) p.s = p.track.end - 30;
   if (penalty && p.started && p.racing)
@@ -64,6 +68,7 @@ export function reset(p) {
     keys: {},
   });
   recover(p);
+  if (p.track.urban) p.track.place(p, ...(p.travelPoint || p.track.places[0].slice(1)));
 }
 export function shiftGear(p, dir) {
   const limits = p.options.manual ? manual : automatic;
@@ -96,7 +101,7 @@ export function step(p, dt) {
     hand = !!(k.Space || pad?.hand);
   p.shift = max(0, p.shift - dt);
   if (up || down) p.started = true;
-  if (!p.done) moveTraffic(p, dt);
+  if (!p.done) (t.urban ? t.drive : moveTraffic)(p, dt);
   if (!p.started || p.done) return;
   p.time += dt;
   p.hit = max(0, p.hit - dt);
@@ -112,10 +117,13 @@ export function step(p, dt) {
   const delta = (p.steer * 0.54) / (1 + 0.009 * speed * speed);
   // Axle loads and a combined longitudinal/lateral friction budget.
   const front = clamp(0.55 - (p.accel * 0.68) / (9.81 * 3.11), 0.32, 0.79);
-  const contact = (z) => t.surface(p.x + sin(p.yaw) * z - road(p.s + cos(p.yaw) * z));
+  const contact = (z) =>
+    t.urban
+      ? t.contact(p.x + sin(p.yaw) * z, p.s + cos(p.yaw) * z)
+      : t.surface(p.x + sin(p.yaw) * z - road(p.s + cos(p.yaw) * z));
   const f = contact(1.4),
     r = contact(-1.71);
-  p.ground = t.surface(p.x - road(p.s));
+  p.ground = t.urban ? t.contact(p.x, p.s) : t.surface(p.x - road(p.s));
   const gripF = front * 9.81 * f.agarre,
     gripR = (1 - front) * 9.81 * r.agarre;
   // A physical brake holds at zero. Keyboard S still engages reverse.
@@ -144,7 +152,12 @@ export function step(p, dt) {
       ? -sign(last) * gripR
       : drive;
   const drag = p.ground.resistencia + 0.00075 * speed * speed;
-  p.v += (p.accel - (speed > 0.55 ? 9.81 * sin(grade(p.s)) * cos(p.yaw) : 0)) * dt;
+  p.v +=
+    (p.accel -
+      (speed > 0.55
+        ? 9.81 * sin(t.urban ? t.gradient(p.x, p.s, p.yaw) : grade(p.s)) * (t.urban ? 1 : cos(p.yaw))
+        : 0)) *
+    dt;
   p.v = sign(p.v) * max(0, abs(p.v) - dt * drag);
   if ((slowing || hand) && p.v * last <= 0) p.v = 0;
   p.v = clamp(p.v, -11, 61);
@@ -181,7 +194,8 @@ export function step(p, dt) {
       p.until = p.time + 2;
     }
   }
-  if (p.s < 0 || p.s > end || abs(p.x - road(p.s)) > t.limit - 1) {
+  if (t.urban) t.constrain(p);
+  else if (p.s < 0 || p.s > end || abs(p.x - road(p.s)) > t.limit - 1) {
     p.s = clamp(p.s, 0, end);
     p.x = road(p.s) + clamp(p.x - road(p.s), 1 - t.limit, t.limit - 1);
     if (!p.done) {

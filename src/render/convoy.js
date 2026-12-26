@@ -90,8 +90,24 @@ export function convoy(scene, model) {
       const c = p.traffic[i],
         z = c.s;
       if (Math.abs(z - p.s) > range) continue;
-      vehicle.position.set(road(z) + c.offset, hill(z) + 0.015, -z);
-      vehicle.rotation.set(grade(z) * c.dir, -Math.atan(slope(z)) + (c.dir < 0 ? Math.PI : 0), 0, 'YXZ');
+      if (p.track.urban) {
+        if (Math.abs(c.x - p.x) > range) continue;
+        vehicle.position.set(c.x, p.track.height(c.x, z) + 0.015, -z);
+        vehicle.rotation.set(
+          p.track.gradient(c.x, z, c.yaw),
+          -c.yaw,
+          p.track.gradient(c.x, z, c.yaw + Math.PI / 2),
+          'YXZ',
+        );
+      } else {
+        vehicle.position.set(road(z) + c.offset, hill(z) + 0.015, -z);
+        vehicle.rotation.set(
+          grade(z) * c.dir,
+          -Math.atan(slope(z)) + (c.dir < 0 ? Math.PI : 0),
+          0,
+          'YXZ',
+        );
+      }
       vehicle.updateMatrix();
       for (const { object, key } of batches) {
         if (key === 'tire') {
