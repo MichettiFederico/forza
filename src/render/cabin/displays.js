@@ -6,9 +6,17 @@ export function displays({ p, ctx, nc, lcd, nav, needles }) {
   let displayState = '',
     lastNav = -1,
     nextTraffic = 0,
-    previousMode = null;
+    previousMode = null,
+    filteredSpeed = 0,
+    filteredRpm = 820,
+    previousTime = p.time || 0;
   function updateDisplays(speed, rpm) {
     const { s, v, gearNow, foe } = p;
+    const dt = clamp((p.time || 0) - previousTime, 0, 0.08);
+    previousTime = p.time || previousTime;
+    const smoothing = 1 - Math.exp(-dt * 12);
+    filteredSpeed += (speed - filteredSpeed) * smoothing;
+    filteredRpm += (rpm - filteredRpm) * (1 - Math.exp(-dt * 9));
     const gear = v < 0 ? 'R' : speed < 0.5 ? 'N' : (p.options.manual ? 'M' : 'D') + p.gearNow;
     const load = Math.round((p.engineLoad ?? 0) * 100);
     const state = gear + Math.round(speed) + '/' + Math.floor(s / 10) + '/' + load + '/' + Number(!!p.boosting);
@@ -52,8 +60,9 @@ export function displays({ p, ctx, nc, lcd, nav, needles }) {
       ctx.fillText(load + '%', 236, 198);
       lcd.needsUpdate = true;
     }
-    needles[0].rotation.z = -2.44 - 4.54 * clamp(rpm / 6000, 0, 1);
-    needles[1].rotation.z = -2.44 - 4.54 * clamp(speed / 240, 0, 1);
+    // Analog needles have a small mechanical lag; the LCD remains crisp and exact.
+    needles[0].rotation.z = -2.44 - 4.54 * clamp(filteredRpm / 6000, 0, 1);
+    needles[1].rotation.z = -2.44 - 4.54 * clamp(filteredSpeed / 240, 0, 1);
     if (
       lastNav < 0 ||
       abs(lastNav - s) > 2 ||
