@@ -2,7 +2,8 @@ import { spawnTraffic, moveTraffic } from './traffic.js';
 import { clamp } from '../core/state.js';
 import { advanceAI } from './rival.js';
 const { abs, min, max, sin, cos, atan, atan2, sign, exp } = Math;
-const limits = [0, 32, 56, 82, 108, 135, 160, 185, 215];
+const manual = [0, 35, 65, 100, 138, 175, 215];
+const automatic = [0, 32, 56, 82, 108, 135, 160, 185, 215];
 export function recover(p, penalty = false) {
   const { road, slope, spawns } = p.track;
   if (penalty && !p.racing && p.s >= p.track.end - 1) p.s = p.track.end - 30;
@@ -28,6 +29,7 @@ export function recover(p, penalty = false) {
     bounce: 0,
     braking: false,
     gearNow: 1,
+    previousGear: 1,
     wheelSpin: 0,
     wheelAngle: 0,
     shift: 0,
@@ -64,16 +66,18 @@ export function reset(p) {
   recover(p);
 }
 export function shiftGear(p, dir) {
+  const limits = p.options.manual ? manual : automatic;
   if (
     !dir ||
     p.shift ||
     p.gearNow + dir < 1 ||
-    p.gearNow + dir > 8 ||
+    p.gearNow + dir >= limits.length ||
     (dir < 0 && p.v * 3.6 > limits[p.gearNow + dir] + 6)
   )
     return;
+  p.previousGear = p.gearNow;
   p.gearNow += dir;
-  p.shift = 0.16;
+  p.shift = p.options.manual ? 0.24 : 0.16;
 }
 function tire(alpha, peak) {
   const a = alpha / peak;
@@ -83,6 +87,8 @@ export function step(p, dt) {
   const { keys: k, options: o, track: t } = p,
     { road, grade, slope, end, checkpoints: cp } = t;
   const pad = p.pad;
+  const limits = o.manual ? manual : automatic;
+  p.gearNow = min(p.gearNow, limits.length - 1);
   const brake = k.KeyS || k.ArrowDown ? 1 : (pad?.brake ?? 0);
   const throttle = brake > 0 ? 0 : k.KeyW || k.ArrowUp ? 1 : (pad?.gas ?? 0);
   const up = throttle > 0,
@@ -129,7 +135,9 @@ export function step(p, dt) {
         : 0;
   const available = gripR + (o.drive === 'AWD' ? gripF : 0);
   p.spin = max(0, abs(request) - available) * (o.tcs ? 0.07 : 1);
-  const drive = (clamp(request, -available, available) * (p.shift ? 0.25 : 1)) / (1 + 0.105 * p.spin);
+  const drive =
+    (clamp(request, -available, available) * (p.shift ? (o.manual ? 0 : 0.25) : 1)) /
+    (1 + 0.105 * p.spin);
   p.accel = slowing
     ? -sign(last) * (gripF + gripR) * (o.abs ? 0.94 : 0.73) * (down ? brake : throttle)
     : hand
