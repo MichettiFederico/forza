@@ -6,7 +6,8 @@
 | calidad fps | src/core/quality.js src/core/loop.js |
 | sonido audio | src/core/audio.js |
 | controles volante físico pedales | src/core/wheel.js src/core/bindings.js src/core/input.js |
-| física caja manual agarre | src/vehicle/physics.js |
+| física motor turbodiésel caja manual agarre | src/vehicle/physics.js src/vehicle/realism.js |
+| sonido motor escape | src/core/audio.js |
 | carrera rival | src/vehicle/rival.js src/core/loop.js |
 | tráfico tránsito | src/vehicle/traffic.js src/vehicle/urbanTraffic.js src/render/convoy.js |
 | mapas valle sierras | src/maps/registry.js src/maps/valle.js src/maps/tandil.js |
@@ -24,3 +25,5 @@
 | panorama cabina | src/render/cabin/panorama.js |
 | menú interfaz hud plano | src/ui/menu.js src/ui/hud.js src/ui/planner.js index.html |
 | pruebas | tests/README.md tests/run.py tests/test.mjs |
+
+| dinámica interior cabina pedales vibración | src/render/cabin/cockpit.js src/render/cabin/displays.js |

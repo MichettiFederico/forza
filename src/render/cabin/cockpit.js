@@ -119,6 +119,21 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
     fixed,
     rim,
   });
+  const pedalAssembly = new T.Group();
+  unit.add(pedalAssembly);
+  const makePedal = (x, width, material) => {
+    const hinge = new T.Group();
+    hinge.position.set(x, -246, -306);
+    pedalAssembly.add(hinge);
+    block(0, -18, 0, width, 43, 10, graphite, 3, hinge);
+    block(0, -17, 6, width - 5, 34, 3, material, 2, hinge);
+    for (let i = -2; i <= 2; i++)
+      block(i * (width - 10) / 5, -17, 8, 1.5, 27, 1.2, rubberized, 0.5, hinge);
+    return hinge;
+  };
+  const brakePedal = makePedal(-72, 37, metal);
+  const acceleratorPedal = makePedal(-23, 25, metal);
+  block(-112, -263, -306, 28, 48, 7, rubberized, 3, pedalAssembly);
   surround.add(...fixed.children.slice(firstExtra));
   // A native render target avoids GPU readback and a second canvas upload.
   // Passenger-side fascia beyond the default field of view.
@@ -254,7 +269,17 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
     unit.visible = !!close;
     if (close) {
       updateDisplays(speed, rpm);
+      const pedalBrake = p.keys.KeyS || p.keys.ArrowDown ? 1 : (p.pad?.brake ?? 0);
+      const pedalGas = pedalBrake > 0 ? 0 : p.keys.KeyW || p.keys.ArrowUp ? 1 : (p.pad?.gas ?? 0);
+      acceleratorPedal.rotation.x = -0.16 * pedalGas;
+      brakePedal.rotation.x = 0.19 * pedalBrake;
+      const engineVibration = (0.22 + (rpm / 4600) * 0.78) * (0.35 + (p.engineLoad ?? 0) * 0.9);
+      const vibration = Math.sin(p.time * (rpm / 60) * Math.PI * 2) * engineVibration;
       rim.rotation.z = p.pad?.steering ? -steer * Math.PI * 2.5 : (-steer * 2.65) / (1 + 0.003 * v * v);
+      rim.rotation.x = vibration * 0.00042;
+      rim.rotation.y = vibration * 0.00024;
+      seatView.position.y = -1.51 / 0.0015 + heave * 0.22 + pitch * 0.11;
+      seatView.rotation.z = roll * 0.16;
     }
     if (!inside) {
       renderer.render(scene, cam);
@@ -275,8 +300,19 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
     }
     renderMirror();
     const aim = clamp(angular * 0.1, -0.057, 0.057);
-    eye.position.set(roll * 35 + aim * 39, -14 + heave * 60 + pitch * 26, accel * 0.82);
-    eye.rotation.set(-0.103 + pitch * 0.16 + look.tilt, -aim - look.pan, roll * 0.11, 'YXZ');
+    const cabinVibration = Math.sin(p.time * (rpm / 60) * Math.PI * 2) *
+      (0.12 + (p.engineLoad ?? 0) * 0.34);
+    eye.position.set(
+      roll * 35 + aim * 39 + cabinVibration,
+      -14 + heave * 60 + pitch * 26 + cabinVibration * 0.55,
+      accel * 0.82,
+    );
+    eye.rotation.set(
+      -0.103 + pitch * 0.16 + look.tilt + cabinVibration * 0.0008,
+      -aim - look.pan,
+      roll * 0.11 + cabinVibration * 0.0005,
+      'YXZ',
+    );
     eye.aspect = cam.aspect;
     eye.updateProjectionMatrix();
     // Keep the instruments centred at narrow display ratios.

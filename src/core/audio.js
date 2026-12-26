@@ -4,7 +4,8 @@ let audio,
   impact,
   windGain,
   gritGain,
-  engineFilter;
+  engineFilter,
+  exhaustGain;
 export function sound() {
   if (audio?.state === 'suspended') audio.resume();
   if (audio || !window.AudioContext) return;
@@ -36,6 +37,7 @@ export function sound() {
     return gain;
   }
   impact = layer(164, 0.86);
+  exhaustGain = layer(96, 0.72);
   windGain = layer(440, 0.58);
   gritGain = layer(1720, 1.6);
   for (let n of [1, 1.5, 3, 6.01, 9, 12.02]) {
@@ -52,11 +54,13 @@ export function sound() {
 export function mix(p) {
   if (!audio) return;
   const t = audio.currentTime,
-    { rpm, boosting, accel, shift, v, hit, spin, slip } = p;
+    { rpm, boosting, accel, shift, v, hit, spin, slip } = p,
+    load = Math.max(0, Math.min(1, p.engineLoad ?? (accel > 0 ? 0.65 : 0.12)));
   const inside = p.options.view === 3;
   const audible = !p.options.muted && !p.paused && !p.home && p.started;
   const gain = (node, value) => node.gain.setTargetAtTime(audible ? value : 0, t, 0.037);
   gain(impact, hit * 1.3 + shift * 0.52);
+  gain(exhaustGain, 0.018 + load * 0.045 + (boosting ? 0.018 : 0));
   gain(windGain, 0.15 * (v / 55) ** 2 + (boosting ? 0.061 : 0));
   gain(
     gritGain,
@@ -68,10 +72,10 @@ export function mix(p) {
     return;
   }
   engineFilter.frequency.setTargetAtTime(
-    (inside ? 150 : 300) + rpm * (accel > 0 ? 0.163 : 0.067),
+    (inside ? 125 : 245) + rpm * (0.055 + load * 0.105),
     t,
     0.055,
   );
   for (const [osc, n] of tones) osc.frequency.setTargetAtTime((rpm * n) / 60, t, 0.05);
-  gain(volume, (accel > 0 ? 0.066 : 0.036) * (shift > 0 ? 0.52 : 1) * (inside ? 0.76 : 1));
+  gain(volume, (0.028 + load * 0.052) * (shift > 0 ? 0.42 : 1) * (inside ? 0.72 : 1));
 }
