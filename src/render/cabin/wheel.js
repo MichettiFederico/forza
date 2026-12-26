@@ -35,22 +35,22 @@ export function wheel({
       rim,
     );
   }
-  const keyLine = flat(0xdef8ff);
+  const keyLine = flat(0xe2e0d9);
   for (const side of [-1, 1]) {
     const grip = mesh(rim, new T.SphereGeometry(1, 18, 14), leather, side * 82, 13, 0);
     grip.scale.set(12, 23, 11);
     grip.rotation.z = side * 0.19;
     block(side * 53, 2, 0, 67, 26, 13, plastic, 6, rim).rotation.z = side * 0.09;
     block(side * 54, -9, 7, 55, 3.4, 3, metal, 1.4, rim).rotation.z = side * 0.1;
-    block(side * 57, 4, 7.7, 32, 17, 4, piano, 2, rim);
+    block(side * 57, 4, 7.7, 32, 17, 4, graphite, 2, rim);
     for (let i = -1; i <= 1; i++) {
-      block(side * 57 + i * 9, 4, 10, 8, 12, 2.8, graphite, 1, rim);
-      block(side * 57 + i * 9, 5, 11.6, 3, 0.8, 0.4, keyLine, 0, rim);
+      block(side * 57 + i * 9, 4, 10, 8, 12, 2.8, plastic, 1, rim);
+      block(side * 57 + i * 9, 5, 11.6, 2.2, 0.65, 0.4, keyLine, 0, rim);
     }
     block(side * 22, -54, 1, 10, 62, 9, graphite, 4, rim).rotation.z = side * 0.24;
     block(side * 68, 6, -59, 65, 8, 10, plastic, 4, column).rotation.z = side * 0.15;
   }
-  block(0, 0, 6, 84, 70, 27, leather, 13, rim);
+  block(0, 0, 6, 84, 70, 27, plastic, 13, rim);
   ring(17.6, 1.6, metal, 0, 1, 20, rim);
   mesh(rim, new T.CircleGeometry(16.7, 48), new T.MeshBasicMaterial({ map: badge }), 0, 1, 21);
 }
