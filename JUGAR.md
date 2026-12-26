@@ -1,8 +1,10 @@
-# Sur 40 · 0.9
+# Sur 40 · 0.10
 
 [Jugar en el navegador](https://michettifederico.github.io/forza/)
 
 ## Recorridos
+
+**Dique del Fuerte** es una interpretación libre de la costa de Tandil. Son 2,4 km entre sierras, con el lago a la derecha, el surtidor, muelles y un tramo sobre el murallón. En modo libre hay tránsito en ambos sentidos. En carrera competís mano a mano.
 
 **Tandil · Sierras** es un recorrido ficticio de 3,6 km inspirado en la ciudad. Se maneja por una avenida con comercios, una plaza y una torre con reloj. Las calles laterales son escenografía. Hay tránsito de Amarok en ambos sentidos, también durante la carrera. En **Valle Abierto** son 5 km y el tránsito se activa en modo libre. La carrera del valle mantiene el duelo sin tránsito.
 
