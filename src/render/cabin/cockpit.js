@@ -1,6 +1,7 @@
 import { dashboard } from './dashboard.js';
 import { panoramicCabin } from './panorama.js';
 import { clamp } from '../../core/state.js';
+import { dampedFollow } from '../../vehicle/realism.js';
 const T = THREE,
   { sin, cos, abs, min, max, PI } = Math;
 import { materials } from './materials.js';
@@ -171,6 +172,11 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
   let pedalGasVisual = 0;
   let pedalBrakeVisual = 0;
   let steeringVibration = 0;
+  let seatVertical = 0;
+  let seatLongitudinal = 0;
+  let seatLateral = 0;
+  let seatRoll = 0;
+  let seatPitch = 0;
   const updateDisplays = displays({ p, ctx, nc, lcd, nav, needles });
   const wingScene = new T.Scene(),
     wingCam = new T.OrthographicCamera(0, 1000, 563, 0, 0.1, 10);
@@ -200,6 +206,9 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
       roll = 0,
       pitch = 0,
       heave = 0,
+      lateral = 0,
+      angular = 0,
+      wheelTravel = [0, 0, 0, 0],
       options: { quality },
     } = p;
     const live = quality !== 1 && (quality !== 0 || cap > 800);
@@ -216,12 +225,12 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
       sn = sin(yaw),
       show = opponent.visible;
     rear.position.set(
-      x - sn * 2.8,
+      x - sn * 2.8 + clamp(lateral, -3, 3) * 0.018,
       (p.track.urban ? p.track.height(x, s) : hill(s)) + 1.62 + grade(s) * cs * 2.8 + heave * 0.18,
       -s + cs * 2.8,
     );
     // The rear-view mirror follows chassis pitch and roll instead of staying level.
-    rear.rotation.set(-0.095 - grade(s) * cs + pitch * 0.12, PI - yaw, roll * 0.08, 'YXZ');
+    rear.rotation.set(-0.095 - grade(s) * cs + pitch * 0.12, PI - yaw - angular * 0.012, roll * 0.08, 'YXZ');
     opponent.visible = p.racing && foe < s - 2 && foe > s - 146;
     const savedRotation = opponent.rotation.clone(),
       savedPosition = opponent.position.clone();
@@ -289,7 +298,8 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
       const engineVibration = (0.22 + (rpm / 4600) * 0.78) * (0.35 + (p.engineLoad ?? 0) * 0.9);
       const vibration = Math.sin(p.time * (rpm / 60) * Math.PI * 2) * engineVibration;
       const roadVibration = clamp((Math.abs(p.lateral || 0) * 0.012 + Math.abs(p.accel || 0) * 0.004), 0, 0.055);
-      steeringVibration += (vibration * 0.00042 + Math.sin(p.time * 37) * roadVibration * 0.001) * response;
+      const steeringTarget = vibration * 0.00042 + Math.sin(p.time * 37) * roadVibration * 0.001;
+      steeringVibration = dampedFollow(steeringVibration, steeringTarget, frameDelta, 24);
       rim.rotation.z = p.pad?.steering ? -steer * Math.PI * 2.5 : (-steer * 2.65) / (1 + 0.003 * v * v);
       rim.rotation.x = steeringVibration;
       rim.rotation.y = vibration * 0.00024 + (p.lateral || 0) * 0.0008;
