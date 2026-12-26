@@ -12,7 +12,7 @@ El mapa abarca aproximadamente 15,6 × 16,4 km de Tandil y alrededores. Incluye 
 
 ### Datos y licencias
 
-- Geometría de vías, nombres y polígonos © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). La base derivada [streets.js](src/maps/streets.js) se ofrece bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Se combinaron 30 extractos de la API de OSM. Se filtraron vías, se redondearon coordenadas a metros y se proyectaron alrededor de latitud −37,328 y longitud −59,137.
+- Geometría de vías, nombres y polígonos © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). La base derivada [streets.js](assets/streets.js) se ofrece bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Se combinaron 30 extractos de la API de OSM. Se filtraron vías, se redondearon coordenadas a metros y se proyectaron alrededor de latitud −37,328 y longitud −59,137.
 - Altimetría aproximada de [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) en formato Terrarium, nivel 12, suavizada y remuestreada cada 50 m. SRTM data courtesy of the U.S. Geological Survey. [Fuentes y atribución](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 - Las imágenes de la galería de Tandil se usaron como referencia visual. El juego no distribuye fotografías de Adobe Stock ni mosaicos de Google Maps.
 
@@ -55,9 +55,9 @@ Serví la raíz con `python -m http.server 8000` y abrí http://localhost:8000. 
 - src/render construye terreno, vehículo, efectos y cabina. Consultá src/render/cabin para localizar cada pieza.
 - src/ui contiene menú y tablero.
 - src/maps define etapas. Copiá valle.js, cambiá el id y los datos, importá el archivo y sumalo a maps en registry.js. La ruta devuelve x en metros y el terreno la altura para cada estación longitudinal s. Las funciones deben aceptar muestras fuera de los extremos para los márgenes visuales. Las tres superficies definen distancias laterales crecientes, agarre, resistencia y ángulo pico en radianes. El último control determina el final. Los spawns indican s y desplazamiento lateral. El motor admite valles abiertos con una ruta por estación, sin cruces ni circuitos cerrados.
-- `node test.mjs` con Node 24 ejecuta la simulación de controles y una carrera sin gráficos. Para comprobar la interfaz usá `python smoke_test.py` con Playwright, Chromium y el servidor local en puerto 8000. Se puede pasar la URL como argumento.
+- Con Node 24 ejecutá `node repo.mjs check`. Para probar la interfaz, el volante y las capturas, consultá [tests](tests/README.md).
 
-Los archivos game.js, interior.js y cabina.js de 0.6 quedan como referencia histórica, fuera del arranque. La portada es ilustrada. La Amarok y su comportamiento son aproximaciones independientes.
+La portada es ilustrada. La Amarok y su comportamiento son aproximaciones independientes.
 
 ## Imagen y volante
 
@@ -68,4 +68,4 @@ Ultra reemplaza al perfil Alta. En una partida sin ajustes previos se inicia en 
 3. Activá **Caja manual**. Elegí Subir marcha y pulsá la leva derecha. Hacé lo mismo con Bajar marcha y la izquierda. Si usás una palanca en H, asigná las posiciones que se registren como botones, con la palanca en el centro antes de cada asignación. Admite seis marchas hacia adelante. Al mover la palanca al centro se conserva la última marcha. El embrague es asistido y no admite pedal independiente, punto muerto ni retorno de fuerza.
 4. Las asignaciones se guardan en este navegador por dispositivo. El teclado sigue disponible. El pedal de freno detiene la camioneta. Mantené S para retroceder.
 
-Hace falta que el navegador exponga el dispositivo y sus ejes o botones mediante Gamepad API. Para probar los controles simulados, ejecutá `python wheel_test.py` con el mismo servidor que para la prueba de interfaz.
+Hace falta que el navegador exponga el dispositivo y sus ejes o botones mediante Gamepad API. Para probar los controles simulados, ejecutá `python tests/run.py wheel`.

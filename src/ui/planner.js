@@ -1,5 +1,5 @@
 import { $ } from '../core/state.js';
-import { nearby, locate } from '../maps/urban.js';
+import { nearby, locate } from '../maps/network.js';
 // Positive lengths and directed edges. The frontier normally contains only a few city blocks.
 export function itinerary(start, goal) {
   const from = start.u < start.e.len / 2 && !(start.e.type & 4) ? start.e.a : start.e.b;

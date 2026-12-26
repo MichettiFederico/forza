@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { createState } from './src/core/state.js';
-import { maps, resolveMap } from './src/maps/registry.js';
-import { step, reset, recover, shiftGear } from './src/vehicle/physics.js';
+import { createState } from '../src/core/state.js';
+import { maps, resolveMap } from '../src/maps/registry.js';
+import { step, reset, recover, shiftGear } from '../src/vehicle/physics.js';
 for (const map of maps) {
   const p = createState(),
     t = resolveMap(map);
@@ -58,9 +58,9 @@ for (const map of maps) {
 }
 
 // Profiles independent of FPS adaptation, including very large desktops.
-import { dimensions } from './src/core/quality.js';
-import { capture, sample } from './src/core/bindings.js';
-import { spawnTraffic, moveTraffic } from './src/vehicle/traffic.js';
+import { dimensions } from '../src/core/quality.js';
+import { capture, sample } from '../src/core/bindings.js';
+import { spawnTraffic, moveTraffic } from '../src/vehicle/traffic.js';
 assert.deepEqual(dimensions(1920, 1080, 1, 3, 704, 8192), [3840, 2160]);
 assert.deepEqual(dimensions(1920, 1080, 1, 3, 1536, 8192), [3840, 2160]);
 const [width, height] = dimensions(7680, 4320, 2, 3, 704, 8192);
@@ -122,8 +122,9 @@ console.log('OK: Ultra, analog axes, traffic, contacts');
   console.log('OK: six-speed manual, downshift lock, automatic switch');
 }
 
-import { city, locate, nearest } from './src/maps/urban.js';
-import { itinerary } from './src/ui/planner.js';
+import { city } from '../src/maps/urban.js';
+import { locate, nearest } from '../src/maps/network.js';
+import { itinerary } from '../src/ui/planner.js';
 {
   const p = createState();
   p.track = resolveMap(city);

@@ -1,3 +1,5 @@
+import { vegetation } from './vegetation.js';
+import { createSurfaces, loadSurfaces } from './surfaces.js';
 import { district } from './district.js';
 import { clamp, $ } from '../core/state.js';
 const T = THREE,
@@ -34,66 +36,7 @@ export function createWorld(track) {
     t.colorSpace = T.SRGBColorSpace;
     return t;
   }
-  function surface(road) {
-    const t = texture(512, 512, (c, w, h) => {
-      let im = c.createImageData(w, h);
-      for (let i = 0; i < w * h; i++) {
-        const x = i % w,
-          y = i >> 9,
-          n = rand() + rand() - 1;
-        const wear = cos((x * PI) / 128) * 6 + sin((x * PI) / 16) * 1.5;
-        let v = road
-          ? 64 + n * 41 + wear + cos(x * 0.049) * 3 + rand() * 6
-          : 95 + n * 77 + 15 * sin(x * 0.061) * cos(y * 0.061);
-        im.data.set(road ? [v * 0.95, v + 1, v + 7, 255] : [v * 1.32, v, v * 0.51, 255], 4 * i);
-      }
-      c.putImageData(im, 0, 0);
-      if (road) {
-        c.fillStyle = '#eee6d5';
-        for (let x of [19, 487]) c.fillRect(x, 0, 6, 512);
-        c.fillStyle = '#ffbd39';
-        for (let x of [249, 258]) c.fillRect(x, 0, 5, 512);
-        for (let i = 0; i < 3500; i++) {
-          c.fillStyle = '#15111738';
-          c.fillRect(rand() * 512, rand() * 512, rand() * 2, rand() * 7);
-        }
-      }
-    });
-    t.wrapS = t.wrapT = T.RepeatWrapping;
-    t.anisotropy = 4;
-    return new T.MeshBasicMaterial({ map: t, side: T.DoubleSide });
-  }
-
-  const asphalt = surface(true),
-    grass = surface(false),
-    dirt = surface(false);
-  grass.color.set(bioma.pasto);
-  dirt.color.set(0xdcb583);
-  function glints(material, wetness) {
-    material.onBeforeCompile = (shader) => {
-      shader.vertexShader =
-        'varying vec3 surf;\n' +
-        shader.vertexShader.replace(
-          '#include <project_vertex>',
-          '#include <project_vertex>\n surf=position;',
-        );
-      shader.fragmentShader =
-        'varying vec3 surf;\n' +
-        shader.fragmentShader.replace(
-          '#include <color_fragment>',
-          `
-   #include <color_fragment>
-   vec3 eye=normalize(surf-cameraPosition);
-   float fres=pow(1.0-clamp(abs(eye.y),0.,1.),5.);
-   float sunline=pow(max(0.,dot(eye.xz,normalize(vec2(.57,-1.)))),13.);
-   diffuseColor.rgb+=vec3(1.,.59,.27)*fres*(.04+.55*sunline)*${wetness.toFixed(2)}*(.45+diffuseColor.g*5.);
-  `,
-        );
-    };
-    material.customProgramCacheKey = () => String(wetness);
-  }
-
-  glints(asphalt, 0.56);
+  const { asphalt, grass, dirt } = createSurfaces(texture, rand, bioma);
   function strip(a, b, l, r, h1, h2, m, repeat = 1) {
     let p = [],
       uv = [],
@@ -163,83 +106,15 @@ export function createWorld(track) {
       opacity: 0.46,
       depthWrite: false,
     });
-  // One atlas and one draw call per 150 m sector for roadside plants and cliffs.
-  const atlas = new Image(),
-    foliage = new T.MeshBasicMaterial({ alphaTest: 0.4, side: T.DoubleSide, visible: false });
-  atlas.onload = () => {
-    const map = texture(atlas.width, atlas.height, (c, w, h) => {
-      c.drawImage(atlas, 0, 0);
-      const pixels = c.getImageData(0, 0, w, h),
-        d = pixels.data;
-      for (let j = 0; j < d.length; j += 4) {
-        const spill = min(d[j], d[j + 2]) - d[j + 1];
-        if (spill > 33) {
-          d[j + 3] = 0;
-          d[j] = d[j + 1] = d[j + 2] = 0;
-        } else if (spill > 0) {
-          d[j + 2] = min(d[j + 2], d[j + 1]);
-          d[j] -= spill;
-        }
-      }
-      c.putImageData(pixels, 0, 0);
-    });
-    if (track.scenery) foliage.color.set(0xc7ffb0);
-    foliage.map = map;
-    setFiltering(maxFilter);
-    foliage.visible = true;
-    foliage.needsUpdate = true;
-  };
-  atlas.src = alpineAtlas;
-  // Face each tree toward the observer, including the rear camera and side windows.
-  foliage.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'attribute float offsetX;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
-      #include <begin_vertex>
-      vec2 center=position.xz-vec2(offsetX,0.);
-      vec2 dir=cameraPosition.xz-center;
-      transformed.xz=center+offsetX*vec2(dir.y,-dir.x)/max(.01,length(dir));
-    `,
-      );
-  };
-  function grove(trees, rocks, tufts) {
-    const offsets = [];
-    const vertices = [],
-      uv = [],
-      ids = [],
-      tints = [];
-    function add(x, y, z, w, h, slot, lum) {
-      let k = vertices.length / 3,
-        l = ((slot % 4) + 0.014) / 4,
-        r = l + 0.243,
-        b = slot < 4 ? 0.503 : 0.003,
-        t = b + 0.494;
-      y += hill(-z);
-      offsets.push(-w / 2, w / 2, w / 2, -w / 2);
-      vertices.push(x - w / 2, y, z, x + w / 2, y, z, x + w / 2, y + h, z, x - w / 2, y + h, z);
-      uv.push(l, b, r, b, r, t, l, t);
-      ids.push(k, k + 1, k + 2, k, k + 2, k + 3);
-      for (let n of [0.43, 0.56, 0.98, 0.86]) tints.push(lum * n, lum * n, lum * n);
-    }
-    for (const [x, y, z, w, h] of trees)
-      add(x, y - h * 0.51, z, h * 0.94, h, Math.floor(rand() * 4), 0.72 + rand() * 0.32);
-    for (const [x, y, z, r] of rocks) add(x, 0 - 0.29, z, r * 2.7, r * 2.2, rand() < 0.5 ? 4 : 5, 0.63);
-    for (const [x, y, z, w, h] of tufts)
-      add(x, y - 0.58 * h, z, w * 0.78, h * 1.18, rand() < 0.72 ? 6 : 7, 0.8);
-    const g = new T.BufferGeometry();
-    g.setIndex(ids);
-    for (const [key, arr, size] of [
-      ['position', vertices, 3],
-      ['uv', uv, 2],
-      ['offsetX', offsets, 1],
-      ['color', tints, 3],
-    ])
-      g.setAttribute(key, new T.Float32BufferAttribute(arr, size));
-    foliage.vertexColors = true;
-    mesh(scene, g, foliage);
-  }
+  const { foliage, grove } = vegetation({
+    texture,
+    track,
+    scene,
+    hill,
+    rand,
+    mesh,
+    filter: () => setFiltering(maxFilter),
+  });
   const steel = mat(0x878886),
     white = flat(0xf5efe0),
     red = flat(0xec4413);
@@ -260,57 +135,7 @@ export function createWorld(track) {
       }
     }
   }
-  const groundImage = new Image(),
-    roadImage = new Image();
-
-  groundImage.onload = () => {
-    const p = new T.Texture(groundImage);
-    p.colorSpace = T.SRGBColorSpace;
-    p.wrapS = p.wrapT = T.RepeatWrapping;
-    p.anisotropy = maxFilter || 2;
-    p.needsUpdate = true;
-    const old = grass.map;
-    grass.map = p;
-    old.dispose();
-  };
-  groundImage.src = groundSource;
-  roadImage.onload = () => {
-    const old = asphalt.map;
-    const detailed = texture(1024, 1024, (c, w, h) => {
-      c.drawImage(roadImage, 0, 0, w, h);
-      c.globalAlpha = 0.34;
-      c.drawImage(old.image, 0, 0, w, h);
-      c.globalAlpha = 1;
-      const g = c.createLinearGradient(0, 0, w, 0);
-      for (let [pos, col] of [
-        [0, '#060914ad'],
-        [0.1, '#14233523'],
-        [0.44, '#17263b06'],
-        [0.56, '#17263b06'],
-        [0.9, '#14233523'],
-        [1, '#060914ad'],
-      ])
-        g.addColorStop(pos, col);
-      c.fillStyle = g;
-      c.fillRect(0, 0, w, h);
-      for (const x of [38, 974, 498, 516]) {
-        c.fillStyle = x === 498 || x === 516 ? '#e5ac42' : '#ece8dd';
-        c.globalAlpha = 0.89;
-        c.fillRect(x, 0, 10, h);
-        c.fillStyle = '#32333a';
-        for (let k = 0; k < 1750; k++) {
-          c.globalAlpha = 0.1 + Math.random() * 0.38;
-          c.fillRect(x + Math.random() * 10, Math.random() * h, Math.random() * 2.5, Math.random() * 4);
-        }
-      }
-    });
-    detailed.wrapS = detailed.wrapT = T.RepeatWrapping;
-    detailed.anisotropy = maxFilter || 4;
-    asphalt.map = detailed;
-    old.dispose();
-  };
-  roadImage.src = asphaltSource;
-
+  loadSurfaces(texture, asphalt, grass, () => maxFilter);
   if (track.urban) {
     const helpers = {
       scene,

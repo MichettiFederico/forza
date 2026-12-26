@@ -1,0 +1,6 @@
+/artifacts/
+/forest-*.png
+/sur40-test.png
+__pycache__/
+.venv/
+node_modules/
