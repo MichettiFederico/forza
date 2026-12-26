@@ -85,6 +85,16 @@ with sync_playwright() as pw:
     p.keyboard.press('ArrowLeft')
     p.locator('[data-race="1"]').click()
     assert p.evaluate('!wet&&stages[0].visible&&!stages[1].visible&&record===Number(localStorage.sur40)&&bestPace.length===3003')
+    p.wait_for_function('dashboardReady && roadImage.complete && asphalt.map.image.width===1024')
+    p.keyboard.press('v')
+    p.wait_for_function('view===0 && car.visible')
+    p.keyboard.press('v')
+    p.wait_for_function('view===3 && !car.visible && !document.getElementById("cab").hidden')
+    p.keyboard.press('v')
+    p.wait_for_function('car.visible')
+    p.evaluate("reset();s=300;recover();v=2;")
+    assert run(45,{"KeyS":True})[0]==0
+    assert run(100,{"KeyS":True})[0]<0
     assert not errors,errors
     print('OK')
     b.close()

@@ -1,4 +1,4 @@
-# Sur 40 · Versión 0.4
+# Sur 40 · Versión 0.5
 
 Descargá el ZIP del repositorio, extraelo completo y abrí **index.html** en Chrome o Edge con WebGL habilitado. No requiere internet. La portada es una ilustración. La pista y las camionetas se dibujan en tiempo real con Three.js.
 
@@ -21,7 +21,8 @@ Usá las flechas arriba y abajo para elegir y Enter para entrar. También podés
 | Espacio | Freno de mano |
 | H | Mostrar u ocultar la referencia de tu mejor contrarreloj |
 | L | Mostrar u ocultar la guía de curvas |
-| C | Cambiar entre tres cámaras |
+| C | Alternar entre seguimiento, panorámica, capó y cabina |
+| V | Entrar a la cabina o volver a la cámara de seguimiento |
 | R | Reubicar la pickup con dos segundos de recargo |
 | T | Reiniciar el tramo |
 | Esc | Pausar, continuar o volver al inicio desde el menú |
@@ -36,9 +37,15 @@ Al mejorar tu marca se guarda una muestra de posición cada 5 metros. En el pró
 
 Al llegar, la tabla muestra el tiempo de cada tramo y la diferencia respecto del mismo tramo de tu anterior récord. En duelo se indica el acumulado. Los tiempos de paseo y duelo no reemplazan los de contrarreloj.
 
+## Conducción y cabina
+
+La dirección responde a la velocidad, al frenado y a la superficie. En el bosque, frená antes de girar y acelerá al salir de la curva. Para dar marcha atrás mantené S o ↓ durante un instante después de detenerte.
+
+La cabina combina un interior ilustrado con el entorno en 3D, instrumentos animados y limpiaparabrisas automáticos en lluvia. El retrovisor actualiza la vista trasera unas diez veces por segundo. Para reducir el consumo, deja de dibujar la vista en calidad liviana y cuando la resolución automática baja a 800 píxeles de ancho.
+
 ## Desarrollo
 
-El archivo game.js contiene la física arcade, el rival, la pista y el sonido sintetizado. paisaje.js incluye las texturas de vegetación y rocas. El terreno tiene desniveles y límites laterales. Es un recorrido cerrado de punto a punto. La representación de la Amarok y las prestaciones son aproximadas. Proyecto independiente sin afiliación con Volkswagen ni Forza.
+interior.js dibuja la cabina y el agua que levantan las camionetas. superficies.js contiene la imagen del interior y la textura de asfalto. El archivo game.js contiene la física arcade, el rival, la pista y el sonido sintetizado. paisaje.js incluye las texturas de vegetación y rocas. El terreno tiene desniveles y límites laterales. Es un recorrido cerrado de punto a punto. La representación de la Amarok y las prestaciones son aproximadas. Proyecto independiente sin afiliación con Volkswagen ni Forza.
 
 Para crear un HTML autónomo ejecutá `python build.py`. Para las pruebas opcionales instalá Playwright para Python y su Chromium y ejecutá `python smoke_test.py`. Podés definir CHROMIUM con la ruta de un navegador ya instalado. La prueba usa una sesión aislada. Comprueba ambos recorridos y los tres modos, la referencia y la recuperación. Guarda capturas locales con los prefijos sur40-test y forest-.
 
