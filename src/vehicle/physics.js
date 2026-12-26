@@ -1,6 +1,7 @@
 import { spawnTraffic, moveTraffic } from './traffic.js';
 import { clamp } from '../core/state.js';
 import { advanceAI } from './rival.js';
+import { axleGrip, lateralReserve } from './realism.js';
 const { abs, min, max, sin, cos, atan, atan2, sign, exp } = Math;
 const manual = [0, 35, 65, 100, 138, 175, 215];
 const automatic = [0, 32, 56, 82, 108, 135, 160, 185, 215];
@@ -124,8 +125,8 @@ export function step(p, dt) {
   const f = contact(1.4),
     r = contact(-1.71);
   p.ground = t.urban ? t.contact(p.x, p.s) : t.surface(p.x - road(p.s));
-  const gripF = front * 9.81 * f.agarre,
-    gripR = (1 - front) * 9.81 * r.agarre;
+  const gripF = axleGrip(front, f.agarre),
+    gripR = axleGrip(1 - front, r.agarre);
   // A physical brake holds at zero. Keyboard S still engages reverse.
   const backing = !!(k.KeyS || k.ArrowDown);
   const slowing = !!((down && (p.v > 0 || !backing)) || (up && p.v < 0));
@@ -161,11 +162,20 @@ export function step(p, dt) {
   p.v = sign(p.v) * max(0, abs(p.v) - dt * drag);
   if ((slowing || hand) && p.v * last <= 0) p.v = 0;
   p.v = clamp(p.v, -11, 61);
-  const reserve = Math.sqrt(max(0.065, 1 - (p.accel / (gripF + gripR)) ** 2));
+  // Allocate longitudinal tyre force to the axles that actually receive it.
+  // AWD shares drive torque by axle load; RWD and the handbrake act at the rear.
+  const frontLongitudinal = hand
+      ? 0
+      : slowing || o.drive === 'AWD'
+        ? p.accel * front
+        : 0,
+    rearLongitudinal = p.accel - frontLongitudinal,
+    reserveF = lateralReserve(frontLongitudinal, gripF),
+    reserveR = lateralReserve(rearLongitudinal, gripR);
   const af = delta * sign(last) - atan2(p.lateral + 1.4 * p.angular, max(speed, 3));
   const ar = -atan2(p.lateral - 1.71 * p.angular, max(speed, 3));
-  const fy = tire(af, f.pico) * gripF * reserve * (slowing && !o.abs ? 0.12 : 1);
-  const ry = (tire(ar, r.pico) * gripR * reserve * (hand ? 0.24 : 1)) / (1 + p.spin * 0.31);
+  const fy = tire(af, f.pico) * gripF * reserveF * (slowing && !o.abs ? 0.12 : 1);
+  const ry = (tire(ar, r.pico) * gripR * reserveR * (hand ? 0.24 : 1)) / (1 + p.spin * 0.31);
   p.slip = ar;
   const low = clamp((speed - 3) / 5, 0, 1);
   const yawAccel = (fy * 1.4 - ry * 1.71) / 2.55;
