@@ -73,4 +73,68 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     }
     rail([side * 0.97, 1.156, 0.832], [side * 0.97, 1.156, 2.49], 0.011, chrome);
   }
+
+  // Argentine Amarok V6 MY25 facelift: sculpted hood, wide chrome grille,
+  // VW medallion, slim LED signatures and the deep lower intake.
+  const dark = new T.MeshStandardMaterial({ color: 0x111820, roughness: 0.34, metalness: 0.18 });
+  const satin = new T.MeshStandardMaterial({ color: 0x8e9aa2, roughness: 0.28, metalness: 0.72 });
+  const lens = new T.MeshPhysicalMaterial({ color: 0xdcecff, roughness: 0.16, metalness: 0.08, transparent: true, opacity: 0.94, clearcoat: 1 });
+  const redLens = new T.MeshStandardMaterial({ color: 0x8f1019, roughness: 0.24, metalness: 0.12 });
+  // Raised bonnet shoulders and front fascia details.
+  for (const side of [-1, 1]) {
+    const ridge = box(side * 0.48, 1.405, 1.94, 0.055, 0.025, 1.17, blue, 0.018);
+    ridge.rotation.x = -0.035;
+    box(side * 0.72, 1.395, 2.04, 0.025, 0.018, 0.93, blue, 0.008);
+    // MY25 slim headlamps, with separate DRL brow and projector.
+    box(side * 0.665, 1.112, 2.666, 0.53, 0.19, 0.075, dark, 0.055);
+    box(side * 0.665, 1.157, 2.708, 0.47, 0.042, 0.018, lens, 0.018);
+    box(side * 0.665, 1.091, 2.711, 0.17, 0.092, 0.018, satin, 0.025);
+    box(side * 0.665, 1.091, 2.723, 0.105, 0.062, 0.012, dark, 0.02);
+    // Vertical corner light signature and fog/turn lamp pocket.
+    box(side * 0.83, 0.79, 2.672, 0.16, 0.31, 0.055, dark, 0.04);
+    box(side * 0.83, 0.805, 2.706, 0.075, 0.225, 0.014, lens, 0.025);
+    box(side * 0.83, 0.59, 2.691, 0.24, 0.12, 0.055, dark, 0.025);
+    box(side * 0.83, 0.59, 2.724, 0.11, 0.055, 0.012, satin, 0.02);
+    // Door shut lines, body-colour handles and mirror housings.
+    for (const z of [-0.91, 0.39]) {
+      box(side * 0.974, 1.01, z, 0.012, 0.31, 0.009, dark, 0.004);
+      box(side * 0.982, 1.29, z + 0.18, 0.11, 0.035, 0.045, blue, 0.014);
+      box(side * 0.991, 1.30, z + 0.18, 0.052, 0.009, 0.012, satin, 0.004);
+    }
+    const mirror = box(side * 1.035, 1.48, 0.68, 0.22, 0.13, 0.32, black, 0.055);
+    mirror.rotation.y = side * 0.08;
+    box(side * 1.046, 1.49, 0.84, 0.018, 0.072, 0.19, satin, 0.012);
+    // Wheel-arch moulding: stronger, body-colour MY25 overfender lip.
+    for (const z of [-1.64, 1.47]) {
+      const flare = mesh(body, new T.TorusGeometry(0.49, 0.036, 8, 48, Math.PI), black, side * 0.976, 0.414, z);
+      flare.rotation.y = Math.PI / 2;
+    }
+    // Chrome side step and its dark anti-slip upper surface.
+    box(side * 0.99, 0.345, -0.08, 0.12, 0.085, 2.32, satin, 0.035);
+    box(side * 0.99, 0.391, -0.08, 0.105, 0.014, 2.18, dark, 0.008);
+  }
+  // Wide grille with three horizontal chrome bars and the central VW roundel.
+  box(0, 1.115, 2.681, 0.78, 0.31, 0.045, dark, 0.055);
+  for (const y of [1.035, 1.105, 1.175]) {
+    box(0, y, 2.711, 0.73, 0.025, 0.014, satin, 0.009);
+  }
+  const vwRing = mesh(body, new T.TorusGeometry(0.105, 0.018, 8, 32), satin, 0, 1.115, 2.735);
+  vwRing.rotation.x = Math.PI / 2;
+  const vwDisc = mesh(body, new T.CircleGeometry(0.094, 32), dark, 0, 1.115, 2.733);
+  // VW monogram, simplified as raised strokes on the badge.
+  box(0, 1.13, 2.744, 0.014, 0.09, 0.012, satin, 0.004);
+  box(0, 1.105, 2.744, 0.115, 0.012, 0.012, satin, 0.004);
+  box(-0.035, 1.094, 2.744, 0.012, 0.035, 0.012, satin, 0.004);
+  box(0.035, 1.094, 2.744, 0.012, 0.035, 0.012, satin, 0.004);
+  // Lower air intake and skid-plate finish.
+  box(0, 0.73, 2.688, 1.23, 0.22, 0.065, dark, 0.055);
+  for (let x = -5; x <= 5; x++) box(x * 0.095, 0.73, 2.727, 0.018, 0.16, 0.012, satin, 0.006);
+  box(0, 0.48, 2.686, 1.58, 0.075, 0.13, satin, 0.035);
+  // Rear tailgate lettering and revised LED signature.
+  for (let i = -3; i <= 3; i++) box(i * 0.145, 0.89, -2.704, 0.075, 0.018, 0.014, satin, 0.006);
+  for (const side of [-1, 1]) {
+    box(side * 0.842, 0.91, -2.706, 0.055, 0.31, 0.018, redLens, 0.018);
+    box(side * 0.842, 0.91, -2.719, 0.018, 0.23, 0.009, led, 0.006);
+  }
+
 }
