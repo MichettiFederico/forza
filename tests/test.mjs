@@ -4,7 +4,7 @@ import { maps, resolveMap } from '../src/maps/registry.js';
 assert.equal(maps.length, 1, 'the game exposes one fixed driving location');
 assert.equal(maps[0].id, 'dique', 'Dique del Fuerte is the single default location');
 import { step, reset, recover, shiftGear } from '../src/vehicle/physics.js';
-import { axleGrip, lateralReserve, springStep, dieselTorque, engineRpm } from '../src/vehicle/realism.js';
+import { axleGrip, lateralReserve, springStep, wheelSuspensionStep, dieselTorque, engineRpm } from '../src/vehicle/realism.js';
 
 assert(axleGrip(0.7, 1) + axleGrip(0.3, 1) < 2 * axleGrip(0.5, 1));
 assert.equal(lateralReserve(0, 5), 1);
@@ -16,6 +16,10 @@ assert.equal(engineRpm(0, 35), 820);
 assert(engineRpm(30, 35) > engineRpm(30, 65), 'shorter gear spins the engine faster at the same road speed');
 assert(engineRpm(500, 35) <= 4600);
 
+const fourWheel = wheelSuspensionStep([0, 0, 0, 0], [0, 0, 0, 0], [0.08, 0, 0, 0], 1 / 120);
+assert.equal(fourWheel.travel.length, 4);
+assert(fourWheel.travel[0] > fourWheel.travel[1], 'each wheel has its own suspension response');
+assert(fourWheel.travel.every(Number.isFinite) && Number.isFinite(fourWheel.roll + fourWheel.pitch + fourWheel.heave));
 const settledSpring = springStep(0, 0, 0.05, 1 / 120, 82, 13, 0.085);
 assert(settledSpring[0] > 0 && settledSpring[0] < 0.05);
 let springPosition = 0, springVelocity = 0;
