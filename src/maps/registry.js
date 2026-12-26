@@ -1,6 +1,7 @@
+import { dique } from './dique.js';
 import { tandil } from './tandil.js';
 import { valle } from './valle.js';
-export const maps = [tandil, valle];
+export const maps = [dique, tandil, valle];
 export function resolveMap(m) {
   const { ruta: road, terreno: hill, checkpoints: cp, superficies: surfaces } = m;
   if (

@@ -19,8 +19,8 @@ export function wheel({
   badge,
 }) {
   // Steering column and multifunction wheel, hand grips, double stitching.
-  column.position.set(0, -166, -305);
-  bar([0, -166, -421], [0, -166, -306], 19, plastic);
+  column.position.set(0, -149, -305);
+  bar([0, -166, -421], [0, -149, -306], 19, plastic);
   column.scale.x = 1.15;
   column.rotation.x = -0.29;
   ring(89, 10.4, leather, 0, 0, 0, rim, 100);

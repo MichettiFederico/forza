@@ -1,3 +1,4 @@
+import { coachwork } from './coachwork.js';
 import { shell } from './cabin/shell.js';
 import { seats } from './cabin/seats.js';
 import { clamp, $ } from '../core/state.js';
@@ -12,19 +13,19 @@ export function truck(w) {
   const env = texture(512, 256, (c) => {
     let g = c.createLinearGradient(0, 0, 0, 256);
     for (let [y, col] of [
-      [0, '#080e19'],
-      [0.35, '#26262a'],
-      [0.46, '#131518'],
+      [0, '#38699c'],
+      [0.35, '#b7cddd'],
+      [0.46, '#ffce95'],
       [0.5, '#efab72'],
-      [0.53, '#ffe6bd'],
-      [0.6, '#a0b6ca'],
-      [0.9, '#163356'],
+      [0.53, '#2e3226'],
+      [0.6, '#414148'],
+      [0.9, '#141622'],
     ])
       g.addColorStop(y, col);
     c.fillStyle = g;
     c.fillRect(0, 0, 512, 256);
     c.fillStyle = '#11202a';
-    for (let i = 0; i < 350; i++) c.fillRect(rand() * 512, 108, rand() * 7, rand() * 31);
+    for (let i = 0; i < 350; i++) c.fillRect(rand() * 512, 125 - rand() * 15, rand() * 6, 19);
   });
   env.mapping = T.EquirectangularReflectionMapping;
   env.colorSpace = T.SRGBColorSpace;
@@ -33,10 +34,10 @@ export function truck(w) {
       color,
       envMap: env,
       envMapIntensity: 0.65 + reflectivity,
-      roughness: 0.29,
+      roughness: 0.205,
       metalness: Math.min(0.9, reflectivity * 2.4),
     });
-  const blue = paint(0x1268be, 0.095),
+  const blue = paint(0x0754a6, 0.215),
     chrome = paint(0xa8b6bf, 0.56),
     black = mat(0x101116),
     rubber = mat(0x19191b),
@@ -92,7 +93,7 @@ export function truck(w) {
   box(0, 0.5, 2.64, 0.66, 0.22, 0.145, black, 0.05);
   box(0, 0.57, 2.63, 1.94, 0.055, 0.15, black);
   box(0, 0.9, -2.62, 1.82, 0.43, 0.06, black);
-  for (let j = 0; j < 3; j++) box(0, 0.79 + j * 0.12, -2.66, 1.78, 0.025, 0.04, chrome);
+  for (let j = 0; j < 3; j++) box(0, 0.79 + j * 0.12, -2.66, 1.11, 0.025, 0.04, chrome);
   function label(txt, w, h, y, z, bg, fg) {
     const map = texture(512, 100, (c) => {
       c.fillStyle = bg;
@@ -105,7 +106,7 @@ export function truck(w) {
     mesh(body, plane, new T.MeshBasicMaterial({ map, transparent: true }), 0, y, z).scale.set(w, h, 1);
   }
   label('A M A R O K', 1.15, 0.126, 0.713, 2.642, 'transparent', '#e5efff');
-  label('AF 040 AR', 0.48, 0.117, 0.47, 2.718, '#fff', '#0a1320');
+  coachwork({ mesh, texture, plane, body, box, chrome, black, flat, blue, led, rail });
   const badge = texture(256, 256, (c) => {
     c.fillStyle = '#0d1724';
     c.strokeStyle = '#e1e7ef';
@@ -147,11 +148,6 @@ export function truck(w) {
   }
   let wheels = [];
   for (let s of [-1, 1]) {
-    box(0.847 * s, 0.91, 2.58, 0.213, 0.468, 0.15, mat(0x631018), 0.06);
-    for (let y of [0.78, 0.96, 1.067]) box(0.853 * s, y, 2.664, 0.165, 0.044, 0.02, led);
-    box(0.925 * s, 0.929, 2.658, 0.026, 0.33, 0.026, led);
-    box(0.85 * s, 0.87, 2.662, 0.141, 0.047, 0.025, white);
-    box(0.78 * s, 1, -2.65, 0.37, 0.135, 0.05, white);
     box(0.923 * s, 1.225, 1.69, 0.07, 0.08, 1.82, blue, 0.034);
     box(0.84 * s, 1.482, 0.673, 0.156, 0.6, 0.2, blue, 0.07);
     box(1.024 * s, 1.31, -1.23, 0.255, 0.158, 0.166, black, 0.07);
@@ -159,7 +155,7 @@ export function truck(w) {
     box(0.99 * s, 0.32, -0.08, 0.16, 0.08, 2.26, chrome, 0.04);
     for (let z of [0.55, -0.53]) {
       box(0.971 * s, 1.075, z, 0.041, 0.038, 0.196, chrome, 0.018);
-      box(0.967 * s, 0.829, z + 0.17, 0.007, 0.59, 0.01, black);
+      box(0.966 * s, 0.844, z + 0.22, 0.003, 0.65, 0.008, black);
     }
     for (let z of [-1.64, 1.47]) {
       const wheel = new T.Group();
@@ -172,7 +168,22 @@ export function truck(w) {
       cyl(0.403, 0.29, rubber, 0);
       cyl(0.274, 0.021, chrome, 0.15);
       cyl(0.249, 0.022, black, 0.154);
+      cyl(0.205, 0.009, chrome, 0.165);
+      cyl(0.187, 0.01, rubber, 0.167);
       cyl(0.086, 0.03, chrome, 0.166);
+      for (const r of [0.284, 0.355, 0.371])
+        mesh(
+          wheel,
+          new T.TorusGeometry(r, 0.004, 5, 40),
+          r < 0.3 ? chrome : rubber,
+          s * (r < 0.3 ? 0.153 : 0.14),
+        ).rotation.y = PI / 2;
+      mesh(
+        wheel,
+        new T.CircleGeometry(0.049, 24),
+        new T.MeshBasicMaterial({ map: badge }),
+        0.19 * s,
+      ).rotation.y = (s * PI) / 2;
       for (let i = 0; i < 5; i++)
         for (let offset of [-0.06, 0.06])
           box(0.17 * s, 0, 0, 0.02, 0.48, 0.017, chrome, 0, wheel).rotation.x = (i * PI) / 5 + offset;

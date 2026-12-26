@@ -312,6 +312,7 @@ export function createWorld(track) {
 
   const [lane, shoulder] = surfaces.map((v) => v.hasta);
   const scenery = track.scenery?.({
+    cam,
     track,
     texture,
     strip,
@@ -423,6 +424,7 @@ export function createWorld(track) {
   const sample = new T.Object3D(),
     tint = new T.Color();
   function update(p) {
+    scenery?.update?.(p);
     const { s } = p,
       speed = abs(p.v) * 3.6;
     gates.visible = p.racing;
