@@ -1,53 +1,35 @@
-# Sur 40 · Versión 0.6
+# Sur 40 · 0.7
 
-Descargá el ZIP del repositorio, extraelo completo y abrí **index.html** en Chrome o Edge con WebGL habilitado. No requiere internet. La portada es una ilustración. La pista y las camionetas se dibujan en tiempo real con Three.js.
+[Jugar en el navegador](https://michettifederico.github.io/forza/)
 
-## Dos rutas de 5 km
+## Valle Abierto
 
-Elegí la ruta con ← y → o con los botones del menú. **Paso del Lago** tiene asfalto seco al atardecer. En **Bosque de Niebla** hay curvas diferentes, desniveles y lluvia. Frená antes de doblar porque el agarre disminuye. Cada ruta guarda su propio récord.
+Seleccioná el mapa con ← → y el modo con ↑ ↓. Enter inicia. En Modo libre podés explorar la franja del valle sin reloj ni meta obligatoria. En Carrera cruzá los seis controles sobre el asfalto antes que la otra Amarok. La etapa es de punto a punto. Si omitís un control, volvés unos metros antes con dos segundos de penalización.
 
-## Elegí cómo correr
-
-- **Duelo en ruta** — Ganale a la pickup naranja en una carrera de 5 km. El rival sigue su carril y regula la velocidad según las curvas. El minimapa lo señala en naranja.
-- **Contrarreloj** — Cruzá los cinco controles para registrar tu mejor marca local. Cada parcial se compara con la mejor carrera completa. La diferencia negativa indica que vas más rápido.
-- **Paseo** — Llegá al mirador sin rival, cronómetro visible ni cambios en el récord.
-
-Usá las flechas arriba y abajo para elegir y Enter para entrar. También podés hacer clic. Acelerá para empezar.
-
-| Control | Acción |
-| --- | --- |
-| W / S o ↑ / ↓ | Acelerar / frenar y retroceder |
-| A / D o ← / → | Doblar con asistencia |
+| Tecla | Acción |
+|---|---|
+| WASD o flechas | Manejar, frenar y mantener S para retroceder |
 | Espacio | Freno de mano |
-| H | Mostrar u ocultar la referencia de tu mejor contrarreloj |
-| L | Mostrar u ocultar la guía de curvas |
-| C | Alternar entre seguimiento, panorámica, capó y cabina |
-| V | Entrar a la cabina o volver a la cámara de seguimiento |
-| Arrastrar con el mouse | Mirar a los costados en cabina. Soltá para volver al centro |
-| R | Reubicar la pickup con dos segundos de recargo |
-| T | Reiniciar el tramo |
-| Esc | Pausar, continuar o volver al inicio desde el menú |
-| G | Calidad automática, liviana o alta |
-| M / F | Silenciar / pantalla completa |
+| Shift | Impulso. Soltá para recargar |
+| Esc | Pausa y ajustes de tracción, caja, calidad, ABS, TCS, estabilidad y línea |
+| Q / E | Bajar o subir marcha en manual |
+| R / T | Volver a ruta (+2 s en carrera) o reiniciar |
+| C / V | Cambiar de vista o alternar cabina y seguimiento |
+| Arrastrar | Cámara orbital en exterior y mirada lateral en cabina |
+| H / L | Telemetría o línea de frenada en carrera |
+| G / M / F | Calidad, sonido y pantalla completa |
 
-Las flechas turquesa señalan el trazado sugerido. Las naranjas recomiendan frenar. En equipos con gráficos integrados, usá **G** hasta ver **LIVIANO**. El juego intenta guardar la calidad y los tiempos en el navegador.
-
-## Cómo interpretar la contrarreloj
-
-Al mejorar tu marca se guarda una muestra de posición cada 5 metros. En el próximo intento el indicador de tiempo compara tu avance con la mejor pasada a la misma distancia. La camioneta celeste se ve cuando está adelante y cerca. No tiene colisiones. En calidad liviana se conservan el indicador y el punto del minimapa. Si tenés un récord de una versión anterior, su trayectoria estará disponible al superarlo.
-
-Al llegar, la tabla muestra el tiempo de cada tramo y la diferencia respecto del mismo tramo de tu anterior récord. En duelo se indica el acumulado. Los tiempos de paseo y duelo no reemplazan los de contrarreloj.
-
-## Conducción y cabina
-
-La dirección responde a la velocidad, al frenado y a la superficie. En el bosque, frená antes de girar y acelerá al salir de la curva. Para dar marcha atrás mantené S o ↓ durante un instante después de detenerte.
-
-La primera partida arranca en cabina y el juego recuerda la cámara elegida. El volante, los instrumentos y el navegador están integrados en el tablero 3D. Los limpiaparabrisas se activan con la lluvia. El retrovisor actualiza la vista trasera unas diez veces por segundo. Para reducir el consumo, deja de dibujar la vista en calidad liviana y cuando la resolución automática baja a 800 píxeles de ancho.
+En equipos integrados empezá con resolución dinámica. El perfil bajo limita el ancho a 854 píxeles y desactiva el espejo. La escala dinámica usa el tiempo entre cuadros. Los 60 FPS son un objetivo que depende del equipo. La física se integra a 120 Hz con un máximo de 150 ms por cuadro.
 
 ## Desarrollo
 
-cabina.js modela el interior y los instrumentos. interior.js gestiona efectos de lluvia. superficies.js contiene las texturas de pasto y asfalto. El archivo game.js contiene la física arcade, el rival, la pista y el sonido sintetizado. paisaje.js incluye las texturas de vegetación y rocas. El terreno tiene desniveles y límites laterales. Es un recorrido cerrado de punto a punto. La representación de la Amarok y las prestaciones son aproximadas. Proyecto independiente sin afiliación con Volkswagen ni Forza.
+Serví la raíz con `python -m http.server 8000` y abrí http://localhost:8000. El sitio usa módulos ES y la copia local de Three.js. La edición sin servidor se genera con `python build.py` y esbuild disponible en PATH o desde npx. La página publicada no necesita instalar nada.
 
-Para crear un HTML autónomo ejecutá `python build.py`. Para las pruebas opcionales instalá Playwright para Python y su Chromium y ejecutá `python smoke_test.py`. Podés definir CHROMIUM con la ruta de un navegador ya instalado. La prueba usa una sesión aislada. Comprueba ambos recorridos y los tres modos, la referencia y la recuperación. Guarda capturas locales con los prefijos sur40-test y forest-.
+- src/core contiene estado, entrada, cámara, audio y bucle principal.
+- src/vehicle integra un modelo simplificado de dos ejes con suspensión visual por rueda, y la IA.
+- src/render construye terreno, vehículo, efectos y cabina.
+- src/ui contiene menú y tablero.
+- src/maps define etapas. Copiá valle.js, cambiá el id y los datos, importá el archivo y sumalo a maps en registry.js. La ruta devuelve x en metros y el terreno la altura para cada estación longitudinal s. Las funciones deben aceptar muestras fuera de los extremos para los márgenes visuales. Las tres superficies definen distancias laterales crecientes, agarre, resistencia y ángulo pico en radianes. El último control determina el final. Los spawns indican s y desplazamiento lateral. El motor admite valles abiertos con una ruta por estación, sin cruces ni circuitos cerrados.
+- `node test.mjs` con Node 24 ejecuta la simulación de controles y una carrera sin gráficos. Para comprobar la interfaz usá `python smoke_test.py` con Playwright, Chromium y el servidor local en puerto 8000. Se puede pasar la URL o el URI del HTML empaquetado como argumento.
 
-Three.js se distribuye bajo la licencia MIT de THREE-LICENSE.
+Los archivos game.js, interior.js y cabina.js de 0.6 quedan como referencia histórica, fuera del arranque. La portada es ilustrada. La Amarok y su comportamiento son aproximaciones independientes.
