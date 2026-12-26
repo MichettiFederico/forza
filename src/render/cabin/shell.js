@@ -1,0 +1,70 @@
+// Body coordinates in metres. Single panes avoid sorting two overlapping glass shells.
+export function shell({ box, body, blue, black, env, chrome, mesh }) {
+  const T = THREE;
+  const glazing = new T.MeshPhongMaterial({
+    color: 0x67899c,
+    envMap: env,
+    combine: T.MixOperation,
+    reflectivity: 0.53,
+    transparent: true,
+    opacity: 0.145,
+    depthWrite: false,
+    side: T.DoubleSide,
+    shininess: 85,
+    specular: 0xb2d8fd,
+  });
+  glazing.forceSinglePass = true;
+  function pane(points) {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(points.flat(), 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.computeVertexNormals();
+    mesh(body, g, glazing);
+  }
+  // Lower sill, enclosed engine compartment and pickup bed.
+  box(0, 0.716, 0, 1.93, 0.325, 5.23, blue, 0.09);
+  box(0, 1.015, -2.15, 1.93, 0.37, 0.93, blue, 0.079);
+  box(0, 1.015, 1.686, 1.93, 0.37, 1.858, blue, 0.07);
+  // Remove the central region of the rear wall by building only its frame.
+  box(0, 1.207, 0.764, 1.79, 0.108, 0.12, blue, 0.044);
+  box(0, 1.677, 0.764, 1.745, 0.093, 0.118, blue, 0.033);
+  box(0, 1.676, -0.23, 1.707, 0.052, 1.871, black, 0.021);
+  box(0, 1.224, 0.709, 1.58, 0.068, 0.091, black, 0.025);
+  box(0, 1.664, 0.697, 1.68, 0.05, 0.103, black, 0.021);
+  pane([
+    [-0.804, 1.24, 0.761],
+    [0.804, 1.24, 0.761],
+    [0.804, 1.645, 0.761],
+    [-0.804, 1.645, 0.761],
+  ]);
+  pane([
+    [-0.88, 1.194, -1.787],
+    [0.88, 1.194, -1.787],
+    [0.824, 1.7, -1.143],
+    [-0.824, 1.7, -1.143],
+  ]);
+  box(0, 1.227, -1.747, 1.71, 0.038, 0.083, black, 0.015);
+  for (const side of [-1, 1]) {
+    const x = side * 0.874;
+    box(0.907 * side, 1.023, -0.47, 0.116, 0.355, 2.59, blue, 0.04);
+    box(0.81 * side, 1.103, -0.385, 0.04, 0.132, 2.34, black, 0.019);
+    box(0.793 * side, 1.142, -0.385, 0.018, 0.015, 2.288, chrome);
+    box(0.827 * side, 1.044, -0.444, 0.069, 0.325, 2.46, black, 0.028);
+    box(0.891 * side, 1.19, -0.486, 0.065, 0.042, 2.56, black, 0.017);
+    box(0.925 * side, 1.175, -0.486, 0.014, 0.017, 2.54, chrome);
+    box(0.87 * side, 1.67, -0.245, 0.065, 0.05, 1.902, black, 0.021);
+    box(0.82 * side, 1.435, 0.713, 0.155, 0.55, 0.179, blue, 0.045);
+    box(0.883 * side, 1.439, -0.284, 0.055, 0.48, 0.118, black, 0.023);
+    pane([
+      [x, 1.2, -1.756],
+      [x, 1.2, 0.69],
+      [x, 1.69, 0.69],
+      [x, 1.69, -1.13],
+    ]);
+    box(0.853 * side, 1.445, -1.459, 0.105, 0.103, 0.881, blue, 0.048).rotation.x = -0.664;
+    box(0.802 * side, 1.44, -1.437, 0.038, 0.087, 0.841, black, 0.018).rotation.x = -0.664;
+    box(0.43 * side, 1.246, -1.715, 0.761, 0.014, 0.025, black).rotation.y = side * 0.039;
+    box(0.97 * side, 1.244, -1.21, 0.172, 0.071, 0.13, black, 0.03);
+    box(1.024 * side, 1.308, -1.141, 0.212, 0.106, 0.018, chrome, 0.008);
+  }
+}

@@ -1,0 +1,56 @@
+import { clamp } from '../../core/state.js';
+const T = THREE,
+  { sin, cos, abs, min, max, PI } = Math;
+export function wheel({
+  column,
+  rim,
+  mesh,
+  bar,
+  block,
+  ring,
+  leather,
+  plastic,
+  metal,
+  thread,
+  rubberized,
+  graphite,
+  piano,
+  flat,
+  badge,
+}) {
+  // Steering column and multifunction wheel, hand grips, double stitching.
+  column.position.set(0, -166, -305);
+  bar([0, -166, -421], [0, -166, -306], 19, plastic);
+  column.scale.x = 1.15;
+  column.rotation.x = -0.29;
+  ring(89, 10.4, leather, 0, 0, 0, rim, 100);
+  ring(80.2, 1.15, rubberized, 0, 0, 4.9, rim, 96);
+  for (let i = 0; i < 144; i++) {
+    const a = (i * 2 * PI) / 144;
+    bar(
+      [81 * cos(a), 81 * sin(a), 6.65],
+      [81 * cos(a + 0.024), 81 * sin(a + 0.024), 6.65],
+      0.49,
+      thread,
+      rim,
+    );
+  }
+  const keyLine = flat(0xdef8ff);
+  for (const side of [-1, 1]) {
+    const grip = mesh(rim, new T.SphereGeometry(1, 18, 14), leather, side * 82, 13, 0);
+    grip.scale.set(12, 23, 11);
+    grip.rotation.z = side * 0.19;
+    block(side * 53, 2, 0, 67, 26, 13, plastic, 6, rim).rotation.z = side * 0.09;
+    block(side * 54, -9, 7, 55, 3.4, 3, metal, 1.4, rim).rotation.z = side * 0.1;
+    block(side * 57, 4, 7.7, 32, 17, 4, piano, 2, rim);
+    for (let i = -1; i <= 1; i++) {
+      block(side * 57 + i * 9, 4, 10, 8, 12, 2.8, graphite, 1, rim);
+      block(side * 57 + i * 9, 5, 11.6, 3, 0.8, 0.4, keyLine, 0, rim);
+    }
+    block(side * 22, -54, 1, 10, 62, 9, graphite, 4, rim).rotation.z = side * 0.24;
+    block(side * 68, 6, -59, 65, 8, 10, plastic, 4, column).rotation.z = side * 0.15;
+  }
+  block(0, 0, 6, 84, 70, 27, leather, 13, rim);
+  ring(17.6, 1.6, metal, 0, 1, 20, rim);
+  mesh(rim, new T.CircleGeometry(16.7, 48), new T.MeshBasicMaterial({ map: badge }), 0, 1, 21);
+}
