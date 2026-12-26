@@ -234,7 +234,7 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
   function renderMirror() {
     const {
       cap,
-      time,
+      trafficTime: time,
       s,
       x,
       yaw,
@@ -243,7 +243,13 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
     } = p;
     const live = quality !== 1 && (quality !== 0 || cap > 800);
     mirror.visible = live;
-    if (!live || (time >= last && time - last < 0.1)) return;
+    const ultra = quality === 3;
+    const width = ultra ? 1056 : 352;
+    if (target.width !== width) {
+      target.setSize(width, ultra ? 300 : 100);
+      last = -1;
+    }
+    if (!live || (time >= last && time - last < (ultra ? 1 / 30 : 0.1))) return;
     last = time;
     const cs = cos(yaw),
       sn = sin(yaw),
@@ -284,7 +290,7 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
     unit.visible = !!close;
     if (close) {
       updateDisplays(speed, rpm);
-      rim.rotation.z = (-steer * 2.65) / (1 + 0.003 * v * v);
+      rim.rotation.z = p.pad?.steering ? -steer * Math.PI * 2.5 : (-steer * 2.65) / (1 + 0.003 * v * v);
     }
     if (!inside) {
       renderer.render(scene, cam);
