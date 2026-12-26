@@ -4,6 +4,28 @@ import { lakeside } from '../render/lakeside.js';
 export const dique = {
   id: 'dique',
   nombre: 'Dique del Fuerte',
+  openWorld: true,
+  // Natural collision edges: left cliff and right-hand lakeside guardrail.
+  collisionEdges: { left: -87.9, right: 8.38 },
+  elevation(x, s) {
+    const offset = x - this.ruta(s),
+      base = this.terreno(s);
+    if (offset < -9) {
+      const rise = Math.max(0, Math.min(1, (-offset - 9) / 80));
+      return base + 27 * rise;
+    }
+    const shore = this.costa(s);
+    if (offset > 9.5 && shore > 9.51) {
+      const descent = Math.max(0, Math.min(1, (offset - 9.5) / 9.5));
+      return base + 0.06 - 10 * descent;
+    }
+    return base;
+  },
+  gradeAt(x, s, yaw) {
+    const dx = Math.sin(yaw) * 2,
+      ds = Math.cos(yaw) * 2;
+    return Math.atan((this.elevation(x + dx, s + ds) - this.elevation(x - dx, s - ds)) / 4);
+  },
   bioma: {
     nombre: 'Tandil',
     niebla: 0xc2aa92,

@@ -155,7 +155,7 @@ export function step(p, dt) {
   p.v +=
     (p.accel -
       (speed > 0.55
-        ? 9.81 * sin(t.urban ? t.gradient(p.x, p.s, p.yaw) : grade(p.s)) * (t.urban ? 1 : cos(p.yaw))
+        ? 9.81 * sin(t.urban ? t.gradient(p.x, p.s, p.yaw) : (t.gradeAt ? t.gradeAt(p.x, p.s, p.yaw) : grade(p.s) * cos(p.yaw)))
         : 0)) *
     dt;
   p.v = sign(p.v) * max(0, abs(p.v) - dt * drag);
@@ -195,20 +195,46 @@ export function step(p, dt) {
     }
   }
   if (t.urban) t.constrain(p);
-  else if (p.s < 0 || p.s > end || abs(p.x - road(p.s)) > t.limit - 1) {
+  else if (p.racing && (p.s < 0 || p.s > end || abs(p.x - road(p.s)) > t.limit - 1)) {
     p.s = clamp(p.s, 0, end);
     p.x = road(p.s) + clamp(p.x - road(p.s), 1 - t.limit, t.limit - 1);
     if (!p.done) {
       p.v = p.lateral = 0;
-      p.notice = 'LÍMITE DEL MAPA · R PARA VOLVER';
+      p.notice = 'FUERA DEL RECORRIDO · R PARA VOLVER';
       p.until = p.time + 1;
+    }
+  } else if (t.openWorld && !p.racing) {
+    // Free drive has no invisible map rectangle. Only the visible cliff and
+    // the real guardrail at the lakeside stop the truck.
+    const offset = p.x - road(p.s),
+      edges = t.collisionEdges || { left: -87.9, right: 8.38 },
+      side = offset < edges.left ? -1 : offset > edges.right ? 1 : 0;
+    if (side) {
+      const edge = side < 0 ? edges.left : edges.right,
+        roadAngle = atan(slope(p.s)),
+        outward = side * (p.v * sin(p.yaw - roadAngle) + p.lateral);
+      p.x = road(p.s) + edge;
+      if (outward > 0.03) {
+        if (p.hit <= 0) {
+          p.collisions++;
+          p.hit = 0.4;
+          p.notice = side > 0 ? 'CHOQUE CON EL GUARDARRÍL' : 'CHOQUE CON EL TALUD';
+          p.until = p.time + 1.5;
+        }
+        // Reflect the heading and bleed speed like a low-speed impact.
+        p.yaw = 2 * roadAngle - p.yaw;
+        p.angular *= -0.25;
+        p.lateral *= -0.3;
+        p.v *= 0.42;
+      }
     }
   }
   p.rollRate +=
     (clamp(p.angular * p.v * 0.006, -0.085, 0.085) - p.roll) * 82 * dt - 13 * p.rollRate * dt;
   p.pitchRate +=
     (clamp(((p.v - last) / dt) * 0.005, -0.067, 0.038) - p.pitch) * 90 * dt - 13 * p.pitchRate * dt;
-  const vertical = clamp(((grade(p.s + 1.6) - grade(p.s - 1.6)) * p.v * p.v) / 3.2, -6, 6);
+  const verticalGrade = t.gradeAt ? t.gradeAt(p.x, p.s + 1.6, p.yaw) - t.gradeAt(p.x, p.s - 1.6, p.yaw) : grade(p.s + 1.6) - grade(p.s - 1.6);
+  const vertical = clamp((verticalGrade * p.v * p.v) / 3.2, -6, 6);
   p.bounce += (-vertical - 128 * p.heave - 14 * p.bounce) * dt;
   p.heave = clamp(p.heave + p.bounce * dt, -0.06, 0.06);
   p.roll += p.rollRate * dt;

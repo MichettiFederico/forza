@@ -14,7 +14,7 @@ export function updateCamera(cam, p, dt) {
   } = p;
   const { sin, cos, min, abs, PI } = Math,
     speed = abs(p.v) * 3.6;
-  const altitude = p.track.urban ? p.track.height(x, s) : hill(s);
+  const altitude = p.track.urban ? p.track.height(x, s) : (p.track.elevation ? p.track.elevation(x, s) : hill(s));
   const damping = 1 - Math.exp(-dt * 11);
   look.pan += (look.tx - look.pan) * damping;
   look.tilt += (look.ty - look.tilt) * damping;
@@ -53,7 +53,7 @@ export function updateCamera(cam, p, dt) {
   const dist = [7.65, 10.6, -1.975, -0.44][view],
     height = [3.04, 4.72, 1.56, 1.54 + heave * 0.7][view];
   const facing = view === 3 ? yaw : a,
-    rise = p.track.urban ? p.track.gradient(x, s, facing) : grade(s) * cos(facing);
+    rise = p.track.urban ? p.track.gradient(x, s, facing) : (p.track.gradeAt ? p.track.gradeAt(x, s, facing) : grade(s) * cos(facing));
   const shake = (p.hit * 0.042 + min(0.003, abs(p.slip) * 0.008)) * sin(81 * p.time);
   cam.position.set(x - sin(facing) * dist, height + altitude - dist * rise, -s + cos(facing) * dist);
   if (view === 3) {

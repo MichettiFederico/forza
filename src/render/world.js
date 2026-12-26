@@ -171,8 +171,9 @@ export function createWorld(track) {
     mesh,
     rand,
   });
-  const sectors = [];
-  for (let a = -450; a < end + 450; a += 150) {
+  const sectors = new Map();
+  function buildSector(a) {
+    if (sectors.has(a)) return;
     const start = scene.children.length,
       b = a + 150;
     strip(a, b, -lane, lane, 0, 0, asphalt);
@@ -215,8 +216,26 @@ export function createWorld(track) {
     const group = new T.Group();
     group.add(...scene.children.slice(start));
     scene.add(group);
-    sectors.push({ a, group });
+    sectors.set(a, group);
   }
+  function syncSectors(s) {
+    // Keep a rolling window around the truck. Dique roads and scenery can
+    // continue past the original finish line in either direction.
+    const first = Math.floor(s / 150) * 150 - 450,
+      last = first + 1200;
+    for (let a = first; a <= last; a += 150) buildSector(a);
+    for (const [a, group] of sectors) {
+      if (a >= first && a <= last) continue;
+      scene.remove(group);
+      group.traverse((object) => {
+        if (object.isMesh && object.geometry !== cube && object.geometry !== plane)
+          object.geometry.dispose();
+      });
+      sectors.delete(a);
+    }
+  }
+  if (track.openWorld) syncSectors(0);
+  else for (let a = -450; a < end + 450; a += 150) buildSector(a);
   const gates = new T.Group();
   scene.add(gates);
   track.checkpoints.forEach((z, i) => {
@@ -274,8 +293,9 @@ export function createWorld(track) {
     scenery?.update?.(p);
     const { s } = p,
       speed = abs(p.v) * 3.6;
+    if (track.openWorld) syncSectors(s);
     gates.visible = p.racing;
-    for (const { group, a } of sectors) group.visible = a < s + 410 && a + 150 > s - 410;
+    for (const [a, group] of sectors) group.visible = a < s + 410 && a + 150 > s - 410;
     sun.intensity = 2.2 * canopy(s);
     route.visible = p.options.line && p.racing;
     if (!route.visible) return;
