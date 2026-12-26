@@ -28,7 +28,29 @@ export function springStep(position, velocity, target, dt, stiffness, damping, l
   return [nextPosition, nextVelocity];
 }
 
- // Broad low-rev diesel torque band, normalized to peak torque.
+ // Four independent damped wheel springs. Corner order: front-left, front-right,
+// rear-left, rear-right. Terrain offsets are measured against the chassis centre.
+export function wheelSuspensionStep(position, velocity, terrainOffsets, dt) {
+  const travel = [], rate = [];
+  for (let i = 0; i < 4; i++) {
+    const [next, speed] = springStep(position[i] || 0, velocity[i] || 0,
+      clamp(terrainOffsets[i] || 0, -0.18, 0.18), dt, 112, 17, 0.14);
+    travel.push(next);
+    rate.push(speed);
+  }
+  const front = (travel[0] + travel[1]) * 0.5;
+  const rear = (travel[2] + travel[3]) * 0.5;
+  const left = (travel[0] + travel[2]) * 0.5;
+  const right = (travel[1] + travel[3]) * 0.5;
+  return {
+    travel, velocity: rate,
+    heave: travel.reduce((sum, value) => sum + value, 0) * 0.25,
+    pitch: (rear - front) / 3.11,
+    roll: (right - left) / 1.56,
+  };
+}
+
+// Broad low-rev diesel torque band, normalized to peak torque.
 export function dieselTorque(rpm) {
   const low = clamp((rpm - 700) / 1500, 0, 1);
   const high = clamp((4700 - rpm) / 1700, 0, 1);

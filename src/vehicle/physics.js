@@ -1,7 +1,7 @@
 import { spawnTraffic, moveTraffic } from './traffic.js';
 import { clamp } from '../core/state.js';
 import { advanceAI } from './rival.js';
-import { axleGrip, lateralReserve, springStep, dieselTorque, engineRpm } from './realism.js';
+import { axleGrip, lateralReserve, springStep, wheelSuspensionStep, dieselTorque, engineRpm } from './realism.js';
 const { abs, min, max, sin, cos, atan, atan2, sign, exp } = Math;
 const manual = [0, 35, 65, 100, 138, 175, 215];
 const automatic = [0, 32, 56, 82, 108, 135, 160, 185, 215];
@@ -32,6 +32,8 @@ export function recover(p, penalty = false) {
     pitchRate: 0,
     heave: 0,
     bounce: 0,
+    wheelTravel: [0, 0, 0, 0],
+    wheelVelocity: [0, 0, 0, 0],
     braking: false,
     gearNow: 1,
     previousGear: 1,
@@ -243,13 +245,26 @@ export function step(p, dt) {
       }
     }
   }
-  const rollTarget = clamp(p.angular * p.v * 0.006, -0.085, 0.085);
+  // Sample terrain under each wheel; each damper reacts to its own contact height.
+  const centreHeight = t.elevation ? t.elevation(p.x, p.s) : t.height ? t.height(p.x, p.s) : 0;
+  const wheelOffsets = [];
+  for (const z of [1.4, -1.71]) for (const side of [-1, 1]) {
+    const wx = p.x + cos(p.yaw) * side * 0.78 + sin(p.yaw) * z;
+    const ws = p.s - sin(p.yaw) * side * 0.78 + cos(p.yaw) * z;
+    const height = t.elevation ? t.elevation(wx, ws) : t.height ? t.height(wx, ws) : centreHeight;
+    wheelOffsets.push(height - centreHeight);
+  }
+  const suspension = wheelSuspensionStep(p.wheelTravel || [0, 0, 0, 0],
+    p.wheelVelocity || [0, 0, 0, 0], wheelOffsets, dt);
+  p.wheelTravel = suspension.travel;
+  p.wheelVelocity = suspension.velocity;
+  const rollTarget = clamp(p.angular * p.v * 0.006 + suspension.roll * 0.32, -0.085, 0.085);
   [p.roll, p.rollRate] = springStep(p.roll, p.rollRate, rollTarget, dt, 82, 13, 0.085);
-  const pitchTarget = clamp(((p.v - last) / dt) * 0.005, -0.067, 0.038);
+  const pitchTarget = clamp(((p.v - last) / dt) * 0.005 + suspension.pitch * 0.22, -0.067, 0.038);
   [p.pitch, p.pitchRate] = springStep(p.pitch, p.pitchRate, pitchTarget, dt, 90, 13, 0.067);
   const verticalGrade = t.gradeAt ? t.gradeAt(p.x, p.s + 1.6, p.yaw) - t.gradeAt(p.x, p.s - 1.6, p.yaw) : grade(p.s + 1.6) - grade(p.s - 1.6);
   const vertical = clamp((verticalGrade * p.v * p.v) / 3.2, -6, 6);
-  [p.heave, p.bounce] = springStep(p.heave, p.bounce, -vertical / 128, dt, 128, 14, 0.06);
+  [p.heave, p.bounce] = springStep(p.heave, p.bounce, -vertical / 128 - suspension.heave * 0.28, dt, 128, 14, 0.06);
   p.roll += p.rollRate * dt;
   p.pitch += p.pitchRate * dt;
   p.angle += (p.yaw - p.angle) * (1 - exp(-7 * dt));
