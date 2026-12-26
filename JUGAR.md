@@ -1,6 +1,20 @@
-# Sur 40 · 0.11
+# Sur 40 · 0.12
 
 [Jugar en el navegador](https://michettifederico.github.io/forza/)
+
+## Tandil · Ciudad
+
+Elegí **Tandil · Ciudad → Modo libre**. Salís en General Pinto junto a Plaza Independencia. Podés doblar en las esquinas y recorrer la red sin controles de carrera. Las carreras siguen disponibles en los otros tres mapas.
+
+En **Esc** abrís el plano orientado al norte. Elegí uno de los 17 destinos o hacé clic en el plano para seleccionar una vía cercana. **GPS** traza el recorrido y **Viajar** te lleva al punto. Con **±** alternás entre el centro y la zona ampliada. **R** te reubica sobre la calle y **T** vuelve al punto de partida. Las vías de sentido único se consideran en el GPS y el tránsito.
+
+El mapa abarca aproximadamente 15,6 × 16,4 km de Tandil y alrededores. Incluye unos 1.047 km de ejes viales, con calzadas separadas, calles de servicio y caminos rurales. Los nombres y el trazado provienen de cartografía abierta y pueden tener omisiones. Las fachadas, veredas, anchos, arbolado y monumentos son recreaciones. No se reproducen todas las propiedades, cruces a distinto nivel ni restricciones de giro. El juego mantiene la camioneta cerca de la red vial. No uses el GPS simulado para navegación real.
+
+### Datos y licencias
+
+- Geometría de vías, nombres y polígonos © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). La base derivada [streets.js](src/maps/streets.js) se ofrece bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Se combinaron 30 extractos de la API de OSM. Se filtraron vías, se redondearon coordenadas a metros y se proyectaron alrededor de latitud −37,328 y longitud −59,137.
+- Altimetría aproximada de [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) en formato Terrarium, nivel 12, suavizada y remuestreada cada 50 m. SRTM data courtesy of the U.S. Geological Survey. [Fuentes y atribución](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+- Las imágenes de la galería de Tandil se usaron como referencia visual. El juego no distribuye fotografías de Adobe Stock ni mosaicos de Google Maps.
 
 ## Cabina manual
 

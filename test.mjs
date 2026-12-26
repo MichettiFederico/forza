@@ -121,3 +121,33 @@ console.log('OK: Ultra, analog axes, traffic, contacts');
   assert.equal(p.gearNow, 6);
   console.log('OK: six-speed manual, downshift lock, automatic switch');
 }
+
+import { city, locate, nearest } from './src/maps/urban.js';
+import { itinerary } from './src/ui/planner.js';
+{
+  const p = createState();
+  p.track = resolveMap(city);
+  reset(p);
+  const start = locate(p.x, p.s);
+  assert.equal(start.e.name, 'General Pinto');
+  for (const [name, x, s] of city.places) {
+    const goal = locate(x, s),
+      path = itinerary(start, goal);
+    assert(path.length > 1, name);
+    for (let i = 1; i < path.length - 2; i++)
+      assert(
+        path[i].links.some((l) => l.to === path[i + 1]),
+        name,
+      );
+    city.place(p, x, s);
+    assert(nearest(p.x, p.s).d < 2);
+    assert(Number.isFinite(city.height(p.x, p.s) + city.gradient(p.x, p.s, p.yaw)));
+  }
+  reset(p);
+  p.keys.KeyW = true;
+  for (let i = 0; i < 740; i++) step(p, 1 / 120);
+  assert(Math.hypot(p.x - start.x, p.s - start.s) > 27);
+  assert(p.traffic.length > 0);
+  assert(city.km > 950);
+  console.log('OK: urban network, traffic, directed routes to', city.places.length, 'destinations');
+}

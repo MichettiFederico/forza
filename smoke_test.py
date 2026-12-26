@@ -10,6 +10,9 @@ with sync_playwright() as pw:
  p.set_default_timeout(25000)
  try:
   p.click('[data-race="0"]')
+  p.wait_for_function("document.getElementById('stage').textContent.includes('GENERAL PINTO')")
+  p.keyboard.press("Escape");p.wait_for_selector("#cityPlan");p.select_option("#destination","10");p.click("#gps")
+  p.wait_for_function("document.getElementById('meters').textContent.includes('Campus')")
   p.keyboard.press('i');p.wait_for_selector('#inspectHelp')
   p.mouse.move(420,300);p.mouse.down();p.mouse.move(600,340);p.mouse.up()
   p.mouse.wheel(0,220);p.keyboard.press('i')
@@ -20,7 +23,7 @@ with sync_playwright() as pw:
   p.keyboard.press('c');p.keyboard.press('h');p.keyboard.press('e')
   p.wait_for_function("document.getElementById('status').textContent.includes('M2')")
   assert p.locator('#screen3').is_visible()
-  p.keyboard.press('Escape');p.click('#back');p.click('[data-race="1"]')
+  p.keyboard.press('Escape');p.click('#back');p.get_by_text('Dique del Fuerte',exact=True).first.click();p.click('[data-race="1"]')
   p.keyboard.press('i');p.wait_for_selector('#inspectHelp')
   p.mouse.move(420,300);p.mouse.down();p.mouse.move(600,340);p.mouse.up()
   p.mouse.wheel(0,220);p.keyboard.press('i')
