@@ -180,8 +180,8 @@ export function trim({
   for (const side of [-1, 1]) {
     const x = side < 0 ? -325 : 812;
     const face = x - side * 27;
-    ring(34, 2.1, graphite, face, -305, -115, fixed, 48);
-    ring(29, 1.1, metal, face - side * 0.5, -305, -115, fixed, 48);
+    ring(34, 2.1, graphite, face, -305, -115, fixed, 48).rotation.y = side * Math.PI / 2;
+    ring(29, 1.1, metal, face - side * 0.5, -305, -115, fixed, 48).rotation.y = side * Math.PI / 2;
     mesh(fixed, new T.CircleGeometry(27, 40), rubberized, face - side, -305, -115);
     for (let i = -3; i <= 3; i++) {
       for (let j = -3; j <= 3; j++) {
