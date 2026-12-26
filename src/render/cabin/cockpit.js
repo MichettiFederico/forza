@@ -167,6 +167,10 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
   combineParts(fixed);
   combineParts(rim);
   let last = -1;
+  let previousCabinTime = p.time || 0;
+  let pedalGasVisual = 0;
+  let pedalBrakeVisual = 0;
+  let steeringVibration = 0;
   const updateDisplays = displays({ p, ctx, nc, lcd, nav, needles });
   const wingScene = new T.Scene(),
     wingCam = new T.OrthographicCamera(0, 1000, 563, 0, 0.1, 10);
@@ -193,6 +197,9 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
       x,
       yaw,
       foe,
+      roll = 0,
+      pitch = 0,
+      heave = 0,
       options: { quality },
     } = p;
     const live = quality !== 1 && (quality !== 0 || cap > 800);
@@ -210,10 +217,11 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
       show = opponent.visible;
     rear.position.set(
       x - sn * 2.8,
-      (p.track.urban ? p.track.height(x, s) : hill(s)) + 1.62 + grade(s) * cs * 2.8,
+      (p.track.urban ? p.track.height(x, s) : hill(s)) + 1.62 + grade(s) * cs * 2.8 + heave * 0.18,
       -s + cs * 2.8,
     );
-    rear.rotation.set(-0.095 - grade(s) * cs, PI - yaw, 0, 'YXZ');
+    // The rear-view mirror follows chassis pitch and roll instead of staying level.
+    rear.rotation.set(-0.095 - grade(s) * cs + pitch * 0.12, PI - yaw, roll * 0.08, 'YXZ');
     opponent.visible = p.racing && foe < s - 2 && foe > s - 146;
     const savedRotation = opponent.rotation.clone(),
       savedPosition = opponent.position.clone();
@@ -232,6 +240,9 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
   }
   return function renderCabin(speed, rpm) {
     const { s, steer, v, angular, roll, heave, pitch, accel, look, yaw } = p;
+    const frameDelta = clamp((p.time || 0) - previousCabinTime, 0, 0.05);
+    previousCabinTime = p.time || previousCabinTime;
+    const response = 1 - Math.exp(-frameDelta * 18);
     const inside = p.options.view === 3 && !p.inspect;
     const wide =
       inside &&
@@ -271,14 +282,23 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
       updateDisplays(speed, rpm);
       const pedalBrake = p.keys.KeyS || p.keys.ArrowDown ? 1 : (p.pad?.brake ?? 0);
       const pedalGas = pedalBrake > 0 ? 0 : p.keys.KeyW || p.keys.ArrowUp ? 1 : (p.pad?.gas ?? 0);
-      acceleratorPedal.rotation.x = -0.16 * pedalGas;
-      brakePedal.rotation.x = 0.19 * pedalBrake;
+      pedalGasVisual += (pedalGas - pedalGasVisual) * response;
+      pedalBrakeVisual += (pedalBrake - pedalBrakeVisual) * response;
+      acceleratorPedal.rotation.x = -0.16 * pedalGasVisual;
+      brakePedal.rotation.x = 0.19 * pedalBrakeVisual;
       const engineVibration = (0.22 + (rpm / 4600) * 0.78) * (0.35 + (p.engineLoad ?? 0) * 0.9);
       const vibration = Math.sin(p.time * (rpm / 60) * Math.PI * 2) * engineVibration;
+      const roadVibration = clamp((Math.abs(p.lateral || 0) * 0.012 + Math.abs(p.accel || 0) * 0.004), 0, 0.055);
+      steeringVibration += (vibration * 0.00042 + Math.sin(p.time * 37) * roadVibration * 0.001) * response;
       rim.rotation.z = p.pad?.steering ? -steer * Math.PI * 2.5 : (-steer * 2.65) / (1 + 0.003 * v * v);
-      rim.rotation.x = vibration * 0.00042;
-      rim.rotation.y = vibration * 0.00024;
+      rim.rotation.x = steeringVibration;
+      rim.rotation.y = vibration * 0.00024 + (p.lateral || 0) * 0.0008;
+      // The seat stays OEM-shaped; only its mounts react subtly to body motion.
+      seatView.position.x = 0.436 / 0.0015 - clamp(p.lateral || 0, -2, 2) * 0.012;
       seatView.position.y = -1.51 / 0.0015 + heave * 0.22 + pitch * 0.11;
+      seatView.position.z = 0.405 / 0.0015 - accel * 0.018;
+      seatView.rotation.x = clamp(pitch * 0.12, -0.035, 0.035);
+      seatView.rotation.y = clamp((p.angular || 0) * 0.018, -0.025, 0.025);
       seatView.rotation.z = roll * 0.16;
     }
     if (!inside) {
