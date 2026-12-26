@@ -128,6 +128,22 @@ export function trim({
     ring(31, 3, metal, k, -310, -223).rotation.x = -Math.PI / 2;
     mesh(fixed, new T.CylinderGeometry(30, 26, 12, 40), inset, k, -315, -223);
   }
+  // Two recessed cup holders and a satin-edged centre tunnel.
+  block(291, -351, -267, 190, 15, 111, graphite, 10);
+  block(291, -343, -267, 181, 3, 100, plastic, 5);
+  block(291, -342, -214, 178, 2, 3, metal, 1);
+  for (const x of [244, 338]) {
+    mesh(fixed, new T.CylinderGeometry(20, 18, 13, 40), piano, x, -333, -268);
+    const lip = ring(19, 1.8, metal, x, -326.3, -268);
+    lip.rotation.x = Math.PI / 2;
+    ring(13, 0.9, graphite, x, -326.5, -268).rotation.x = Math.PI / 2;
+  }
+  // Small USB / 12 V panel at the forward edge of the console.
+  block(291, -337, -322, 62, 13, 7, piano, 3);
+  block(279, -336, -317.5, 13, 5, 1.5, metal, 1);
+  block(303, -336, -317.5, 13, 5, 1.5, metal, 1);
+  block(291, -328, -317.5, 34, 1.5, 1, ice);
+
   block(788, -113, -301, 113, 18, 304, leather, 8);
   bar([829, -128, -435], [715, 177, -291], 28, leather);
 }
