@@ -1,5 +1,6 @@
-import { ways, names, km, heights, areas } from './streets.js';
-import { clamp } from '../core/state.js';
+import { km, areas } from '../../assets/streets.js';
+import { height, gradient, locate, nearest, edges } from './network.js';
+import { drive } from '../vehicle/urbanTraffic.js';
 export const places = [
   ['Plaza Independencia', -111, -47],
   ['Municipalidad', 38, -157],
@@ -19,85 +20,6 @@ export const places = [
   ['La Elena', -3781, 198],
   ['Camino de los Pioneros', -173, -4019],
 ];
-// Local east/north coordinates in metres, centred near the Plaza Independencia.
-export function height(x, s) {
-  const u = clamp((x + 6600) / 50, 0, 319.999),
-    v = clamp((s + 9200) / 50, 0, 339.999);
-  const k = Math.floor(v) * 321 + Math.floor(u),
-    f = u % 1,
-    g = v % 1;
-  const row = (i) => heights[i] * (1 - f) + heights[i + 1] * f;
-  return (row(k) * (1 - g) + row(k + 321) * g) / 4 - 200;
-}
-export function gradient(x, s, yaw) {
-  const dx = Math.sin(yaw) * 2,
-    dy = Math.cos(yaw) * 2;
-  return Math.atan((height(x + dx, s + dy) - height(x - dx, s - dy)) / 4);
-}
-const grid = new Map(),
-  nodes = new Map(),
-  edges = [];
-const index = (x, s) => Math.floor(x / 100) * 10000 + Math.floor(s / 100);
-function node(x, s) {
-  const key = x * 40000 + s;
-  if (!nodes.has(key)) nodes.set(key, { x, s, links: [] });
-  return nodes.get(key);
-}
-for (const [name, type, ...points] of ways) {
-  let a = node(points[0], points[1]);
-  for (let i = 2; i < points.length; i += 2) {
-    const b = node(points[i], points[i + 1]),
-      dx = b.x - a.x,
-      ds = b.s - a.s,
-      len = Math.hypot(dx, ds);
-    if (!len) continue;
-    const e = {
-      a,
-      b,
-      len,
-      dx: dx / len,
-      ds: ds / len,
-      name: names[name],
-      type,
-      width: [4.7, 5.5, 6.6, 3.3][type & 3],
-    };
-    edges.push(e);
-    a.links.push({ e, to: b, dir: 1 });
-    if (!(type & 4)) b.links.push({ e, to: a, dir: -1 });
-    for (let x = Math.min(a.x, b.x) - 2; x <= Math.max(a.x, b.x) + 100; x += 100)
-      for (let s = Math.min(a.s, b.s) - 2; s <= Math.max(a.s, b.s) + 100; s += 100) {
-        const k = index(x, s);
-        if (!grid.has(k)) grid.set(k, []);
-        grid.get(k).push(e);
-      }
-    a = b;
-  }
-}
-export function nearby(x, s, r) {
-  const found = new Set();
-  for (let i = x - r; i <= x + r + 100; i += 100)
-    for (let j = s - r; j <= s + r + 100; j += 100)
-      for (const e of grid.get(index(i, j)) || []) found.add(e);
-  return [...found];
-}
-export function nearest(x, s, list = nearby(x, s, 22)) {
-  let best = null,
-    d = Infinity;
-  for (const e of list) {
-    const u = clamp((x - e.a.x) * e.dx + (s - e.a.s) * e.ds, 0, e.len);
-    const px = e.a.x + u * e.dx,
-      ps = e.a.s + u * e.ds,
-      dd = (x - px) ** 2 + (s - ps) ** 2;
-    if (dd < d) {
-      d = dd;
-      best = { e, x: px, s: ps, u, d: Math.sqrt(dd) };
-    }
-  }
-  return best;
-}
-export function locate(x, s) {
-  return nearest(x, s, edges);
-}
 export function place(p, x, s, align = false) {
   const q = locate(x, s),
     { e } = q;
@@ -129,74 +51,6 @@ export function place(p, x, s, align = false) {
   p.traffic = [];
   p.route = null;
   p.rpm = 820;
-}
-function drive(p, dt) {
-  p.trafficTime += dt;
-  const cars = p.traffic;
-  for (let i = cars.length - 1; i >= 0; i--) {
-    const c = cars[i];
-    let { e, dir } = c;
-    if (Math.hypot(c.x - p.x, c.s - p.s) > 275) {
-      cars.splice(i, 1);
-      continue;
-    }
-    c.braking = false;
-    for (const other of [p, ...cars]) {
-      if (c === other) continue;
-      const dx = other.x - c.x,
-        ds = other.s - c.s,
-        along = (dx * e.dx + ds * e.ds) * dir;
-      if (along > 0 && along < 12 && Math.abs(dx * e.ds - ds * e.dx) < 2.5) c.braking = true;
-    }
-    c.speed += clamp((c.braking ? 0 : 10) - c.speed, -8 * dt, 2 * dt);
-    c.u += dt * c.speed * dir;
-    c.angle -= (dt * c.speed) / 0.403;
-    if (c.u > e.len || c.u < 0) {
-      const n = dir > 0 ? e.b : e.a;
-      let next = null,
-        score = -2;
-      for (const l of n.links) {
-        const v = (l.e.dx * e.dx + l.e.ds * e.ds) * dir * l.dir + Math.random() * 0.65;
-        if (v > score) {
-          score = v;
-          next = l;
-        }
-      }
-      if (!next) {
-        cars.splice(i, 1);
-        continue;
-      }
-      e = c.e = next.e;
-      dir = c.dir = next.dir;
-      c.u = dir > 0 ? 0 : e.len;
-    }
-    c.x = e.a.x + c.u * e.dx + dir * e.ds * 1.85;
-    c.s = e.a.s + c.u * e.ds - dir * e.dx * 1.85;
-    c.yaw = Math.atan2(dir * e.dx, dir * e.ds);
-    if (p.started && Math.hypot(c.x - p.x, c.s - p.s) < 3.3 && !p.hit) {
-      p.v *= -0.18;
-      p.hit = 0.35;
-      p.collisions++;
-      c.speed = 0;
-    }
-  }
-  if (
-    cars.length < 12 &&
-    (!cars.length || Math.floor(p.trafficTime * 6) !== Math.floor((p.trafficTime - dt) * 6))
-  ) {
-    const list = nearby(p.x, p.s, 175);
-    for (let i = 0; i < 30 && list.length; i++) {
-      const e = list[Math.floor(Math.random() * list.length)],
-        u = Math.random() * e.len;
-      const x = e.a.x + u * e.dx,
-        s = e.a.s + u * e.ds,
-        d = Math.hypot(x - p.x, s - p.s);
-      if (d < 45 || d > 205 || e.len < 20 || cars.some((c) => Math.hypot(x - c.x, s - c.s) < 16))
-        continue;
-      cars.push({ e, x, s, u, dir: 1, yaw: Math.atan2(e.dx, e.ds), angle: 0, speed: 9 });
-      break;
-    }
-  }
 }
 const surfaces = [
   { nombre: 'Asfalto', hasta: 5, agarre: 1.03, resistencia: 0.19, pico: 0.12 },
