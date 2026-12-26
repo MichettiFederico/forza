@@ -14,13 +14,13 @@ export function displays({ p, ctx, nc, lcd, nav, needles }) {
     if (state !== displayState) {
       displayState = state;
       const panel = ctx.createLinearGradient(0, 0, 0, 256);
-      panel.addColorStop(0, '#154067');
-      panel.addColorStop(0.29, '#040d18');
-      panel.addColorStop(1, '#081727');
+      panel.addColorStop(0, '#303438');
+      panel.addColorStop(0.29, '#090b0d');
+      panel.addColorStop(1, '#171a1d');
       ctx.fillStyle = panel;
       ctx.fillRect(0, 0, 256, 256);
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#83cfff';
+      ctx.fillStyle = '#e0e1dc';
       ctx.font = 'bold 40px Arial';
       ctx.fillText(gear, 128, 42);
       ctx.fillStyle = '#f2faff';
@@ -28,14 +28,14 @@ export function displays({ p, ctx, nc, lcd, nav, needles }) {
       ctx.fillText(Math.round(speed), 128, 137);
       ctx.font = '26px Arial';
       ctx.fillText('km/h', 128, 169);
-      ctx.fillStyle = '#32607f';
+      ctx.fillStyle = '#555b60';
       ctx.fillRect(10, 188, 236, 6);
-      ctx.fillStyle = '#44d5ff';
+      ctx.fillStyle = '#c5c8c5';
       ctx.fillRect(10, 188, 236 * clamp(s / p.track.end, 0, 1), 6);
       ctx.font = 'bold 19px Arial';
       ctx.fillText(p.options.drive, 42, 36);
       ctx.fillText('V6', 217, 36);
-      ctx.fillStyle = '#c1e7fc';
+      ctx.fillStyle = '#e0e1dc';
       ctx.font = 'bold 26px Arial';
       ctx.fillText(p.track.urban ? 'TANDIL' : ((p.track.end - s) / 1000).toFixed(2) + ' km', 128, 229);
       lcd.needsUpdate = true;
@@ -88,7 +88,7 @@ export function displays({ p, ctx, nc, lcd, nav, needles }) {
       nc.strokeStyle = '#061521';
       nc.stroke();
       nc.lineWidth = 9;
-      nc.strokeStyle = '#38dcff';
+      nc.strokeStyle = '#b9c0c1';
       nc.stroke();
       for (const car of p.traffic) {
         const delta = car.s - s;
