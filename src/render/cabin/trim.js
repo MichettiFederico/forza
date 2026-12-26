@@ -194,4 +194,29 @@ export function trim({
       }
     }
   }
+
+  // OEM door controls: recessed switch pod, satin pull and small lock indicator.
+  for (const side of [-1, 1]) {
+    const x = side < 0 ? -325 : 812;
+    const face = x - side * 27;
+    const surface = face - side * 3;
+    block(surface, -181, -205, 7, 12, 88, graphite, 3);
+    block(surface - side * 4, -177, -205, 2, 7, 79, piano, 2);
+    const count = side < 0 ? 4 : 1;
+    for (let i = 0; i < count; i++) {
+      const z = -234 + i * 19;
+      block(surface - side * 5.5, -174, z, 2.2, 2.8, 13, rubberized, 1);
+      block(surface - side * 6.8, -172.2, z, 1, 0.8, 8, metal, 0.4);
+    }
+    block(surface - side * 5.5, -187, -150, 2.5, 5, 15, graphite, 1.5);
+    block(surface - side * 7, -185, -150, 1, 1.1, 6, flat(0xb84a42), 0.5);
+    // Recessed inner release handle.
+    block(surface - side * 4, -132, -275, 7, 28, 69, piano, 5);
+    block(surface - side * 8, -130, -275, 2, 17, 52, metal, 4);
+    block(surface - side * 9.5, -130, -275, 1.1, 12, 43, graphite, 3);
+    // Small lock pin at the beltline.
+    bar([x - side * 38, 91, -322], [x - side * 38, 108, -322], 2.1, graphite);
+    mesh(fixed, new T.SphereGeometry(3.2, 12, 8), flat(0xb52f32), x - side * 38, 109, -322);
+  }
+
 }
