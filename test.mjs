@@ -22,8 +22,8 @@ for (const map of maps) {
   p.keys.ShiftLeft = true;
   run(80);
   assert(p.boost < 1);
-  for (const a of t.superficies) {
-    p.x = t.road(p.s) + a.hasta - 0.8;
+  for (const [i, a] of t.superficies.entries()) {
+    p.x = t.road(p.s) + (a.hasta + (t.superficies[i - 1]?.hasta ?? 0)) / 2;
     run(1);
     assert.equal(p.ground, a);
   }
@@ -56,3 +56,44 @@ for (const map of maps) {
   assert(p.done && p.foe > 0);
   assert.equal(p.splits.length, t.checkpoints.length);
 }
+
+// Profiles independent of FPS adaptation, including very large desktops.
+import { dimensions } from './src/core/quality.js';
+import { capture, sample } from './src/core/bindings.js';
+import { spawnTraffic, moveTraffic } from './src/vehicle/traffic.js';
+assert.deepEqual(dimensions(1920, 1080, 1, 3, 704, 8192), [3840, 2160]);
+assert.deepEqual(dimensions(1920, 1080, 1, 3, 1536, 8192), [3840, 2160]);
+const [width, height] = dimensions(7680, 4320, 2, 3, 704, 8192);
+assert(width * height <= 16777216 && width <= 8192);
+const pedal = { id: 'pedal', axes: [1], buttons: [] };
+const learn = capture('gas', [pedal]);
+pedal.axes[0] = -1;
+learn([pedal]);
+pedal.axes[0] = 1;
+const gas = learn([pedal]);
+assert.equal(sample(gas, [pedal]), 0);
+pedal.axes[0] = -1;
+assert.equal(sample(gas, [pedal]), 1);
+assert.equal(sample(gas, []), 0);
+for (const map of maps) {
+  const t = resolveMap(map);
+  const p = createState();
+  p.track = t;
+  p.racing = false;
+  reset(p);
+  const outbound = p.traffic.find((c) => c.dir === 1 && c.s > 0);
+  const inbound = p.traffic.find((c) => c.dir === -1 && c.s > 0);
+  const starts = [outbound.s, inbound.s];
+  for (let i = 0; i < 120; i++) step(p, 1 / 120);
+  assert(outbound.s > starts[0] && inbound.s < starts[1] && p.time === 0);
+  p.started = true;
+  p.s = 100;
+  p.x = t.road(p.s) + outbound.offset;
+  p.v = 30;
+  outbound.s = p.s + 5;
+  moveTraffic(p, 1 / 120);
+  assert.equal(p.collisions, 1);
+  assert(p.v <= outbound.speed && outbound.s - p.s >= 5.25);
+  assert.equal(spawnTraffic(t, true).length > 0, t.traffic.duringRace);
+}
+console.log('OK: Ultra, analog axes, traffic, contacts');
