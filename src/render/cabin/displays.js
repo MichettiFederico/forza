@@ -10,7 +10,8 @@ export function displays({ p, ctx, nc, lcd, nav, needles }) {
   function updateDisplays(speed, rpm) {
     const { s, v, gearNow, foe } = p;
     const gear = v < 0 ? 'R' : speed < 0.5 ? 'N' : (p.options.manual ? 'M' : 'D') + p.gearNow;
-    const state = gear + Math.round(speed) + '/' + Math.floor(s / 10);
+    const load = Math.round((p.engineLoad ?? 0) * 100);
+    const state = gear + Math.round(speed) + '/' + Math.floor(s / 10) + '/' + load + '/' + Number(!!p.boosting);
     if (state !== displayState) {
       displayState = state;
       const panel = ctx.createLinearGradient(0, 0, 0, 256);
@@ -36,8 +37,19 @@ export function displays({ p, ctx, nc, lcd, nav, needles }) {
       ctx.fillText(p.options.drive, 42, 36);
       ctx.fillText('V6', 217, 36);
       ctx.fillStyle = '#e0e1dc';
-      ctx.font = 'bold 26px Arial';
-      ctx.fillText(p.track.urban ? 'TANDIL' : ((p.track.end - s) / 1000).toFixed(2) + ' km', 128, 229);
+      ctx.font = 'bold 22px Arial';
+      ctx.fillText('V6 TDI', 58, 229);
+      ctx.fillText('4MOTION', 194, 229);
+      ctx.fillStyle = '#343b40';
+      ctx.fillRect(20, 205, 216, 7);
+      ctx.fillStyle = p.boosting ? '#e78a42' : '#83b9cf';
+      ctx.fillRect(20, 205, 216 * clamp(load / 100, 0, 1), 7);
+      ctx.font = '15px Arial';
+      ctx.fillStyle = '#c7d5dc';
+      ctx.textAlign = 'left';
+      ctx.fillText('CARGA', 20, 198);
+      ctx.textAlign = 'right';
+      ctx.fillText(load + '%', 236, 198);
       lcd.needsUpdate = true;
     }
     needles[0].rotation.z = -2.44 - 4.54 * clamp(rpm / 6000, 0, 1);
