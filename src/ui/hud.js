@@ -50,7 +50,8 @@ export function hud(p) {
     (o.manual ? 'M' : 'D') +
     p.gearNow +
     ' · ' +
-    ['AUTO', 'BAJA', 'MEDIA', 'ALTA'][o.quality];
+    ['AUTO', 'BAJA', 'MEDIA', 'ULTRA'][o.quality] +
+    (p.pad?.active ? ' · VOLANTE' : '');
   $('stats').hidden = !p.telemetry;
   if (p.telemetry)
     $('stats').textContent =
@@ -76,6 +77,13 @@ export function hud(p) {
   map.strokeStyle = 'white';
   map.lineWidth = 6;
   map.stroke();
+  for (const c of p.traffic)
+    if (Math.abs(c.s - s) < 170) {
+      map.fillStyle = '#7cd5fa';
+      map.beginPath();
+      map.arc(px(c.s) + c.offset * 1.22, 160 - c.s + s, 4, 0, 7);
+      map.fill();
+    }
   if (racing) {
     map.fillStyle = '#ff632d';
     map.beginPath();
