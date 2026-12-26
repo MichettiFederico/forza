@@ -16,7 +16,8 @@ export function createState() {
   const options = {
     quality: 3,
     drive: 'AWD',
-    manual: false,
+    manual: true,
+    panorama: true,
     abs: true,
     tcs: true,
     stm: true,
@@ -24,7 +25,9 @@ export function createState() {
     view: 3,
     muted: false,
   };
-  Object.assign(options, read('config', {}));
+  const saved = read('config', {});
+  Object.assign(options, saved);
+  if (saved.panorama === undefined) options.manual = true;
   if (![0, 1, 2, 3].includes(options.quality)) options.quality = 3;
   return {
     options,
