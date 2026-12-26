@@ -17,6 +17,14 @@ export function seats({ texture, mesh, box, combineParts, chrome, black }) {
         c.fillStyle = '#c3c5c52b';
         c.fillRect(x, y + 2, 2, 1);
       }
+    // Fine perforation on the central leather inserts, not a loud pattern.
+    for (let y = 16; y < 512; y += 12)
+      for (let x = 16; x < 512; x += 12) {
+        c.beginPath();
+        c.arc(x + ((y / 12) % 2) * 4, y, 0.85, 0, Math.PI * 2);
+        c.fillStyle = '#07080950';
+        c.fill();
+      }
     for (const side of [-1, 1])
       for (let k = -512; k <= 1024; k += 128) {
         c.beginPath();
@@ -77,6 +85,8 @@ export function seats({ texture, mesh, box, combineParts, chrome, black }) {
   for (const side of [-1, 1]) {
     back(side * 0.436, -0.128, true);
     back(side * 0.489, 0.582, false);
+    add(side * 0.436, 0.838, -0.23, 0.055, 0.075, 1.06, chrome, 0.018);
+    add(side * 0.436, 0.838, -0.23, 0.021, 0.036, 0.82, black, 0.009);
     add(side * 0.739, 1.233, -0.222, 0.043, 0.498, 0.015, black).rotation.z = side * 0.14;
     add(side * 0.739, 1.425, -0.217, 0.077, 0.043, 0.036, chrome, 0.016);
     add(side * 0.191, 1.034, -0.277, 0.046, 0.08, 0.065, black, 0.016);
