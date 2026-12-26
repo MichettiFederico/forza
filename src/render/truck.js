@@ -376,5 +376,19 @@ export function truck(w) {
         if (child.isGroup && child.position.y > 0.3) child.rotation.x = -foe / 0.403;
     }
   }
-  return { body, upholstery, env, box, badge, combineParts, car, opponent, position };
+  return {
+    blue,
+    led,
+    wheels,
+    shadow: sh,
+    body,
+    upholstery,
+    env,
+    box,
+    badge,
+    combineParts,
+    car,
+    opponent,
+    position,
+  };
 }
