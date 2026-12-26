@@ -1,2 +1,2 @@
 # Estado
-Base jugable 0.12. Se separaron módulos, datos y pruebas sin buscar cambios de imagen. Para retomar el realismo de Tandil, empezá con `node repo.mjs ciudad` y la captura ciudad de `python tests/run.py screens`. Pendientes de validación en hardware real el volante y los FPS en integradas.
+Base jugable 0.12. Próximo objetivo aplicado: un solo escenario fijo (Dique del Fuerte, Tandil), inicio directo sin selector de lugar, modos libre y carrera disponibles, vista de cabina y caja manual como valores predeterminados en cada sesión. Pendiente ejecutar validación automatizada y comprobar en navegador la publicación y la vista interior en ambos modos.

@@ -1,10 +1,8 @@
-import { panel, drawMap, itinerary } from '../ui/planner.js';
-import { city } from './urban.js';
 import { dique } from './dique.js';
-import { tandil } from './tandil.js';
-import { valle } from './valle.js';
-export const maps = [dique, tandil, valle];
-export const selectable = [{ ...city, panel, drawMap, itinerary }, ...maps];
+
+// A single fixed location keeps the start screen focused on the driving modes.
+export const maps = [dique];
+
 export function resolveMap(m) {
   const { ruta: road, terreno: hill, checkpoints: cp, superficies: surfaces } = m;
   if (

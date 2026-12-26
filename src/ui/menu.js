@@ -1,58 +1,47 @@
 import { $, read, save } from '../core/state.js';
-import { selectable as maps } from '../maps/registry.js';
+import { maps } from '../maps/registry.js';
 import { reset } from '../vehicle/physics.js';
 import { sound, mix } from '../core/audio.js';
 import { fmt } from './hud.js';
 export function menu(p, start, resize) {
-  let track = Math.max(
-      0,
-      maps.findIndex((m) => m.id === read('lastMap', maps[0].id)),
-    ),
-    mode = 0;
-  const o = p.options,
+  let mode = 0;
+  const map = maps[0],
+    o = p.options,
     buttons = [...document.querySelectorAll('[data-race]')];
+
   const select = (i) => {
-    if (maps[track].urban) {
+    if (map.urban) {
       mode = 0;
       buttons[0].classList.add('sel');
       buttons[1].classList.remove('sel');
-      $('desc').textContent = 'Doblá en las esquinas. Con Esc abrís el plano y elegís destino.';
+      $('desc').textContent = 'Recorré Tandil sin controles de carrera.';
       return;
     }
     mode = (i + 2) % 2;
     buttons.forEach((b, j) => b.classList.toggle('sel', j === mode));
     $('desc').textContent = mode
       ? 'Cruzá todos los controles y superá al rival.'
-      : 'Explorá sin reloj. Probá el agarre sobre tierra y césped.';
+      : 'Explorá el Dique del Fuerte sin reloj ni meta.';
   };
-  const routes = maps.map((m, i) => {
-    const el = document.createElement('button');
-    el.textContent = m.nombre;
-    el.onclick = () => choose(i);
-    $('tracks').append(el);
-    return el;
-  });
-  function choose(i) {
-    track = (i + maps.length) % maps.length;
-    routes.forEach((el, j) => el.setAttribute('aria-pressed', String(track === j)));
-    const m = maps[track];
-    save('lastMap', m.id);
-    buttons[1].hidden = m.urban === true;
-    select(mode);
-    document.querySelector('#home .tag').textContent = m.bioma.nombre.toUpperCase() + '　 /　 ARGENTINA';
-    $('forecast').textContent = m.urban
-      ? m.km + ' KM DE VÍAS  /  ' + m.places.length + ' DESTINOS'
-      : m.bioma.nombre.toUpperCase() +
-        '　 /　' +
-        m.checkpoints.at(-1) / 1000 +
-        ' KM　 /　' +
-        m.checkpoints.length +
-        ' CONTROLES';
-  }
+
+  document.querySelector('#home .tag').textContent = 'TANDIL　 /　 ARGENTINA';
+  $('forecast').textContent =
+    map.bioma.nombre.toUpperCase() +
+    '　 /　' +
+    map.checkpoints.at(-1) / 1000 +
+    ' KM　 /　' +
+    map.checkpoints.length +
+    ' CONTROLES';
+  buttons[1].hidden = map.urban === true;
+
   function launch(i) {
-    if (maps[track].urban) i = 0;
+    if (map.urban) i = 0;
+    // Restore the requested defaults whenever a new session is launched.
+    o.manual = true;
+    o.view = 3;
+    save('config', o);
     sound();
-    start(maps[track], !!i);
+    start(map, !!i);
     document.body.classList.toggle('urban', !!p.track.urban);
     $('home').hidden = true;
     $('stage').textContent = p.track.nombre.toUpperCase();
@@ -64,8 +53,8 @@ export function menu(p, start, resize) {
     b.onmouseenter = b.onfocus = () => select(i);
     b.onclick = () => launch(i);
   });
-  choose(track);
   select(0);
+
   const settings = [...document.querySelectorAll('[data-option]')];
   for (const el of settings)
     el.onchange = () => {
@@ -131,12 +120,10 @@ export function menu(p, start, resize) {
   };
   function browse(e) {
     const k = e.code;
-    if (k === 'ArrowLeft' || k === 'ArrowRight') choose(track + (k === 'ArrowLeft' ? -1 : 1));
-    else if (k === 'ArrowDown' || k === 'ArrowUp') {
+    if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(k)) {
       select(1 - mode);
       buttons[mode].focus();
     } else if (k === 'Enter' || k === 'Space' || k === 'KeyW') {
-      if (routes.includes(e.target) && k !== 'KeyW') return;
       launch(mode);
       if (k === 'KeyW') p.keys[k] = true;
     } else return;
