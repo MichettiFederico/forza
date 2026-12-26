@@ -17,6 +17,32 @@ export function updateCamera(cam, p, dt) {
   const damping = 1 - Math.exp(-dt * 11);
   look.pan += (look.tx - look.pan) * damping;
   look.tilt += (look.ty - look.tilt) * damping;
+  if (p.inspect) {
+    const { az, el } = p.inspect,
+      theta = az - yaw;
+    const clearance = min(
+      1.38 / (abs(sin(az)) + 0.0001),
+      (cos(az) > 0 ? 3.46 : 2.57) / (abs(cos(az)) + 0.0001),
+    );
+    const radius = Math.max(p.inspect.radius, clearance);
+
+    const focusX = x - 0.45 * sin(yaw),
+      focusZ = -s - 0.45 * cos(yaw);
+    cam.position.set(
+      focusX + sin(theta) * radius * cos(el),
+      hill(s) + Math.max(0.37, 1.34 + radius * sin(el)),
+      focusZ + cos(theta) * radius * cos(el),
+    );
+    cam.lookAt(focusX, hill(s) + 1.34, focusZ);
+    const lens = 43 + 6 * clamp(4 - radius, 0, 1);
+    if (cam.fov !== lens) {
+      cam.fov = lens;
+      cam.updateProjectionMatrix();
+    }
+    $('sky').style.backgroundPosition =
+      clamp(50 - theta * 26, 0, 100) + '% ' + min(0, 100 * Math.tan(el) * -0.9 - 9) + 'vh';
+    return;
+  }
   const a = view === 3 ? yaw + look.pan : view === 2 ? yaw : angle + look.pan;
   const fov = view === 3 ? 66 + min(4, speed * 0.02) : 54 + min(11, speed * 0.054);
   if (abs(cam.fov - fov) > 0.12) {

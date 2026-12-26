@@ -44,6 +44,8 @@ function start(map, racing) {
       model = truck(world);
       render = effects(world, model, renderer, p);
     }
+    p.inspect = null;
+    document.body.classList.remove('inspect', 'looking');
     p.home = false;
     p.racing = racing;
     reset(p);

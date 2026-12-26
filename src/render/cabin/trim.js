@@ -1,0 +1,123 @@
+// Close-up controls. Labels are painted once, not rebuilt in the animation loop.
+export function trim({
+  block,
+  ring,
+  bar,
+  texture,
+  display,
+  mesh,
+  metal,
+  graphite,
+  piano,
+  plastic,
+  leather,
+  rubberized,
+  thread,
+  ice,
+  inset,
+  flat,
+  fixed,
+  rim,
+}) {
+  const T = THREE,
+    cognac = new T.MeshPhongMaterial({ color: 0x85482d, shininess: 18 }),
+    silver = flat(0xc1d1da);
+  function label(text, x, y, z, w, h, parent = fixed) {
+    const atlas = texture(256, 64, (c) => {
+      c.fillStyle = '#101418';
+      c.fillRect(0, 0, 256, 64);
+      c.fillStyle = '#e1eff5';
+      c.font = 'bold 44px Arial';
+      c.textAlign = 'center';
+      c.fillText(text, 128, 48, 244);
+    });
+    display(atlas, x, y, z, w, h, parent);
+  }
+  // The leather insert wraps around the passenger side to the door.
+  block(529, -172, -466, 199, 75, 58, cognac, 15);
+  block(522, -161, -434, 188, 6, 12, metal, 2);
+  block(522, -167, -428, 186, 1, 2, ice);
+  label('A M A R O K', 505, -184, -435, 83, 11);
+  for (let x = 435; x < 611; x += 5) block(x, -199, -436, 3.4, 0.7, 1.2, thread);
+  block(515, -248, -468, 207, 78, 64, leather, 14);
+  block(515, -222, -435, 106, 10, 14, graphite, 4);
+  block(515, -221, -427, 83, 3, 2, metal);
+  // Satin surrounds and knurled climate knobs.
+  block(291, -257, -452, 180, 65, 54, plastic, 13);
+  block(291, -245, -420, 173, 45, 16, piano, 7);
+  for (let i = 0; i < 3; i++) {
+    const x = 237 + i * 54;
+    ring(17, 2, metal, x, -246, -407);
+    ring(14.5, 2, graphite, x, -246, -404);
+    mesh(fixed, new T.CircleGeometry(14, 44), inset, x, -246, -404);
+    for (let j = 0; j < 38; j++) {
+      const a = (j * Math.PI) / 19;
+      block(x + 16 * Math.sin(a), -246 + 16 * Math.cos(a), -404, 1, 2, 2, graphite).rotation.z = -a;
+    }
+    label(['21.0°', 'AUTO', '20.5°'][i], x, -246, -402, 21, 7);
+    block(x, -233, -401, 1.5, 3, 1, ice);
+  }
+  for (const sign of [-1, 1]) {
+    const x = 291 + sign * 26;
+    block(x, -245, -407, 13, 21, 13, graphite, 3);
+    block(x, -246, -400, 8, 1, 1, ice);
+  }
+  block(291, -293, -421, 176, 32, 42, rubberized, 8);
+  label('A/C     SYNC     MAX      REAR', 291, -287, -399, 145, 8);
+  block(291, -301, -402, 142, 1, 12, metal);
+  block(291, -365, -350, 179, 97, 205, plastic, 16);
+  block(291, -326, -340, 119, 22, 144, graphite, 8);
+  block(291, -313, -340, 108, 7, 132, rubberized, 3);
+  block(291, -293, -332, 22, 54, 27, metal, 10);
+  block(291, -266, -332, 45, 44, 54, leather, 16);
+  label('4MOTION', 291, -267, -304, 33, 8);
+  // Stalks, paddle shifters and wheel controls.
+  for (const side of [-1, 1]) {
+    block(side * 68, 19, -15, 12, 46, 6, graphite, 3, rim).rotation.z = side * 0.25;
+    block(side * 68, 32, -11, 6, 1, 1, silver, 0, rim);
+    if (side === 1) block(68, 32, -11, 1, 6, 1, silver, 0, rim);
+    label(side < 0 ? 'SET    +    RES' : '<    OK    >', side * 57, 4, 12.25, 29, 6, rim);
+    block(side * 96, -166, -359, 38, 15, 19, plastic, 7).rotation.z = side * 0.18;
+  }
+  label('AIRBAG', 0, -24, 20.2, 19, 4, rim);
+  for (let i = 0; i < 92; i++) {
+    const a = (i * Math.PI) / 46;
+    bar(
+      [94 * Math.cos(a), 94 * Math.sin(a), 9.2],
+      [94 * Math.cos(a + 0.035), 94 * Math.sin(a + 0.035), 9.2],
+      0.44,
+      cognac,
+      rim,
+    );
+  }
+  // Headliner and lined door panels.
+  block(272, 162, 226, 1176, 38, 1300, leather, 15);
+  for (const side of [-1, 1]) {
+    const x = side < 0 ? -325 : 812;
+    block(x, -267, -68, 51, 337, 839, plastic, 22);
+    block(x - side * 25, -191, -88, 27, 83, 600, cognac, 12);
+    block(x - side * 31, -147, -89, 17, 6, 614, metal, 2);
+    block(x - side * 35, -151, -89, 11, 1.4, 613, ice);
+    block(x - side * 47, -225, -51, 69, 36, 327, leather, 14);
+    block(x - side * 44, -175, -255, 11, 29, 101, piano, 5);
+    bar([x - side * 51, -184, -286], [x - side * 61, -166, -225], 4, metal);
+    block(x, -14, 87, 44, 325, 65, plastic, 15);
+    block(x, 126, -18, 78, 57, 818, leather, 14);
+    block(x, -209, -427, 52, 151, 94, leather, 23);
+    block(x, -235, 523, 45, 316, 708, plastic, 17);
+    block(x - side * 21, -153, 464, 21, 82, 580, cognac, 10);
+    block(x - side * 29, -106, 460, 14, 5, 611, metal, 2);
+    block(x, 26, 771, 72, 308, 130, plastic, 27);
+    block(x - side * 13, -111, -40, 41, 12, 754, leather, 5);
+    block(x - side * 19, -25, 87, 9, 260, 33, leather, 4);
+    for (let j = 0; j < 4; j++) block(x - side * 54, -204, -166 + j * 26, 26, 6, 19, graphite, 2);
+  }
+  block(292, -366, -225, 181, 94, 304, leather, 19);
+  block(292, -321, -213, 164, 17, 132, graphite, 6);
+  for (const k of [252, 330]) {
+    ring(31, 3, metal, k, -310, -223).rotation.x = -Math.PI / 2;
+    mesh(fixed, new T.CylinderGeometry(30, 26, 12, 40), inset, k, -315, -223);
+  }
+  block(788, -113, -301, 113, 18, 304, leather, 8);
+  bar([829, -128, -435], [715, 177, -291], 28, leather);
+}
