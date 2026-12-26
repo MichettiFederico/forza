@@ -1,5 +1,6 @@
+import { tandil } from './tandil.js';
 import { valle } from './valle.js';
-export const maps = [valle];
+export const maps = [tandil, valle];
 export function resolveMap(m) {
   const { ruta: road, terreno: hill, checkpoints: cp, superficies: surfaces } = m;
   if (
