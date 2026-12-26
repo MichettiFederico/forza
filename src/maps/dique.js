@@ -16,7 +16,7 @@ export const dique = {
     }
     const shore = this.costa(s);
     if (offset > 9.5 && shore > 9.51) {
-      const descent = Math.max(0, Math.min(1, (offset - 9.5) / (shore - 9.5)));
+      const descent = Math.max(0, Math.min(1, (offset - 9.5) / 9.5));
       return base + 0.06 - 10 * descent;
     }
     return base;
