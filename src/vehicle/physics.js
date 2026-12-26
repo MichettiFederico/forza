@@ -164,7 +164,7 @@ export function step(p, dt) {
   p.v = clamp(p.v, -11, 61);
   // Allocate longitudinal tyre force to the axles that actually receive it.
   // AWD shares drive torque by axle load; RWD and the handbrake act at the rear.
-  const frontLongitudinal = hand
+  const frontLongitudinal = hand && !slowing
       ? 0
       : slowing || o.drive === 'AWD'
         ? p.accel * front
