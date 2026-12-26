@@ -11,7 +11,7 @@ export function createWorld(track) {
     return seed / 2147483647;
   }
   scene.fog = new T.FogExp2(bioma.niebla, bioma.densidad);
-  $('sky').style.backgroundImage = 'url(' + bioma.cielo + ')';
+  if (bioma.cielo) $('sky').style.backgroundImage = 'url(' + bioma.cielo + ')';
   scene.add(new T.HemisphereLight(0xfff8ed, 0xaf9286, 1.45));
   const sun = new T.DirectionalLight(bioma.sol, 2.2);
   sun.position.set(6, 5, -6);
@@ -182,7 +182,9 @@ export function createWorld(track) {
       }
       c.putImageData(pixels, 0, 0);
     });
+    if (track.scenery) foliage.color.set(0xc7ffb0);
     foliage.map = map;
+    setFiltering(maxFilter);
     foliage.visible = true;
     foliage.needsUpdate = true;
   };
@@ -245,6 +247,18 @@ export function createWorld(track) {
       1 - 0.53 * clamp((sin(z * 0.136) + sin(z * 0.037) + 0.45 * sin(z * 0.86) - 0.25) * 0.82, 0, 1)
     );
   }
+  let maxFilter = 0;
+  function setFiltering(level) {
+    maxFilter = level;
+    for (const m of [asphalt, grass, dirt, foliage]) {
+      const map = m.map;
+      const value = level || (m === grass ? 2 : m === foliage ? 1 : 4);
+      if (map && map.anisotropy !== value) {
+        map.anisotropy = value;
+        map.needsUpdate = true;
+      }
+    }
+  }
   const groundImage = new Image(),
     roadImage = new Image();
 
@@ -252,7 +266,7 @@ export function createWorld(track) {
     const p = new T.Texture(groundImage);
     p.colorSpace = T.SRGBColorSpace;
     p.wrapS = p.wrapT = T.RepeatWrapping;
-    p.anisotropy = 2;
+    p.anisotropy = maxFilter || 2;
     p.needsUpdate = true;
     const old = grass.map;
     grass.map = p;
@@ -290,51 +304,66 @@ export function createWorld(track) {
       }
     });
     detailed.wrapS = detailed.wrapT = T.RepeatWrapping;
-    detailed.anisotropy = 4;
+    detailed.anisotropy = maxFilter || 4;
     asphalt.map = detailed;
     old.dispose();
   };
   roadImage.src = asphaltSource;
 
   const [lane, shoulder] = surfaces.map((v) => v.hasta);
+  const scenery = track.scenery?.({
+    track,
+    texture,
+    strip,
+    grass,
+    cube,
+    batch,
+    grove,
+    scene,
+    mesh,
+    rand,
+  });
   const sectors = [];
   for (let a = -450; a < end + 450; a += 150) {
     const start = scene.children.length,
       b = a + 150;
     strip(a, b, -lane, lane, 0, 0, asphalt);
-    const trees = [],
-      rocks = [],
-      tufts = [],
-      markers = [],
-      reflect = [];
-    for (const side of [-1, 1]) {
-      function band(l, r, h1, h2, m, n) {
-        if (side === 1) strip(a, b, l, r, h1, h2, m, n);
-        else strip(a, b, -r, -l, h2, h1, m, n);
-      }
-      band(lane, shoulder, 0, 0, dirt, 1);
-      band(shoulder, limit, 0, 0, grass, 9);
-      band(limit, limit + 85, 0, 27, grass, 8);
-      for (let z = a; z < b; z += 3) {
-        const x = road(z),
-          d = limit + rand() * 35,
-          h = 8 + rand() * 17;
-        trees.push([x + d * side, h / 2 + (d - limit) * 0.29, -z, h, h]);
-        if (rand() < 0.48) rocks.push([x + side * (limit + rand() * 9), 0, -z, 3 + rand() * 4]);
-        if (z % 30 === 0) {
-          markers.push([x + side * (lane + 0.6), 0.38, -z, 0.1, 0.76, 0.12]);
-          reflect.push([x + side * (lane + 0.6), 0.6, -z + 0.07, 0.12, 0.12, 0.02]);
+    if (scenery) scenery(a, b);
+    else {
+      const trees = [],
+        rocks = [],
+        tufts = [],
+        markers = [],
+        reflect = [];
+      for (const side of [-1, 1]) {
+        function band(l, r, h1, h2, m, n) {
+          if (side === 1) strip(a, b, l, r, h1, h2, m, n);
+          else strip(a, b, -r, -l, h2, h1, m, n);
         }
-        for (let i = 0; i < 6; i++) {
-          const dist = shoulder + rand() ** 2 * (limit - shoulder),
-            height = 0.2 + rand() * 0.56;
-          tufts.push([x + side * dist, height * 0.48, -z - rand() * 3, 1 + rand(), height]);
+        band(lane, shoulder, 0, 0, dirt, 1);
+        band(shoulder, limit, 0, 0, grass, 9);
+        band(limit, limit + 85, 0, 27, grass, 8);
+        for (let z = a; z < b; z += 3) {
+          const x = road(z),
+            d = limit + rand() * 35,
+            h = 8 + rand() * 17;
+          trees.push([x + d * side, h / 2 + (d - limit) * 0.29, -z, h, h]);
+          if (rand() < 0.48) rocks.push([x + side * (limit + rand() * 9), 0, -z, 3 + rand() * 4]);
+          if (z % 30 === 0) {
+            markers.push([x + side * (lane + 0.6), 0.38, -z, 0.1, 0.76, 0.12]);
+            reflect.push([x + side * (lane + 0.6), 0.6, -z + 0.07, 0.12, 0.12, 0.02]);
+          }
+          for (let i = 0; i < 6; i++) {
+            const dist = shoulder + rand() ** 2 * (limit - shoulder),
+              height = 0.2 + rand() * 0.56;
+            tufts.push([x + side * dist, height * 0.48, -z - rand() * 3, 1 + rand(), height]);
+          }
         }
       }
+      grove(trees, rocks, tufts);
+      batch(cube, white, markers);
+      batch(cube, red, reflect);
     }
-    grove(trees, rocks, tufts);
-    batch(cube, white, markers);
-    batch(cube, red, reflect);
     const group = new T.Group();
     group.add(...scene.children.slice(start));
     scene.add(group);
@@ -419,5 +448,20 @@ export function createWorld(track) {
     if (route.instanceColor) route.instanceColor.needsUpdate = true;
   }
 
-  return { scene, cam, update, flat, mat, mesh, texture, plane, cube, white, red, rand, canopy };
+  return {
+    scene,
+    cam,
+    setFiltering,
+    update,
+    flat,
+    mat,
+    mesh,
+    texture,
+    plane,
+    cube,
+    white,
+    red,
+    rand,
+    canopy,
+  };
 }

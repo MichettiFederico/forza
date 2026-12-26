@@ -4,7 +4,10 @@ import { reset } from '../vehicle/physics.js';
 import { sound, mix } from '../core/audio.js';
 import { fmt } from './hud.js';
 export function menu(p, start, resize) {
-  let track = 0,
+  let track = Math.max(
+      0,
+      maps.findIndex((m) => m.id === read('lastMap', maps[0].id)),
+    ),
     mode = 0;
   const o = p.options,
     buttons = [...document.querySelectorAll('[data-race]')];
@@ -26,6 +29,8 @@ export function menu(p, start, resize) {
     track = (i + maps.length) % maps.length;
     routes.forEach((el, j) => el.setAttribute('aria-pressed', String(track === j)));
     const m = maps[track];
+    save('lastMap', m.id);
+    document.querySelector('#home .tag').textContent = m.bioma.nombre.toUpperCase() + '　 /　 ARGENTINA';
     $('forecast').textContent =
       m.bioma.nombre.toUpperCase() +
       '　 /　' +
@@ -47,7 +52,7 @@ export function menu(p, start, resize) {
     b.onmouseenter = b.onfocus = () => select(i);
     b.onclick = () => launch(i);
   });
-  choose(0);
+  choose(track);
   select(0);
   const settings = [...document.querySelectorAll('[data-option]')];
   for (const el of settings)

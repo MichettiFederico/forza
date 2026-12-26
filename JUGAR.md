@@ -1,8 +1,10 @@
-# Sur 40 · 0.8
+# Sur 40 · 0.9
 
 [Jugar en el navegador](https://michettifederico.github.io/forza/)
 
-## Valle Abierto
+## Recorridos
+
+**Tandil · Sierras** es un recorrido ficticio de 3,6 km inspirado en la ciudad. Se maneja por una avenida con comercios, una plaza y una torre con reloj. Las calles laterales son escenografía. Hay tránsito de Amarok en ambos sentidos, también durante la carrera. En **Valle Abierto** son 5 km y el tránsito se activa en modo libre. La carrera del valle mantiene el duelo sin tránsito.
 
 Seleccioná el mapa con ← → y el modo con ↑ ↓. Enter inicia. En Modo libre podés explorar la franja del valle sin reloj ni meta obligatoria. En Carrera cruzá los seis controles sobre el asfalto antes que la otra Amarok. La etapa es de punto a punto. Si omitís un control, volvés unos metros antes con dos segundos de penalización.
 
@@ -34,3 +36,14 @@ Serví la raíz con `python -m http.server 8000` y abrí http://localhost:8000. 
 - `node test.mjs` con Node 24 ejecuta la simulación de controles y una carrera sin gráficos. Para comprobar la interfaz usá `python smoke_test.py` con Playwright, Chromium y el servidor local en puerto 8000. Se puede pasar la URL como argumento.
 
 Los archivos game.js, interior.js y cabina.js de 0.6 quedan como referencia histórica, fuera del arranque. La portada es ilustrada. La Amarok y su comportamiento son aproximaciones independientes.
+
+## Imagen y volante
+
+Ultra reemplaza al perfil Alta. En una partida sin ajustes previos se inicia en Ultra. Con G cambiás el perfil y la selección se guarda. Ultra intenta renderizar al doble del ancho y alto de la ventana o a la escala de pantalla si es mayor. Respeta el límite de WebGL y un máximo de 16,78 millones de píxeles. El retrovisor pasa a 1056 × 300 con hasta 30 actualizaciones por segundo y el terreno usa el filtrado anisotrópico máximo disponible. Puede bajar el rendimiento en gráficas integradas.
+
+1. Conectá el volante, abrí el juego y pulsá un botón del volante. En la partida, abrí Esc y expandí **Volante y pedales**.
+2. Elegí tu dispositivo. Si figura como estándar, probá el giro y los pedales en los indicadores. Para equipos sin asignación o con otro orden, centrá el volante y soltá los pedales. Elegí Dirección, girá completamente a la derecha y volvé al centro. Elegí cada pedal, pisalo a fondo y soltalo.
+3. Activá **Caja manual**. Elegí Subir marcha y pulsá la leva derecha. Hacé lo mismo con Bajar marcha y la izquierda. Si usás una palanca en H, asigná las posiciones que se registren como botones, con la palanca en el centro antes de cada asignación. Admite hasta ocho marchas hacia adelante. Al mover la palanca al centro se conserva la última marcha. No simula embrague, punto muerto ni retorno de fuerza.
+4. Las asignaciones se guardan en este navegador por dispositivo. El teclado sigue disponible. El pedal de freno detiene la camioneta. Mantené S para retroceder.
+
+Hace falta que el navegador exponga el dispositivo y sus ejes o botones mediante Gamepad API. Para probar los controles simulados, ejecutá `python wheel_test.py` con el mismo servidor que para la prueba de interfaz.

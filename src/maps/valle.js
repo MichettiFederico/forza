@@ -16,6 +16,7 @@ function spline(points, step) {
 }
 export const valle = {
   id: 'valle',
+  traffic: { lane: 2.55, spacing: 182, speed: 19, opening: 69, duringRace: false },
   nombre: 'Valle Abierto',
   bioma: {
     nombre: 'Patagonia',

@@ -1,3 +1,4 @@
+import { spawnTraffic, moveTraffic } from './traffic.js';
 import { clamp } from '../core/state.js';
 import { advanceAI } from './rival.js';
 const { abs, min, max, sin, cos, atan, atan2, sign, exp } = Math;
@@ -43,6 +44,8 @@ export function reset(p) {
   const { spawns } = p.track;
   Object.assign(p, {
     s: spawns.jugador.s,
+    trafficTime: 0,
+    traffic: spawnTraffic(p.track, p.racing),
     foe: spawns.rival.s,
     foeSpeed: 0,
     foeFinish: 0,
@@ -66,7 +69,7 @@ export function shiftGear(p, dir) {
     p.shift ||
     p.gearNow + dir < 1 ||
     p.gearNow + dir > 8 ||
-    (dir < 0 && p.v * 3.6 > limits[p.gearNow - 1] + 6)
+    (dir < 0 && p.v * 3.6 > limits[p.gearNow + dir] + 6)
   )
     return;
   p.gearNow += dir;
@@ -79,10 +82,15 @@ function tire(alpha, peak) {
 export function step(p, dt) {
   const { keys: k, options: o, track: t } = p,
     { road, grade, slope, end, checkpoints: cp } = t;
-  const up = k.KeyW || k.ArrowUp,
-    down = k.KeyS || k.ArrowDown,
-    hand = !!k.Space;
+  const pad = p.pad;
+  const brake = k.KeyS || k.ArrowDown ? 1 : (pad?.brake ?? 0);
+  const throttle = brake > 0 ? 0 : k.KeyW || k.ArrowUp ? 1 : (pad?.gas ?? 0);
+  const up = throttle > 0,
+    down = brake > 0,
+    hand = !!(k.Space || pad?.hand);
+  p.shift = max(0, p.shift - dt);
   if (up || down) p.started = true;
+  if (!p.done) moveTraffic(p, dt);
   if (!p.started || p.done) return;
   p.time += dt;
   p.hit = max(0, p.hit - dt);
@@ -90,10 +98,11 @@ export function step(p, dt) {
   const speed = abs(p.v),
     kmh = speed * 3.6,
     last = p.v;
-  p.shift = max(0, p.shift - dt);
+
   if (!o.manual) shiftGear(p, kmh > limits[p.gearNow] ? 1 : kmh < limits[p.gearNow - 1] - 7 ? -1 : 0);
-  const turn = +!!(k.KeyD || k.ArrowRight) - !!(k.KeyA || k.ArrowLeft);
-  p.steer += (turn - p.steer) * (1 - exp(-dt * (turn ? 5.8 : 9)));
+  const keyboard = +!!(k.KeyD || k.ArrowRight) - !!(k.KeyA || k.ArrowLeft);
+  const turn = keyboard || pad?.turn || 0;
+  p.steer += (turn - p.steer) * (1 - exp(-dt * (pad?.active && !keyboard ? 22 : turn ? 5.8 : 9)));
   const delta = (p.steer * 0.54) / (1 + 0.009 * speed * speed);
   // Axle loads and a combined longitudinal/lateral friction budget.
   const front = clamp(0.55 - (p.accel * 0.68) / (9.81 * 3.11), 0.32, 0.79);
@@ -103,16 +112,18 @@ export function step(p, dt) {
   p.ground = t.surface(p.x - road(p.s));
   const gripF = front * 9.81 * f.agarre,
     gripR = (1 - front) * 9.81 * r.agarre;
-  const slowing = !!((down && p.v > 0) || (up && p.v < 0));
+  // A physical brake holds at zero. Keyboard S still engages reverse.
+  const backing = !!(k.KeyS || k.ArrowDown);
+  const slowing = !!((down && (p.v > 0 || !backing)) || (up && p.v < 0));
   p.braking = hand || slowing;
-  p.reverseDelay = down && !up && p.v <= 0 ? p.reverseDelay + dt : 0;
-  const reverse = down && (p.v < 0 || p.reverseDelay > 0.38);
+  p.reverseDelay = backing && !up && p.v <= 0 ? p.reverseDelay + dt : 0;
+  const reverse = backing && (p.v < 0 || p.reverseDelay > 0.38);
   p.boosting = !!((k.ShiftLeft || k.ShiftRight) && up && p.v > 1 && p.boost > 0 && !hand);
   p.boost = clamp(p.boost + (p.boosting ? -0.24 : k.ShiftLeft || k.ShiftRight ? 0 : 0.046) * dt, 0, 1);
   const gear = p.gearNow;
   const request =
     up && kmh < limits[gear] + 4
-      ? min(5.9 / Math.sqrt(gear), 108 / max(1, speed)) + (p.boosting ? 3 : 0)
+      ? throttle * min(5.9 / Math.sqrt(gear), 108 / max(1, speed)) + (p.boosting ? 3 : 0)
       : reverse
         ? -3.4
         : 0;
@@ -120,7 +131,7 @@ export function step(p, dt) {
   p.spin = max(0, abs(request) - available) * (o.tcs ? 0.07 : 1);
   const drive = (clamp(request, -available, available) * (p.shift ? 0.25 : 1)) / (1 + 0.105 * p.spin);
   p.accel = slowing
-    ? -sign(last) * (gripF + gripR) * (o.abs ? 0.94 : 0.73)
+    ? -sign(last) * (gripF + gripR) * (o.abs ? 0.94 : 0.73) * (down ? brake : throttle)
     : hand
       ? -sign(last) * gripR
       : drive;
@@ -167,7 +178,7 @@ export function step(p, dt) {
     p.x = road(p.s) + clamp(p.x - road(p.s), 1 - t.limit, t.limit - 1);
     if (!p.done) {
       p.v = p.lateral = 0;
-      p.notice = 'LÍMITE DEL VALLE · R PARA VOLVER';
+      p.notice = 'LÍMITE DEL MAPA · R PARA VOLVER';
       p.until = p.time + 1;
     }
   }

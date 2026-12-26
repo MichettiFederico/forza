@@ -1,3 +1,6 @@
+import { convoy } from '../render/convoy.js';
+import { applyQuality } from './quality.js';
+import { connectWheel } from './wheel.js';
 import { createState, $ } from './state.js';
 import { run } from './loop.js';
 import { input } from './input.js';
@@ -11,13 +14,10 @@ import { effects } from '../render/effects.js';
 import { hud } from '../ui/hud.js';
 import { menu } from '../ui/menu.js';
 const p = createState();
-let renderer, world, model, render;
+let renderer, world, model, render, traffic;
 function resize() {
   if (!world) return;
-  const k = Math.min(1, [p.cap, 854, 1280, 1920][p.options.quality] / innerWidth);
-  renderer.setSize(innerWidth * k, innerHeight * k, false);
-  world.cam.aspect = innerWidth / innerHeight;
-  world.cam.updateProjectionMatrix();
+  applyQuality(renderer, world, p);
 }
 function start(map, racing) {
   try {
@@ -42,6 +42,7 @@ function start(map, racing) {
       p.track = resolveMap(map);
       world = createWorld(p.track);
       model = truck(world);
+      traffic = convoy(world.scene, model);
       render = effects(world, model, renderer, p);
     }
     p.inspect = null;
@@ -57,12 +58,14 @@ function start(map, racing) {
 }
 const ui = menu(p, start, resize);
 input(p, ui, resize);
+p.pollWheel = connectWheel(p);
 window.onresize = resize;
 run(
   p,
   (dt) => {
     world.update(p);
     model.position(p);
+    traffic(p);
     updateCamera(world.cam, p, dt);
     mix(p);
     hud(p);

@@ -76,16 +76,32 @@ select{background:#172f43;color:white;padding:.3em}
 .looking #tip{display:none}.driving #tip{top:19%;font-size:.83em;padding:.72em 1.5em;background:#061322bf;color:#fff;border-bottom:2px solid #dbff48}
 .driving aside{right:32%;top:2%}
 @media(max-aspect-ratio: 14/9){.driving #tip{top:31%}.driving aside{right:5%;top:20%}}
+
+#menu{overflow:auto;overscroll-behavior:contain}
+#devices{padding:.85em 1em;background:#081622;margin-top:.7em;max-width:48em;line-height:1.5;letter-spacing:.04em}
+#devices summary{cursor:pointer;color:var(--lime)}
+#devices select{max-width:100%}
+#bindings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em}
+#devices button{font:700 1em Arial;transform:none;padding:.7em;margin:0;justify-content:space-between}
+#devices button[aria-pressed=true]{background:var(--lime);color:#071322}
+#devices button:disabled{opacity:.5;cursor:default}
+#devices small{font:inherit}
+#devices button span{font-size:.9em}
+#devices output{display:block;margin:.6em 0;font-variant-numeric:tabular-nums}
+#pixelSize{color:#c3dcf2;font-size:.9em;display:block;margin:.8em 0}
+#gearSlots{display:grid;grid-template-columns:repeat(4,1fr);gap:.4em;margin:.6em 0}
+#devices details{margin-top:.6em}
+#hintWheel{color:#ffda96;min-height:1.5em}
 </style>
 <div id="sky"></div><canvas id="screen3"></canvas><div id="cab" hidden><canvas id="drops" width="1200" height="675"></canvas></div><div id="shade"></div>
 <div id="split" hidden></div><header><b>SUR 40　 /　 ARGENTINA</b><h1 id="stage"></h1><progress id="bar" max="5000" value="0"></progress><span id="meters"></span></header>
 <aside><div id="event"></div><div id="pos"></div><h1 id="clock">00:00.00</h1><small id="best"></small><p id="delta" hidden></p></aside>
 <footer><canvas id="map" width="300" height="200"></canvas>AMAROK <b>V6</b><p><small id="mode"></small>　 ESC · MENÚ</p></footer>
 <section><canvas width="380" height="380" id="tach"></canvas><i id="gear">N</i><strong id="speed">0</strong><p>KM/H</p><progress id="rpm" max="4800" value="850"></progress></section>
-<div id="tip">W / ↑　 ACELERÁ　　 I　 EXTERIOR　　 ESC　 AJUSTES</div>
+<div id="tip">W / ↑　 ACELERÁ　　 I　 EXTERIOR　　 ESC　 VOLANTE Y AJUSTES</div>
 <span id="camNotice" hidden></span><div id="guide"></div>
 <div id="readings"><span id="status"></span><progress id="boost" max="1"></progress></div><div id="stats" hidden></div><div id="inspectHelp"><b>I</b>　VOLVER　　 ARRASTRÁ PARA GIRAR　　 RUEDA PARA ACERCAR</div><div id="home">
-<div><span class="tag">PATAGONIA　 /　 ARGENTINA</span>
+<div><span class="tag">SUR 40　 /　 ARGENTINA</span>
 <h2>SUR <b>40</b></h2>
 <div id="tracks" aria-label="Mapa"></div><div id="forecast"></div>
 <nav aria-label="Modo">
@@ -93,7 +109,7 @@ select{background:#172f43;color:white;padding:.3em}
 <button data-race="1">Carrera <span>02　›</span></button>
 </nav><p id="desc">Elegí un modo para jugar</p></div>
 <em>← →　 MAPA　　 ↑ ↓　 MODO　　 ENTER　 JUGAR</em>
-<div class="edition">AMAROK <b>V6</b>　 /　 0.8</div></div>
+<div class="edition">AMAROK <b>V6</b>　 /　 0.9</div></div>
 <dialog id="menu"><b>SUR 40　 /　 AMAROK V6</b><h1 id="title"></h1><p id="result"></p>
 <div id="help">
 <p>WASD o flechas · Espacio para derrapar · Shift para boost</p>
@@ -101,12 +117,24 @@ select{background:#172f43;color:white;padding:.3em}
 <p>Q / E cambios · H telemetría · G calidad · M audio · F pantalla completa</p>
 <div class="opts">
 <label>Tracción <select data-option="drive"><option>AWD</option><option>RWD</option></select></label>
-<label>Imagen <select data-option="quality"><option value="0">Dinámica</option><option value="1">Baja</option><option value="2">Media</option><option value="3">Alta</option></select></label>
+<label>Imagen <select data-option="quality"><option value="0">Dinámica</option><option value="1">Baja</option><option value="2">Media</option><option value="3">Ultra</option></select></label>
 <label><input type="checkbox" data-option="manual"> Caja manual</label>
 <label><input type="checkbox" data-option="line"> Línea de frenada</label>
 <label><input type="checkbox" data-option="abs"> ABS</label>
 <label><input type="checkbox" data-option="tcs"> TCS</label>
 <label><input type="checkbox" data-option="stm"> Estabilidad</label>
-</div></div>
+</div>
+<output id="pixelSize"></output>
+<details id="devices"><summary>Volante y pedales · <span id="wheelState">Buscando</span></summary>
+<p>Conectá el volante y pulsá un botón. Centrá la dirección y soltá los pedales antes de asignar cada control.</p>
+<select id="device" aria-label="Dispositivo"></select>
+<output id="metersWheel"></output>
+<div id="bindings"></div>
+<details><summary>Palanca en H · marchas 1 a 8</summary>
+<p>Asigná cada posición que tu palanca registre como botón. Volver al centro conserva la última marcha.</p>
+<div id="gearSlots"></div></details>
+<output id="hintWheel" role="status"></output>
+<button id="resetWheel" type="button">Restaurar asignaciones</button>
+</details></div>
 <button id="resume">Continuar</button><button id="back">Volver al inicio</button></dialog>
 <script src="three.min.js"></script><script src="paisaje.js"></script><script src="superficies.js"></script><script type="module" src="src/core/main.js"></script></html>

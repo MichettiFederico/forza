@@ -14,7 +14,7 @@ export function save(k, v) {
 }
 export function createState() {
   const options = {
-    quality: 0,
+    quality: 3,
     drive: 'AWD',
     manual: false,
     abs: true,
@@ -25,6 +25,7 @@ export function createState() {
     muted: false,
   };
   Object.assign(options, read('config', {}));
+  if (![0, 1, 2, 3].includes(options.quality)) options.quality = 3;
   return {
     options,
     home: true,
