@@ -1,7 +1,7 @@
 import { spawnTraffic, moveTraffic } from './traffic.js';
 import { clamp } from '../core/state.js';
 import { advanceAI } from './rival.js';
-import { axleGrip, lateralReserve, springStep } from './realism.js';
+import { axleGrip, lateralReserve, springStep, dieselTorque, engineRpm } from './realism.js';
 const { abs, min, max, sin, cos, atan, atan2, sign, exp } = Math;
 const manual = [0, 35, 65, 100, 138, 175, 215];
 const automatic = [0, 32, 56, 82, 108, 135, 160, 185, 215];
@@ -43,6 +43,7 @@ export function recover(p, penalty = false) {
     slip: 0,
     spin: 0,
     rpm: 820,
+    engineLoad: 0,
     boosting: false,
     ground: p.track.surface(spawns.jugador.offset),
   });
@@ -136,11 +137,14 @@ export function step(p, dt) {
   p.boosting = !!((k.ShiftLeft || k.ShiftRight) && up && p.v > 1 && p.boost > 0 && !hand);
   p.boost = clamp(p.boost + (p.boosting ? -0.24 : k.ShiftLeft || k.ShiftRight ? 0 : 0.046) * dt, 0, 1);
   const gear = p.gearNow;
+  const rpm = engineRpm(kmh, limits[gear], p.spin, p.shift);
+  const torque = dieselTorque(rpm);
+  p.engineLoad += ((up ? throttle : 0) - p.engineLoad) * (1 - exp(-dt * (up ? 5.5 : 3.2)));
   const request =
     up && kmh < limits[gear] + 4
-      ? throttle * min(5.9 / Math.sqrt(gear), 108 / max(1, speed)) + (p.boosting ? 3 : 0)
+      ? throttle * torque * min(5.9 / Math.sqrt(gear), 108 / max(1, speed)) + (p.boosting ? 3 : 0)
       : reverse
-        ? -3.4
+        ? -3.4 * torque
         : 0;
   const available = gripR + (o.drive === 'AWD' ? gripF : 0);
   p.spin = max(0, abs(request) - available) * (o.tcs ? 0.07 : 1);
@@ -251,6 +255,6 @@ export function step(p, dt) {
   p.angle += (p.yaw - p.angle) * (1 - exp(-7 * dt));
   p.wheelAngle = delta;
   p.wheelSpin = (p.wheelSpin || 0) - (p.v * dt) / 0.403;
-  p.rpm = clamp(820 + (kmh * 3600) / limits[gear] + p.spin * 400 - p.shift * 2500, 820, 4600);
+  p.rpm = rpm;
   p.top = max(p.top, kmh);
 }
