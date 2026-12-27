@@ -1,3 +1,4 @@
+import { tireRadius, wheelbase, halfTrack } from '../vehicle/dimensions.js';
 import { geometry } from './geometry.js';
 import { wheelSets } from './wheels.js';
 import { coachwork } from './coachwork.js';
@@ -39,34 +40,41 @@ export function truck(w) {
       roughness: 0.205,
       metalness: Math.min(0.9, reflectivity * 2.4),
     });
-  const blue = paint(0x0754a6, 0.215),
+  const blue = paint(0x124684, 0.265),
     chrome = paint(0xa8b6bf, 0.56),
     black = mat(0x101116),
     rubber = mat(0x19191b),
     led = flat(0xff3931);
   const { box, combineParts } = geometry(mesh, cube, body);
-  box(0, 0.47, 0, 1.64, 0.38, 5.12, black, 0.09);
+  box(0, 0.47, 0, 1.39, 0.38, 5.04, black, 0.09);
   shell({ box, body, blue, black, env, chrome, mesh });
   const upholstery = seats({ texture, mesh, box, combineParts, chrome, black });
   body.add(upholstery);
-  box(0, 1.18, -1.92, 1.89, 0.15, 1.33, blue, 0.07);
-  box(0, 1.231, -1.93, 0.73, 0.098, 1.21, blue, 0.047);
-  for (const side of [-1, 1]) {
-    const rib = box(0.47 * side, 1.236, -1.905, 0.105, 0.074, 1.255, blue, 0.036);
-    rib.rotation.y = side * 0.14;
+  // One continuous bonnet with stamped shoulders. The creases converge at the nose.
+  const hood = new T.BoxGeometry(1, 1, 1, 40, 1, 10);
+  const hp = hood.attributes.position;
+  for (let i = 0; i < hp.count; i++) {
+    const u = hp.getX(i) * 2, t = hp.getZ(i) + 0.5, a = abs(u);
+    const crest = Math.exp(-(((a - 0.64 - t * 0.14) / 0.095) ** 2));
+    const y = 1.18 + 0.085 * t + 0.037 * crest - 0.078 * a ** 6;
+    hp.setXYZ(i, u * (0.925 + t * 0.022), hp.getY(i) > 0 ? y : 1.066,
+      -2.615 + t * 1.03 + a ** 4 * 0.085);
   }
+  hood.computeVertexNormals();
+  mesh(body, hood, blue);
   box(0, 1.745, -0.22, 1.8, 0.126, 1.98, blue, 0.062);
-  box(0, 1.76, 0.782, 0.45, 0.042, 0.035, led);
+  for (let j=0; j<8; j++)
+    box(0,1.279+j*0.047,0.768,1.521,0.0018,0.002,black);
   box(0, 1.21, 1.71, 1.83, 0.053, 1.76, black, 0.026);
   for (let j = 0; j < 18; j++) box(0, 1.24, 0.91 + j * 0.095, 1.77, 0.009, 0.012, rubber);
   box(0, 1.17, 2.585, 1.86, 0.055, 0.09, black, 0.025);
   box(0, 0.842, 2.602, 1.53, 0.565, 0.06, blue, 0.03);
-  box(0, 1.075, 2.644, 0.34, 0.076, 0.04, black, 0.018);
-  box(0, 0.45, 2.59, 1.97, 0.21, 0.21, chrome, 0.09);
-  box(0, 0.5, 2.64, 0.66, 0.22, 0.145, black, 0.05);
-  box(0, 0.57, 2.63, 1.94, 0.055, 0.15, black);
-  box(0, 0.9, -2.62, 1.82, 0.43, 0.06, black);
-  for (let j = 0; j < 3; j++) box(0, 0.79 + j * 0.12, -2.66, 1.11, 0.025, 0.04, chrome);
+  box(0, 1.062, 2.638, 0.265, 0.092, 0.029, chrome, 0.014);
+  box(0, 1.061, 2.653, 0.229, 0.064, 0.023, black, 0.011);
+  box(0, 1.078, 2.667, 0.193, 0.018, 0.014, chrome, 0.006);
+  box(0, 0.45, 2.57, 1.91, 0.21, 0.2, chrome, 0.072);
+  box(0, 0.459, 2.621, 0.98, 0.202, 0.118, black, 0.05);
+  box(0, 0.57, 2.59, 1.90, 0.055, 0.17, black, 0.024);
   function label(txt, w, h, y, z, bg, fg) {
     const map = texture(512, 100, (c) => {
       c.fillStyle = bg;
@@ -76,9 +84,16 @@ export function truck(w) {
       c.textAlign = 'center';
       c.fillText(txt, 256, 77, 490);
     });
-    mesh(body, plane, new T.MeshBasicMaterial({ map, transparent: true }), 0, y, z).scale.set(w, h, 1);
+    const tag = mesh(body, plane, new T.MeshBasicMaterial({ map, transparent: true }), 0, y, z);
+    tag.scale.set(w, h, 1);
+    return tag;
   }
-  label('A M A R O K', 1.15, 0.126, 0.713, 2.642, 'transparent', '#e5efff');
+  label('A M A R O K', 0.83, 0.077, 0.675, 2.64, 'transparent', '#e5efff');
+  label('V6', 0.22, 0.062, 0.675, 2.64, 'transparent', '#f6f7f9').position.x = -0.629;
+  label('4MOTION', 0.155, 0.039, 0.675, 2.64, '#293741', '#eeeef3').position.x = 0.609;
+  const v6 = label('V6',0.312,0.079,1.019,-2.674,'transparent','#e5efff');
+  v6.position.x = 0.465;
+  v6.rotation.y = PI;
   coachwork({ mesh, texture, plane, body, box, chrome, black, flat, blue, led, rail });
   const badge = texture(256, 256, (c) => {
     c.fillStyle = '#0d1724';
@@ -107,17 +122,18 @@ export function truck(w) {
       c.stroke();
     }
   });
+  const medallion = new T.MeshBasicMaterial({ map: badge, alphaTest: 0.5 });
   for (let s of [-1, 1]) {
     let o = mesh(
       body,
       plane,
-      new T.MeshBasicMaterial({ map: badge, transparent: true }),
+      medallion,
       0,
-      0.91,
-      s * 2.69,
+      s > 0 ? 0.875 : 0.95,
+      s > 0 ? 2.65 : -2.675,
     );
     o.rotation.y = s === 1 ? 0 : PI;
-    o.scale.setScalar(0.205);
+    o.scale.setScalar(s > 0 ? 0.178 : 0.213);
   }
   const wheels = wheelSets({ box, mesh, body, car, black, blue, chrome, rubber, badge });
   function rail(a, b, r, m) {
@@ -128,18 +144,23 @@ export function truck(w) {
     o.position.copy(u.add(v).multiplyScalar(0.5));
     o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
   }
-  const trim = paint(0x232a32, 0.14);
+  const trim = chrome;
   for (let side of [-1, 1]) {
-    const xx = side * 0.813;
-    rail([xx, 1.24, 1.03], [xx * 0.91, 1.708, 0.96], 0.047, trim);
-    rail([xx, 1.24, 1.69], [xx * 0.91, 1.708, 0.96], 0.043, trim);
+    const xx = side * 0.866;
+    rail([xx, 1.24, 1.03], [xx * 0.875, 1.708, 0.96], 0.047, trim);
+    rail([xx, 1.24, 1.69], [xx * 0.875, 1.708, 0.96], 0.043, trim);
     box(xx, 1.256, 1.42, 0.155, 0.055, 0.91, black, 0.025);
-    box(0.86 * side, 0.397, 2.672, 0.179, 0.034, 0.04, red, 0.01);
+    box(0.793 * side, 0.385, 2.659, 0.16, 0.026, 0.014, red, 0.006);
     box(0.83 * side, 0.313, 1.989, 0.29, 0.34, 0.045, black, 0.02);
     box(0.77 * side, 1.829, -0.19, 0.054, 0.047, 1.59, trim, 0.022);
   }
   rail([-0.757, 1.71, 0.96], [0.757, 1.71, 0.96], 0.048, trim);
   box(0, 1.711, 1.008, 0.41, 0.032, 0.011, led);
+  box(0, 1.042, 2.672, 0.031, 0.019, 0.012, black);
+  for (const side of [-1,1])
+    for (const x of [0.375,0.668])
+      mesh(body,new T.CylinderGeometry(0.012,0.012,0.011,12),black,
+        side*x,0.48,2.672).rotation.x=PI/2;
   box(0, 0.622, 2.643, 1.43, 0.012, 0.01, trim);
   box(0, 1.165, 2.643, 1.52, 0.018, 0.017, trim);
   combineParts(body);
@@ -188,8 +209,8 @@ export function truck(w) {
     });
     for (const side of [-1, 1]) {
       const lamp = new T.Sprite(light);
-      lamp.position.set(side * 0.857, 0.92, 2.723);
-      lamp.scale.set(0.71, 0.97, 1);
+      lamp.position.set(side * 0.857, 0.90, 2.685);
+      lamp.scale.set(0.50, 0.72, 1);
       vehicle.add(lamp);
     }
     return light;
@@ -211,10 +232,14 @@ export function truck(w) {
           `
    float h=localPos.y;
    float edge=1.-abs(dot(normal,normalize(vViewPosition)));
-   float band=smoothstep(.8,1.25,h);
-   float glint=pow(max(0.,1.-abs(h-1.125)*14.),3.);
-   outgoingLight*=.49+band*.61;
-   outgoingLight+=vec3(.36,.51,.68)*glint*.22+vec3(.9,.55,.3)*pow(edge,3.)*.54;
+   float band=smoothstep(.36,1.25,h);
+   float glint=pow(max(0.,1.-abs(h-1.125)*13.),3.);
+   float door = smoothstep(.925,.956,abs(localPos.x))*(1.-smoothstep(1.13,1.19,h));
+   float shoulder = exp(-pow(abs((h-1.063)*18.),2.));
+   float sill = exp(-pow(abs((h-.582)*10.),2.));
+   outgoingLight*=.55+band*.54+door*(.29*shoulder-.24*sill);
+   outgoingLight+=door*(vec3(.066,.088,.11)*shoulder+vec3(.031,.021,.012)*sill);
+   outgoingLight+=vec3(.25,.38,.5)*glint*.16+vec3(.8,.62,.48)*pow(edge,4.)*.17;
    #include <opaque_fragment>
   `,
         );
@@ -262,21 +287,21 @@ export function truck(w) {
         const ground = urban ? p.track.height(wheelX, z)
           : p.track.elevation ? p.track.elevation(wheelX, z) : pavement(z);
         const h = clamp(ground - altitude + wz * rise - wx * bank, -0.14, 0.14) + ripple;
-        w.position.y = 0.404 + h;
+        w.position.y = tireRadius + h;
         if (wz < 0) nose += h;
         else back += h;
         if (wx < 0) left += h;
         else right += h;
       }
       body.position.y = (nose + back) * 0.25 + heave;
-      body.rotation.x = pitch + (nose - back) / 6.22;
-      body.rotation.z = roll + (right - left) / 3.616;
+      body.rotation.x = pitch + (nose - back) / (2 * wheelbase);
+      body.rotation.z = roll + (right - left) / (4 * halfTrack);
     }
 
     wheelContact();
-    playerLight.opacity = braking ? 0.99 : 0.42;
+    playerLight.opacity = braking ? 0.84 : 0.19;
     foeLight.opacity = foeSpeed > 25 ? 0.77 : 0.33;
-    led.color.set(braking ? 0xffb197 : 0xff2415);
+    led.color.set(braking ? 0xff5031 : 0xe90c1b);
 
     opponent.visible = p.racing && abs(foe - s) < 280;
     if (opponent.visible) {
@@ -286,7 +311,7 @@ export function truck(w) {
         foeSpeed > 27 && abs(slope(foe + 58) - slope(foe + 8)) > 0.27 ? 0xffaa85 : 0xe6150a,
       );
       for (const child of opponent.children)
-        if (child.isGroup && child.position.y > 0.3) child.rotation.x = -foe / 0.403;
+        if (child.isGroup && child.position.y > 0.3) child.rotation.x = -foe / tireRadius;
     }
   }
   return {

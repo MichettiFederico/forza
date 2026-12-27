@@ -4,6 +4,8 @@
 
 ## Modo libre en Tandil
 
+Para ver la camioneta completa, pulsá **I** o **L3**. Arrastrá el mouse o mové el stick derecho para girar la cámara. Usá la rueda del mouse para acercarte. Volvé con **I** o **L3**.
+
 Pulsá Enter con teclado o A / ✕ con joystick para salir desde General Pinto. Pulsá **Esc o Start**, elegí uno de los 17 destinos y usá **GPS** para llegar manejando o **Viajar** para aparecer en la calle más cercana. El Dique del Fuerte aparece junto a la avenida Doctor Osvaldo Zarini. El acceso al Cristo de las Sierras termina en el camino vehicular.
 
 Para marcar tu propio destino, abrí el plano con **Esc o Start**, hacé clic y volvé con **Esc o Start** o **GPS**. La marca se ajusta a la calle más cercana. El navegador muestra un punto rojo si está a la vista o una flecha roja hacia el destino si está fuera. La distancia se mide en línea recta. La línea celeste sigue el recorrido vial cuando hay una ruta disponible. Para cancelar, abrí el plano y elegí **Quitar marca**.

@@ -1,3 +1,4 @@
+import { clamp } from './state.js';
 import { sound } from './audio.js';
 import { recover, shiftGear } from '../vehicle/physics.js';
 
@@ -6,7 +7,24 @@ const driving = new Set([
 ]);
 
 export function input(p, ui) {
+  let pointer = null;
+  window.addEventListener('pointerdown', e => {
+    if (!p.inspect || p.paused || e.button !== 0) return;
+    pointer = e.pointerId;
+    e.target.setPointerCapture(pointer);
+  });
+  window.addEventListener('pointermove', e => {
+    if (pointer !== e.pointerId || !p.inspect || p.paused) return;
+    p.inspect.az -= e.movementX * 0.009;
+    p.inspect.el = clamp(p.inspect.el + e.movementY * 0.006, -0.10, 0.88);
+  });
+  window.addEventListener('lostpointercapture', () => { pointer = null; });
+  window.addEventListener('wheel', e => {
+    if (p.inspect && !p.paused)
+      p.inspect.radius = clamp(p.inspect.radius * Math.exp(e.deltaY * 0.001), 3.35, 11);
+  });
   window.onblur = () => {
+    pointer = null;
     p.keys = {};
     if (!p.paused && !p.home) ui.pause();
   };
@@ -37,6 +55,7 @@ export function input(p, ui) {
       if (p.options.manual && (key === 'KeyQ' || key === 'KeyE'))
         shiftGear(p, key === 'KeyE' ? 1 : -1);
       if (key === 'KeyR') recover(p, true);
+      if (key === 'KeyI') ui.camera(true);
       if (key === 'KeyV') ui.camera();
     }
   };

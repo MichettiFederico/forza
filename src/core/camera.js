@@ -21,20 +21,14 @@ export function updateCamera(cam, p, dt) {
   if (p.inspect) {
     const { az, el } = p.inspect,
       theta = az - yaw;
-    const clearance = min(
-      1.38 / (abs(sin(az)) + 0.0001),
-      (cos(az) > 0 ? 3.46 : 2.57) / (abs(cos(az)) + 0.0001),
-    );
-    const radius = Math.max(p.inspect.radius, clearance);
-
-    const focusX = x - 0.45 * sin(yaw),
-      focusZ = -s - 0.45 * cos(yaw);
+    const radius = Math.max(3.35, p.inspect.radius);
+    const focusX = x, focusZ = -s;
     cam.position.set(
       focusX + sin(theta) * radius * cos(el),
-      altitude + Math.max(0.37, 1.34 + radius * sin(el)),
+      altitude + Math.max(0.37, 0.95 + radius * sin(el)),
       focusZ + cos(theta) * radius * cos(el),
     );
-    cam.lookAt(focusX, altitude + 1.34, focusZ);
+    cam.lookAt(focusX, altitude + 0.95, focusZ);
     const lens = 43 + 6 * clamp(4 - radius, 0, 1);
     if (cam.fov !== lens) {
       cam.fov = lens;

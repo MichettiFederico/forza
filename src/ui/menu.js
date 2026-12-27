@@ -40,7 +40,7 @@ export function menu(p, start) {
     pause();
   };
   function camera(inspect = false) {
-    p.inspect = inspect && !p.inspect ? { az: -1.11, el: 0.073, radius: 2.39 } : null;
+    p.inspect = inspect && !p.inspect ? { az: 2.51, el: 0.1, radius: 5.5 } : null;
     document.body.classList.toggle('inspect', !!p.inspect);
     if (!inspect) p.options.view = p.options.view === 3 ? 0 : 3;
   }

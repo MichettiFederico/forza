@@ -1,3 +1,4 @@
+import { tireRadius } from './dimensions.js';
 // Each direction circulates past the ends of the playable route, out of sight.
 export function spawnTraffic(track, racing) {
   const cfg = track.traffic;
@@ -38,7 +39,7 @@ export function moveTraffic(p, dt) {
     car.braking = target < car.speed - 0.6;
     car.speed += Math.max(-10 * dt, Math.min(2.8 * dt, target - car.speed));
     car.s += (dir * car.speed * dt) / Math.hypot(1, slope(car.s));
-    car.angle -= (car.speed * dt) / 0.403;
+    car.angle -= (car.speed * dt) / tireRadius;
     if (car.s < -465 || car.s > end + 465) {
       car.s = dir > 0 ? -460 : end + 460;
       car.speed = car.cruise;

@@ -1,3 +1,4 @@
+import { axles } from '../vehicle/dimensions.js';
 // Shared front and rear trim, baked into the body by truck.combineParts.
 export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat, blue, led, rail }) {
   const T = THREE,
@@ -19,122 +20,146 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     c.fillText('AF 040 AR', 384, 184, 698);
   });
   const sign = new T.MeshBasicMaterial({ map: plate });
-  box(0, 0.565, -2.588, 1.89, 0.29, 0.22, blue, 0.065);
-  box(0, 0.56, -2.69, 1.18, 0.23, 0.067, black, 0.031);
-  box(0, 0.392, -2.61, 1.5, 0.078, 0.2, chrome, 0.035);
-  for (let i = -9; i <= 9; i++) {
-    box(i * 0.057, 0.91, -2.651, 0.016, 0.382, 0.015, black);
-    box(i * 0.058, 0.55, -2.725, 0.012, 0.2, 0.012, chrome);
+  // All outlines are authored in metres. The front of the truck faces -Z.
+  function panel(points, z, depth, material, bevel = 0.005) {
+    const outline = new T.Shape(points.map(([x,y]) => new T.Vector2(x,y)));
+    const g = new T.ExtrudeGeometry(outline, {
+      depth, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, steps: 1,
+    });
+    return mesh(body, g, material, 0, 0, z);
   }
-  for (const side of [-1, 1]) {
+  const graphite = new T.MeshStandardMaterial({
+    color: 0x151b22, roughness: 0.29, metalness: 0.38, envMap: chrome.envMap,
+  });
+  const reflector = new T.MeshStandardMaterial({
+    color: 0x93101c, roughness: 0.18, metalness: 0.28, envMap: chrome.envMap,
+  });
+  const glass = flat(0x7796b2);
+  // Shoulders, upper grille, trapezoidal air intake and the silver undertray.
+  box(0, 0.745, -2.466, 1.918, 0.724, 0.344, blue, 0.102);
+  box(0, 1.112, -2.509, 1.81, 0.098, 0.184, blue, 0.048);
+  box(0, 0.389, -2.502, 1.796, 0.096, 0.266, graphite, 0.044);
+  panel([[-0.91,1.108],[0.91,1.108],[0.91,0.926],[0.722,0.814],
+    [-0.722,0.814],[-0.91,0.926]], -2.64, 0.076, graphite, 0.012);
+  panel([[-0.741,0.422],[-0.689,0.603],[-0.54,0.711],[0.54,0.711],
+    [0.689,0.603],[0.741,0.422]], -2.636, 0.104, black, 0.015);
+  for (const y of [0.467,0.536,0.605,0.674,0.87,0.939,1.008,1.077]) {
+    const count = y > 0.8 ? 5 : y > 0.6 ? 5 : 6;
+    for (let i = -count; i <= count; i++) {
+      const x = i * 0.108;
+      box(x, y, -2.651, 0.069, 0.012, 0.016, graphite);
+      for (const d of [-1,1])
+        box(x+d*0.044, y+0.013, -2.651, 0.011, 0.033, 0.016, graphite).rotation.z = -d*0.59;
+    }
+  }
+  box(0,0.952,-2.655,1.32,0.053,0.022,chrome,0.009);
+  box(0,0.97,-2.668,1.31,0.008,0.004,white);
+  box(0,0.823,-2.654,1.461,0.013,0.014,chrome);
+  box(0,0.442,-2.66,1.276,0.014,0.014,chrome);
+  box(0,1.113,-2.644,1.802,0.026,0.028,chrome,0.009);
+  box(0,1.098,-2.663,1.43,0.012,0.013,white);
+  box(0,0.411,-2.602,1.432,0.074,0.127,chrome,0.033);
+  box(0,0.599,-2.65,0.556,0.168,0.039,black,0.016);
+  for (const side of [-1,1]) {
     const front = side < 0;
-    const plateMesh = mesh(body, plane, sign, 0, front ? 0.613 : 0.478, front ? -2.738 : 2.718);
-    plateMesh.scale.set(0.51, 0.137, 1);
-    if (front) plateMesh.rotation.y = Math.PI;
-    const part = (x, y, z, ...args) => box(x * side, y, z, ...args);
-    part(0.753, 1, -2.63, 0.395, 0.212, 0.117, black, 0.045);
-    for (const x of [0.677, 0.837]) {
-      for (const [r, z, m] of [
-        [0.071, -2.695, chrome],
-        [0.058, -2.702, black],
-        [0.038, -2.71, white],
-      ])
-        mesh(body, new T.CylinderGeometry(r, r, 0.012, 24), m, x * side, 1, z).rotation.x = Math.PI / 2;
-    }
-    part(0.75, 0.911, -2.703, 0.343, 0.015, 0.015, white);
-    part(0.921, 0.976, -2.703, 0.016, 0.143, 0.017, white);
-    part(0.758, 1.11, -2.662, 0.394, 0.017, 0.061, chrome);
-    part(0.769, 0.58, -2.676, 0.312, 0.159, 0.076, black, 0.032);
-    part(0.769, 0.598, -2.718, 0.2, 0.032, 0.012, white);
-    part(0.842, 0.902, 2.585, 0.219, 0.483, 0.16, black, 0.047);
-    part(0.842, 0.907, 2.653, 0.201, 0.454, 0.043, ruby, 0.02);
-    for (const y of [0.72, 0.93, 1.047]) {
-      part(0.844, y, 2.684, 0.165, 0.026, 0.019, led, 0.009);
-      part(0.919, y + 0.039, 2.683, 0.018, 0.09, 0.015, led);
-      for (let j = 0; j < 7; j++) part(0.771 + j * 0.019, y + 0.035, 2.679, 0.011, 0.012, 0.008, led);
-    }
-    part(0.845, 0.843, 2.677, 0.16, 0.047, 0.019, chrome);
-    part(0.75, 0.87, 2.635, 0.012, 0.49, 0.013, black);
-    part(0.465, 0.59, 2.694, 0.18, 0.013, 0.015, white);
-    part(0.97, 1.027, -1.21, 0.019, 0.082, 0.245, black, 0.009);
-    for (let j = 0; j < 3; j++) part(0.984, 1.004 + j * 0.022, -1.21, 0.01, 0.01, 0.183, chrome);
-    part(0.97, 0.6, -0.07, 0.019, 0.054, 2.003, black, 0.009);
-    part(0.983, 0.606, -0.07, 0.01, 0.014, 1.94, chrome);
-    part(1.03, 1.324, -1.316, 0.174, 0.012, 0.01, white);
-    for (const z of [-1.64, 1.47]) {
-      mesh(
-        body,
-        new T.TorusGeometry(0.514, 0.026, 8, 36, Math.PI),
-        blue,
-        side * 0.973,
-        0.415,
-        z,
-      ).rotation.y = Math.PI / 2;
-    }
-    rail([side * 0.97, 1.156, 0.832], [side * 0.97, 1.156, 2.49], 0.011, chrome);
-  }
+    const number = mesh(body,plane,sign,0,front ? 0.6 : 0.459,front ? -2.674 : 2.684);
+    if (front) number.rotation.y = Math.PI;
+    number.scale.set(0.51,0.137,1);
 
-  // Argentine Amarok V6 MY25 facelift: sculpted hood, wide chrome grille,
-  // VW medallion, slim LED signatures and the deep lower intake.
-  const dark = new T.MeshStandardMaterial({ color: 0x111820, roughness: 0.34, metalness: 0.18 });
-  const satin = new T.MeshStandardMaterial({ color: 0x8e9aa2, roughness: 0.28, metalness: 0.72 });
-  const lens = new T.MeshPhysicalMaterial({ color: 0xdcecff, roughness: 0.16, metalness: 0.08, transparent: true, opacity: 0.94, clearcoat: 1 });
-  const redLens = new T.MeshStandardMaterial({ color: 0x8f1019, roughness: 0.24, metalness: 0.12 });
-  // Raised bonnet shoulders and front fascia details.
-  for (const side of [-1, 1]) {
-    const ridge = box(side * 0.48, 1.405, 1.94, 0.055, 0.025, 1.17, blue, 0.018);
-    ridge.rotation.x = -0.035;
-    box(side * 0.72, 1.395, 2.04, 0.025, 0.018, 0.93, blue, 0.008);
-    // MY25 slim headlamps, with separate DRL brow and projector.
-    box(side * 0.665, 1.112, 2.666, 0.53, 0.19, 0.075, dark, 0.055);
-    box(side * 0.665, 1.157, 2.708, 0.47, 0.042, 0.018, lens, 0.018);
-    box(side * 0.665, 1.091, 2.711, 0.17, 0.092, 0.018, satin, 0.025);
-    box(side * 0.665, 1.091, 2.723, 0.105, 0.062, 0.012, dark, 0.02);
-    // Vertical corner light signature and fog/turn lamp pocket.
-    box(side * 0.83, 0.79, 2.672, 0.16, 0.31, 0.055, dark, 0.04);
-    box(side * 0.83, 0.805, 2.706, 0.075, 0.225, 0.014, lens, 0.025);
-    box(side * 0.83, 0.59, 2.691, 0.24, 0.12, 0.055, dark, 0.025);
-    box(side * 0.83, 0.59, 2.724, 0.11, 0.055, 0.012, satin, 0.02);
-    // Door shut lines, body-colour handles and mirror housings.
-    for (const z of [-0.91, 0.39]) {
-      box(side * 0.974, 1.01, z, 0.012, 0.31, 0.009, dark, 0.004);
-      box(side * 0.982, 1.29, z + 0.18, 0.11, 0.035, 0.045, blue, 0.014);
-      box(side * 0.991, 1.30, z + 0.18, 0.052, 0.009, 0.012, satin, 0.004);
+    // Formed side skin with a real opening at each axle, then a rolled lip.
+    const outline = [[-2.51,0.465]];
+    for (const z of axles) {
+      for (let i=0; i<=24; i++) {
+        const a = Math.PI * i / 24;
+        outline.push([z - 0.477 * Math.cos(a),0.45 + 0.45 * Math.sin(a)]);
+      }
     }
-    const mirror = box(side * 1.035, 1.48, 0.68, 0.22, 0.13, 0.32, black, 0.055);
-    mirror.rotation.y = side * 0.08;
-    box(side * 1.046, 1.49, 0.84, 0.018, 0.072, 0.19, satin, 0.012);
-    // Wheel-arch moulding: stronger, body-colour MY25 overfender lip.
-    for (const z of [-1.64, 1.47]) {
-      const flare = mesh(body, new T.TorusGeometry(0.49, 0.036, 8, 48, Math.PI), black, side * 0.976, 0.414, z);
-      flare.rotation.y = Math.PI / 2;
+    outline.push([2.55,0.464],[2.56,1.145],[0.79,1.164],[-1.72,1.165],[-2.49,1.083]);
+    const skin = panel(outline,0,0.185,blue,0.022);
+    // Tuck the leading and trailing edges towards the lamp housings.
+    const vertices = skin.geometry.attributes.position;
+    for (let i=0; i<vertices.count; i++) {
+      const end = Math.max(0, Math.abs(vertices.getX(i))-2.27);
+      vertices.setZ(i,vertices.getZ(i)+side*0.33*end*end);
     }
-    // Chrome side step and its dark anti-slip upper surface.
-    box(side * 0.99, 0.345, -0.08, 0.12, 0.085, 2.32, satin, 0.035);
-    box(side * 0.99, 0.391, -0.08, 0.105, 0.014, 2.18, dark, 0.008);
+    skin.geometry.computeVertexNormals();
+    skin.rotation.y = -Math.PI/2;
+    skin.position.x = side > 0 ? 0.944 : -0.759;
+    // A dark inner wheelhouse screens the chassis above the rolling tyre.
+    for (const z of axles) {
+      mesh(body, new T.CylinderGeometry(0.468,0.468,0.055,40), black,
+        side * 0.72, 0.427, z).rotation.z = Math.PI / 2;
+      const lip = [[z-0.505,0.424],[z-0.504,0.596],[z-0.443,0.806],
+        [z-0.327,0.949],[z-0.249,0.986],[z+0.249,0.986],[z+0.327,0.949],
+        [z+0.443,0.806],[z+0.504,0.596],[z+0.505,0.424]];
+      for (let i=0;i<=24;i++) {
+        const a = Math.PI*i/24;
+        lip.push([z+0.45*Math.cos(a),0.422+0.448*Math.sin(a)]);
+      }
+      const flare = panel(lip,0,0.055,blue,0.014);
+      flare.rotation.y = -Math.PI/2;
+      flare.position.x = side>0 ? 0.982 : -0.927;
+      mesh(body,new T.TorusGeometry(0.435,0.018,6,36,Math.PI),black,
+        side*0.963,0.422,z).rotation.y = Math.PI/2;
+    }
+    const part = (x,...args) => box(x*side,...args);
+    const face = (points,...args) => panel(points.map(([x,y])=>[x*side,y]),...args);
+    // Wrap the projector casing around the front corner.
+    part(0.899,1.003,-2.518,0.10,0.173,0.241,graphite,0.045);
+    part(0.944,1.055,-2.51,0.01,0.025,0.119,chrome);
+    part(0.907,0.762,-2.482,0.077,0.297,0.196,blue,0.038);
+    // LED eyebrow and the two reflector chambers behind the smoked housing.
+    face([[0.545,1.098],[0.915,1.098],[0.915,0.945],[0.791,0.895],
+      [0.637,0.927]],-2.658,0.047,black);
+    for (const x of [0.707,0.842]) {
+      part(x,1.014,-2.662,0.121,0.092,0.016,chrome,0.007);
+      part(x,1.014,-2.672,0.103,0.079,0.012,glass,0.005);
+      part(x,1.013,-2.68,0.067,0.044,0.009,white,0.004);
+    }
+    part(0.766,1.085,-2.679,0.313,0.018,0.012,white);
+    part(0.876,0.951,-2.677,0.076,0.018,0.012,white).rotation.z=side*0.32;
+    face([[0.739,0.736],[0.903,0.795],[0.903,0.489],[0.825,0.468]],
+      -2.644,0.096,graphite,0.011);
+    for (let j=0;j<3;j++) {
+      const x=0.866-j*0.014,y=0.55+j*0.068;
+      part(x,y,-2.657,0.083,0.055,0.025,chrome,0.01);
+      part(x,y,-2.671,0.054,0.032,0.009,white);
+    }
+    // Outer seals and the relief at the base of the window.
+    part(0.909,1.208,-0.482,0.064,0.026,2.395,black,0.011);
+    part(0.927,1.188,-0.482,0.022,0.011,2.398,chrome);
+    part(0.899,1.447,-0.286,0.024,0.469,0.012,graphite);
+    part(0.884,1.449,0.605,0.025,0.477,0.026,black);
+    part(0.948,0.891,2.498,0.047,0.445,0.132,reflector,0.023);
+    // Rear lens. Running light surrounds a dark central reflector.
+    part(0.847,0.896,2.556,0.221,0.489,0.163,black,0.043);
+    part(0.847,0.896,2.627,0.201,0.459,0.044,ruby,0.02);
+    part(0.847,0.9,2.651,0.174,0.414,0.016,graphite,0.007);
+    part(0.847,0.899,2.661,0.155,0.245,0.014,reflector);
+    part(0.847,0.899,2.671,0.097,0.178,0.01,black);
+    for (const s of [-1,1]) {
+      part(0.847+s*0.067,0.899,2.676,0.021,0.226,0.012,led);
+      part(0.847,0.899+s*0.111,2.676,0.154,0.022,0.012,led);
+      part(0.847,0.899+s*0.152,2.665,0.152,0.025,0.012,s<0 ? chrome : reflector);
+    }
+    for (let i=0;i<8;i++) part(0.781+i*0.019,0.71,2.666,0.012,0.031,0.008,reflector);
+    part(0.786,0.563,2.666,0.256,0.022,0.011,black);
+    for (let i=0;i<11;i++) part(0.52+i*0.036,0.6,2.603,0.018,0.009,0.128,graphite);
+    part(0.736,0.88,2.634,0.011,0.48,0.01,black);
+    // Shut lines, sculpted handles, lower highlight and side steps.
+    for (const z of [-1.111,-0.278,0.694,0.793])
+      part(0.968,0.814,z,0.006,0.697,0.01,black);
+    for (const z of [-0.439,0.523]) {
+      part(0.971,1.059,z,0.012,0.062,0.177,graphite,0.006);
+      part(0.986,1.067,z,0.04,0.036,0.192,chrome,0.017);
+    }
+    part(0.967,0.563,-0.081,0.012,0.038,1.982,graphite);
+    part(0.976,0.574,-0.081,0.008,0.009,1.923,chrome);
+    part(0.96,0.375,-0.083,0.16,0.085,2.09,chrome,0.04);
+    part(0.961,0.414,-0.08,0.152,0.018,1.99,black,0.008);
+    part(1.025,1.319,-1.316,0.155,0.012,0.01,white);
+    part(0.971,1.043,-1.332,0.013,0.07,0.193,black);
+    for (const y of [1.029,1.054]) part(0.981,y,-1.332,0.01,0.008,0.15,chrome);
+    rail([side*0.961,1.149,0.829],[side*0.961,1.149,2.491],0.009,chrome);
   }
-  // Wide grille with three horizontal chrome bars and the central VW roundel.
-  box(0, 1.115, 2.681, 0.78, 0.31, 0.045, dark, 0.055);
-  for (const y of [1.035, 1.105, 1.175]) {
-    box(0, y, 2.711, 0.73, 0.025, 0.014, satin, 0.009);
-  }
-  const vwRing = mesh(body, new T.TorusGeometry(0.105, 0.018, 8, 32), satin, 0, 1.115, 2.735);
-  vwRing.rotation.x = Math.PI / 2;
-  const vwDisc = mesh(body, new T.CircleGeometry(0.094, 32), dark, 0, 1.115, 2.733);
-  // VW monogram, simplified as raised strokes on the badge.
-  box(0, 1.13, 2.744, 0.014, 0.09, 0.012, satin, 0.004);
-  box(0, 1.105, 2.744, 0.115, 0.012, 0.012, satin, 0.004);
-  box(-0.035, 1.094, 2.744, 0.012, 0.035, 0.012, satin, 0.004);
-  box(0.035, 1.094, 2.744, 0.012, 0.035, 0.012, satin, 0.004);
-  // Lower air intake and skid-plate finish.
-  box(0, 0.73, 2.688, 1.23, 0.22, 0.065, dark, 0.055);
-  for (let x = -5; x <= 5; x++) box(x * 0.095, 0.73, 2.727, 0.018, 0.16, 0.012, satin, 0.006);
-  box(0, 0.48, 2.686, 1.58, 0.075, 0.13, satin, 0.035);
-  // Rear tailgate lettering and revised LED signature.
-  for (let i = -3; i <= 3; i++) box(i * 0.145, 0.89, -2.704, 0.075, 0.018, 0.014, satin, 0.006);
-  for (const side of [-1, 1]) {
-    box(side * 0.842, 0.91, -2.706, 0.055, 0.31, 0.018, redLens, 0.018);
-    box(side * 0.842, 0.91, -2.719, 0.018, 0.23, 0.009, led, 0.006);
-  }
-
 }

@@ -7,7 +7,7 @@ export function shell({ box, body, blue, black, env, chrome, mesh }) {
     combine: T.MixOperation,
     reflectivity: 0.53,
     transparent: true,
-    opacity: 0.235,
+    opacity: 0.395,
     depthWrite: false,
     side: T.DoubleSide,
     shininess: 85,
@@ -21,10 +21,11 @@ export function shell({ box, body, blue, black, env, chrome, mesh }) {
     g.computeVertexNormals();
     mesh(body, g, glazing);
   }
-  // Lower sill, enclosed engine compartment and pickup bed.
-  box(0, 0.716, 0, 1.93, 0.325, 5.23, blue, 0.09);
-  box(0, 1.015, -2.15, 1.93, 0.37, 0.93, blue, 0.079);
-  box(0, 1.015, 1.686, 1.93, 0.37, 1.858, blue, 0.07);
+  // Recessed structure leaves room for the moving tyres. Outer panels are
+  // formed around the wheel openings in coachwork.js.
+  box(0, 0.82, 0, 1.39, 0.55, 5.14, blue, 0.07);
+  box(0, 1.013, -2.12, 1.83, 0.19, 0.94, blue, 0.055);
+  box(0, 1.027, 1.686, 1.87, 0.35, 1.858, blue, 0.055);
   // Remove the central region of the rear wall by building only its frame.
   box(0, 1.207, 0.764, 1.79, 0.108, 0.12, blue, 0.044);
   box(0, 1.677, 0.764, 1.745, 0.093, 0.118, blue, 0.033);
@@ -46,7 +47,7 @@ export function shell({ box, body, blue, black, env, chrome, mesh }) {
   box(0, 1.227, -1.747, 1.71, 0.038, 0.083, black, 0.015);
   for (const side of [-1, 1]) {
     const x = side * 0.874;
-    box(0.907 * side, 1.023, -0.47, 0.116, 0.355, 2.59, blue, 0.04);
+    box(0.89 * side, 1.023, -0.47, 0.10, 0.355, 2.59, blue, 0.04);
     box(0.81 * side, 1.103, -0.385, 0.04, 0.132, 2.34, black, 0.019);
     box(0.793 * side, 1.142, -0.385, 0.018, 0.015, 2.288, chrome);
     box(0.827 * side, 1.044, -0.444, 0.069, 0.325, 2.46, black, 0.028);

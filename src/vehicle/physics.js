@@ -1,3 +1,4 @@
+import { tireRadius, wheelbase } from './dimensions.js';
 import { spawnTraffic, moveTraffic } from './traffic.js';
 import { clamp } from '../core/state.js';
 import { advanceAI } from './rival.js';
@@ -122,13 +123,13 @@ export function step(p, dt) {
   p.steer += (turn - p.steer) * (1 - exp(-dt * (pad?.active && !keyboard ? 22 : turn ? 5.8 : 9)));
   const delta = (p.steer * 0.54) / (1 + 0.009 * speed * speed);
   // Axle loads and a combined longitudinal/lateral friction budget.
-  const front = clamp(0.55 - (p.accel * 0.68) / (9.81 * 3.11), 0.32, 0.79);
+  const front = clamp(0.55 - (p.accel * 0.68) / (9.81 * wheelbase), 0.32, 0.79);
   const contact = (z) =>
     t.urban
       ? t.contact(p.x + sin(p.yaw) * z, p.s + cos(p.yaw) * z)
       : t.surface(p.x + sin(p.yaw) * z - road(p.s + cos(p.yaw) * z));
   const f = contact(1.4),
-    r = contact(-1.71);
+    r = contact(-(wheelbase - 1.4));
   p.ground = t.urban ? t.contact(p.x, p.s) : t.surface(p.x - road(p.s));
   const gripF = axleGrip(front, f.agarre),
     gripR = axleGrip(1 - front, r.agarre);
@@ -184,16 +185,16 @@ export function step(p, dt) {
     reserveF = lateralReserve(frontLongitudinal, gripF),
     reserveR = lateralReserve(rearLongitudinal, gripR);
   const af = delta * sign(last) - atan2(p.lateral + 1.4 * p.angular, max(speed, 3));
-  const ar = -atan2(p.lateral - 1.71 * p.angular, max(speed, 3));
+  const ar = -atan2(p.lateral - (wheelbase - 1.4) * p.angular, max(speed, 3));
   const fy = tire(af, f.pico) * gripF * reserveF * (slowing && !o.abs ? 0.12 : 1);
   const ry = (tire(ar, r.pico) * gripR * reserveR * (hand ? 0.24 : 1)) / (1 + p.spin * 0.31);
   p.slip = ar;
   const low = clamp((speed - 3) / 5, 0, 1);
-  const yawAccel = (fy * 1.4 - ry * 1.71) / 2.55;
+  const yawAccel = (fy * 1.4 - ry * (wheelbase - 1.4)) / 2.55;
   p.angular +=
     dt *
     (low * (yawAccel - p.angular * (o.stm && !hand ? 1.55 : 0.28)) +
-      (1 - low) * ((p.v * Math.tan(delta)) / 3.11 - p.angular) * 14);
+      (1 - low) * ((p.v * Math.tan(delta)) / wheelbase - p.angular) * 14);
   p.angular = clamp(p.angular, -1.65, 1.65);
   p.lateral += dt * (low * (fy + ry - p.angular * p.v) - (1 - low) * p.lateral * 12);
   p.lateral = clamp(p.lateral, -speed * 0.6, speed * 0.6);
@@ -266,7 +267,7 @@ export function step(p, dt) {
   [p.heave, p.bounce] = springStep(p.heave, p.bounce, -vertical / 128 - suspension.heave * 0.28, dt, 128, 14, 0.06);
   p.angle += (p.yaw - p.angle) * (1 - exp(-7 * dt));
   p.wheelAngle = delta;
-  p.wheelSpin = (p.wheelSpin || 0) - (p.v * dt) / 0.403;
+  p.wheelSpin = (p.wheelSpin || 0) - (p.v * dt) / tireRadius;
   p.rpm = rpm;
   p.top = max(p.top, kmh);
 }

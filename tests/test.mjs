@@ -1,4 +1,9 @@
 import assert from 'node:assert/strict';
+import { axles, halfTrack, tireRadius, tireWidth } from '../src/vehicle/dimensions.js';
+assert(Math.abs(axles[1] - axles[0] - 3.097) < 1e-9);
+assert(Math.abs(tireRadius - 0.3816) < 1e-9);
+assert(2 * halfTrack + tireWidth <= 1.954);
+
 import { createState } from '../src/core/state.js';
 import { maps, resolveMap } from '../src/maps/registry.js';
 assert.equal(maps.length, 1, 'the game exposes one fixed driving location');

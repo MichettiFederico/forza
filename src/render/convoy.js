@@ -8,12 +8,13 @@ export function convoy(scene, model) {
   const mats = {
     paint: blue.clone(),
     trim: new T.MeshLambertMaterial({ vertexColors: true }),
-    glass: new T.MeshPhongMaterial({ color: 0x233849, envMap: blue.envMap, reflectivity: 0.26 }),
+    glass: new T.MeshPhongMaterial({ side: T.DoubleSide, color: 0x233849, envMap: blue.envMap, reflectivity: 0.26 }),
     lamps: new T.MeshBasicMaterial({ vertexColors: true }),
     rear: new T.MeshBasicMaterial(),
     tire: new T.MeshLambertMaterial({ vertexColors: true }),
   };
   mats.paint.color.set(0xffffff);
+  mats.paint.onBeforeCompile = blue.onBeforeCompile;
   const data = {};
   for (const key in mats) data[key] = { vertices: [], colors: [], indices: [] };
   function bake(o, key) {
@@ -23,9 +24,11 @@ export function convoy(scene, model) {
     const g = o.geometry,
       pt = new T.Vector3();
     const color = o.material.color;
+    const paintKey = color.getHex() + ':';
+    const precision = key === 'paint' || key === 'glass' ? 36 : 88;
     for (let i = 0; i < g.index.count; i++) {
       pt.fromBufferAttribute(g.attributes.position, g.index.getX(i)).applyMatrix4(o.matrix);
-      const cell = Math.round(pt.x * 29) + ',' + Math.round(pt.y * 29) + ',' + Math.round(pt.z * 29);
+      const cell = paintKey + Math.round(pt.x * precision) + ',' + Math.round(pt.y * precision) + ',' + Math.round(pt.z * precision);
       if (!cache.has(cell)) {
         cache.set(cell, vertices.length / 3);
         vertices.push(pt.x, pt.y, pt.z);
@@ -44,7 +47,13 @@ export function convoy(scene, model) {
     }
   }
   for (const o of body.children) {
-    if (!o.isMesh || o.material.map || !o.geometry.index) continue;
+    if (!o.isMesh || !o.geometry.index) continue;
+    if (o.material.map) {
+      // Preserve badge, lettering and plate UVs in shared instanced draws.
+      o.updateMatrix();
+      add('decal', o.geometry.clone().applyMatrix4(o.matrix), o.material);
+      continue;
+    }
     const m = o.material;
     bake(
       o,
@@ -59,7 +68,7 @@ export function convoy(scene, model) {
               : 'trim',
     );
   }
-  for (const o of wheels[0].children) if (o.isMesh && o.geometry.index) bake(o, 'tire');
+  for (const o of wheels[0].children) if (o.isMesh && !o.material.map && o.geometry.index) bake(o, 'tire');
   function add(key, g, material) {
     const object = new T.InstancedMesh(g, material, key === 'tire' ? 64 : 16);
     object.count = 0;
@@ -82,6 +91,9 @@ export function convoy(scene, model) {
     wheel = new T.Object3D(),
     matrix = new T.Matrix4(),
     tint = new T.Color();
+  // Removing a car must not repaint the following vehicles.
+  const finishes = new WeakMap();
+  let nextFinish = 0;
   return (p) => {
     const { road, hill, slope, grade } = p.track;
     const range = [230, 150, 260, 350][p.options.quality];
@@ -108,6 +120,7 @@ export function convoy(scene, model) {
           'YXZ',
         );
       }
+      if (!finishes.has(c)) finishes.set(c, paint[nextFinish++ % paint.length]);
       vehicle.updateMatrix();
       for (const { object, key } of batches) {
         if (key === 'tire') {
@@ -122,7 +135,7 @@ export function convoy(scene, model) {
             count,
             key === 'shadow' ? matrix.multiplyMatrices(vehicle.matrix, shadow.matrix) : vehicle.matrix,
           );
-          if (key === 'paint') object.setColorAt(count, tint.set(paint[i % paint.length]));
+          if (key === 'paint') object.setColorAt(count, tint.set(finishes.get(c)));
           if (key === 'rear') object.setColorAt(count, tint.set(c.braking ? 0xffad82 : 0xe32018));
         }
       }

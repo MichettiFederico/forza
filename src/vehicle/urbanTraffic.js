@@ -1,3 +1,4 @@
+import { tireRadius } from './dimensions.js';
 import { nearby } from '../maps/network.js';
 import { clamp } from '../core/state.js';
 export function drive(p, dt) {
@@ -20,7 +21,7 @@ export function drive(p, dt) {
     }
     c.speed += clamp((c.braking ? 0 : 10) - c.speed, -8 * dt, 2 * dt);
     c.u += dt * c.speed * dir;
-    c.angle -= (dt * c.speed) / 0.403;
+    c.angle -= (dt * c.speed) / tireRadius;
     if (c.u > e.len || c.u < 0) {
       const n = dir > 0 ? e.b : e.a;
       let next = null,

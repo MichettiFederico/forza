@@ -2,11 +2,12 @@
 
 Con Node 24 ejecutá `node repo.mjs check`. GitHub Actions ejecuta esta verificación en los cambios de main. Incluye la transición de agarre al cruzar la línea de banquina en la RN 226, los cruces y la lógica interna de ambas transmisiones.
 
-Para Chromium instalá Playwright con `python -m pip install playwright` y `python -m playwright install chromium`. La variable CHROMIUM permite elegir un ejecutable. Ejecutá `python tests/run.py` para transmission, start, keyboard, smoke, wheel y screens, o agregá el nombre de una prueba individual. Salvo start y keyboard, usan la API de joystick simulada en tests/pad.py y arrancan con preferencias antiguas para verificar la nueva configuración.
+Para Chromium instalá Playwright con `python -m pip install playwright` y `python -m playwright install chromium`. La variable CHROMIUM permite elegir un ejecutable. Ejecutá `python tests/run.py` para transmission, start, keyboard, smoke, wheel y screens, o agregá el nombre de una prueba individual. Salvo start, exterior y keyboard, usan la API de joystick simulada en tests/pad.py y arrancan con preferencias antiguas para verificar la nueva configuración.
 
 - transmission comprueba la ausencia del selector, la secuencia M1 → N → M2 en la cabina, Q/E y LB/RB con joystick simulado.
 - start comprueba el clic en Jugar y un toque antes de completar la descarga de los módulos. Verifica que se llegue a General Pinto en M1.
 - keyboard comprueba inicio, aceleración, mapa, reversa y cámara sin Gamepad API.
+- exterior abre la inspección con I, prueba el arrastre y captura frente, perfil, parte trasera y una unidad de tránsito en General Pinto con reloj y semilla fijos.
 - smoke comprueba arranque, caja manual, mapa, viaje, aceleración y recuperación con teclado al desconectar el joystick.
 - wheel conserva el nombre histórico. Verifica que el juego ignore un volante, acepta un joystick, marca y borra un destino y entra en reversa.
 - screens genera siete capturas con reloj fijo, incluida la RN 226. Compará artifacts/ con la misma GPU y navegador.

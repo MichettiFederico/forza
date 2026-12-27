@@ -1,3 +1,4 @@
+import { axles, halfTrack, wheelbase } from './dimensions.js';
 import { clamp } from '../core/state.js';
 
 // Frame-rate independent response used by cabin controls and instruments.
@@ -52,8 +53,8 @@ export function wheelSuspensionStep(position, velocity, terrainOffsets, dt) {
   return {
     travel, velocity: rate,
     heave: travel.reduce((sum, value) => sum + value, 0) * 0.25,
-    pitch: (rear - front) / 3.11,
-    roll: (right - left) / 1.56,
+    pitch: (rear - front) / wheelbase,
+    roll: (right - left) / (2 * halfTrack),
   };
 }
 
@@ -94,8 +95,9 @@ export function roadProfile(track, x, s, yaw) {
   const rise = (front - rear) / 4;
   const bank = (sample(2, 0) - sample(-2, 0)) / 4;
   const offsets = [];
-  for (const z of [1.64, -1.47]) {
-    for (const side of [-0.904, 0.904]) {
+  for (const axle of axles) {
+    const z = -axle;
+    for (const side of [-halfTrack, halfTrack]) {
       offsets.push(sample(side, z) - base - rise * z - bank * side);
     }
   }
