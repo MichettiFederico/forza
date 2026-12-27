@@ -72,7 +72,7 @@ export function hud(p) {
       (p.accel / 9.81).toFixed(2) +
       ' g';
   if (t.urban) {
-    $('meters').textContent = p.route?.label || 'TANDIL   /   START · MAPA';
+    $('meters').textContent = p.route?.label || 'TANDIL   /   ESC / START · MAPA';
     if (o.view !== 3 && !p.inspect) t.drawMap(p, map, 300, 200);
     return;
   }

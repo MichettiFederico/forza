@@ -4,9 +4,9 @@
 
 ## Modo libre en Tandil
 
-Conectá un joystick estándar y pulsá A o ✕ para salir desde General Pinto. Pulsá **Start**, elegí uno de los 17 destinos y usá **GPS** para llegar manejando o **Viajar** para aparecer en la calle más cercana. El Dique del Fuerte aparece junto a la avenida Doctor Osvaldo Zarini. El acceso al Cristo de las Sierras termina en el camino vehicular.
+Pulsá Enter con teclado o A / ✕ con joystick para salir desde General Pinto. Pulsá **Esc o Start**, elegí uno de los 17 destinos y usá **GPS** para llegar manejando o **Viajar** para aparecer en la calle más cercana. El Dique del Fuerte aparece junto a la avenida Doctor Osvaldo Zarini. El acceso al Cristo de las Sierras termina en el camino vehicular.
 
-Para marcar tu propio destino, abrí el plano con **Start**, hacé clic y volvé con **Start** o **GPS**. La marca se ajusta a la calle más cercana. El navegador muestra un punto rojo si está a la vista o una flecha roja hacia el destino si está fuera. La distancia se mide en línea recta. La línea celeste sigue el recorrido vial cuando hay una ruta disponible. Para cancelar, abrí el plano y elegí **Quitar marca**.
+Para marcar tu propio destino, abrí el plano con **Esc o Start**, hacé clic y volvé con **Esc o Start** o **GPS**. La marca se ajusta a la calle más cercana. El navegador muestra un punto rojo si está a la vista o una flecha roja hacia el destino si está fuera. La distancia se mide en línea recta. La línea celeste sigue el recorrido vial cuando hay una ruta disponible. Para cancelar, abrí el plano y elegí **Quitar marca**.
 
 ## Datos y alcance
 
@@ -16,9 +16,22 @@ Referencias para el [Castillo Morisco del Parque Independencia](https://www.siti
 
 Las calles, los cruces y las rutas usan la misma red. Los cordones, las demarcaciones, los parches, los postes reflectantes y las banquinas son aproximaciones generadas en el juego. Al pasar la línea blanca de una ruta disminuye el agarre y aumenta la resistencia de forma gradual.
 
-## Amarok automática y joystick
+## Amarok automática, teclado y joystick
 
-La partida empieza en D1 con caja automática de ocho marchas, tracción integral y cabina panorámica. Para jugar se necesita un mando que el navegador reconozca con el mapeo estándar de Gamepad API. Si se desconecta, se abre el mapa en pausa.
+La partida empieza en D1 con caja automática de ocho marchas, tracción integral y cabina panorámica. Podés jugar sin conectar ningún mando. Si se desconecta un joystick, se abre el mapa una vez y podés seguir con Esc y el teclado.
+
+| Teclado | Acción |
+| --- | --- |
+| Enter | Iniciar |
+| W / ↑ | Acelerar |
+| S / ↓ | Frenar y mantener para retroceder |
+| A y D / ← y → | Doblar |
+| Espacio | Freno de mano |
+| R | Reubicar la Amarok |
+| V | Alternar cabina y exterior |
+| Esc | Abrir o cerrar el mapa |
+
+El joystick requiere que el navegador lo reconozca con el mapeo estándar de Gamepad API.
 
 | Control Xbox / PlayStation | Acción |
 | --- | --- |

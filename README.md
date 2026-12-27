@@ -1,7 +1,7 @@
 # forza
 
 **[Jugar a Sur 40 en el navegador](https://michettifederico.github.io/forza/)**
-Para jugar necesitás un joystick estándar. Pulsá A / ✕ para empezar y Start / Options para abrir el mapa. [Controles](JUGAR.md).
+Pulsá Enter y manejá con WASD o las flechas. Esc abre el mapa. Con joystick estándar, usá A / ✕ para empezar y Start / Options para el mapa. [Controles](JUGAR.md).
 
 
 ## Referencia oficial del vehículo

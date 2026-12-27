@@ -1,14 +1,41 @@
 import { sound } from './audio.js';
+import { recover } from '../vehicle/physics.js';
+
+const driving = new Set([
+  'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Space',
+]);
+
 export function input(p, ui) {
   window.onblur = () => {
+    p.keys = {};
     if (!p.paused && !p.home) ui.pause();
   };
-  // Browsers may require a trusted gesture to unlock audio after pad start.
   window.addEventListener('pointerdown', () => sound());
+  window.onkeyup = e => delete p.keys[e.code];
   window.onkeydown = e => {
-    if (e.code === 'Escape' && !p.home && !e.repeat) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const key = e.code;
+    if (p.home) {
+      if (!e.repeat && ['Enter', 'NumpadEnter', 'Space', 'KeyW', 'ArrowUp'].includes(key)) {
+        e.preventDefault();
+        ui.launch();
+        if (key === 'KeyW' || key === 'ArrowUp') p.keys[key] = true;
+      }
+      return;
+    }
+    if (key === 'Escape') {
       e.preventDefault();
-      ui.pause();
+      if (!e.repeat) ui.pause();
+      return;
+    }
+    // Keep native keyboard navigation in the destination list and map buttons.
+    if (p.paused) return;
+    if (driving.has(key)) {
+      e.preventDefault();
+      if (!e.repeat) p.keys[key] = true;
+    } else if (!e.repeat) {
+      if (key === 'KeyR') recover(p, true);
+      if (key === 'KeyV') ui.camera();
     }
   };
 }

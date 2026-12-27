@@ -13,7 +13,8 @@ export function connectPad(p, ui) {
     const pad = (!p.home && pads.find(d => d.index === active)) ||
       pads.find(d => d.buttons.some(b => b.pressed)) || pads[0];
     if (!pad || (!p.home && active != null && active !== pad.index)) {
-      if (!p.home && !p.paused) ui.pause();
+      // Pause once on disconnect. A keyboard-only session has no active pad.
+      if (active != null && !p.home && !p.paused) ui.pause();
       active = null;
       previous = [];
       p.pad = null;
@@ -46,11 +47,8 @@ export function connectPad(p, ui) {
     }
     p.pad = controls(pad);
     if (tap(1)) recover(p, true);
-    if (tap(3) || tap(10)) {
-      p.inspect = tap(10) && !p.inspect ? { az: -1.11, el: 0.073, radius: 2.39 } : null;
-      document.body.classList.toggle('inspect', !!p.inspect);
-      if (tap(3)) p.options.view = p.options.view === 3 ? 0 : 3;
-    }
+    if (tap(3)) ui.camera();
+    else if (tap(10)) ui.camera(true);
     const x = axis(pad.axes[2]), y = axis(pad.axes[3]);
     if (p.inspect) {
       p.inspect.az += x * dt * 2;

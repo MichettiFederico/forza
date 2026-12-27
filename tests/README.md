@@ -2,9 +2,10 @@
 
 Con Node 24 ejecutá `node repo.mjs check`. GitHub Actions ejecuta esta verificación en los cambios de main. Incluye la transición de agarre al cruzar la línea de banquina en la RN 226, los cruces y la lógica interna de ambas transmisiones.
 
-Para Chromium instalá Playwright con `python -m pip install playwright` y `python -m playwright install chromium`. La variable CHROMIUM permite elegir un ejecutable. Ejecutá `python tests/run.py` para smoke, wheel y screens, o agregá el nombre de una prueba individual. Todas usan la API de joystick simulada en tests/pad.py y arrancan con preferencias antiguas para verificar la nueva configuración.
+Para Chromium instalá Playwright con `python -m pip install playwright` y `python -m playwright install chromium`. La variable CHROMIUM permite elegir un ejecutable. Ejecutá `python tests/run.py` para keyboard, smoke, wheel y screens, o agregá el nombre de una prueba individual. Salvo keyboard, usan la API de joystick simulada en tests/pad.py y arrancan con preferencias antiguas para verificar la nueva configuración.
 
-- smoke comprueba arranque, caja automática, ausencia de conducción con teclado, mapa, viaje, aceleración y desconexión.
+- keyboard comprueba inicio, aceleración, mapa, reversa y cámara sin Gamepad API.
+- smoke comprueba arranque, caja automática, mapa, viaje, aceleración y recuperación con teclado al desconectar el joystick.
 - wheel conserva el nombre histórico. Verifica que el juego ignore un volante, acepta un joystick, marca y borra un destino y entra en reversa.
 - screens genera siete capturas con reloj fijo, incluida la RN 226. Compará artifacts/ con la misma GPU y navegador.
 - cabin verifica la automática panorámica, la pendiente, el giro y la vista lateral 3D.
