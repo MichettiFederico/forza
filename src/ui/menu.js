@@ -9,19 +9,10 @@ export function menu(p, start, resize) {
     o = p.options,
     buttons = [...document.querySelectorAll('[data-race]')];
 
-  const select = (i) => {
-    if (map.urban) {
-      mode = 0;
-      buttons[0].classList.add('sel');
-      buttons[1].classList.remove('sel');
-      $('desc').textContent = 'Recorré Tandil sin controles de carrera.';
-      return;
-    }
-    mode = (i + 2) % 2;
-    buttons.forEach((b, j) => b.classList.toggle('sel', j === mode));
-    $('desc').textContent = mode
-      ? 'Cruzá todos los controles y superá al rival.'
-      : 'Explorá el Dique del Fuerte sin reloj ni meta.';
+  const select = () => {
+    mode = 0;
+    buttons[0]?.classList.add('sel');
+    $('desc').textContent = 'Explorá el mundo abierto sin reloj, rivales ni objetivos de carrera.';
   };
 
   document.querySelector('#home .tag').textContent = 'TANDIL　 /　 ARGENTINA';
@@ -33,26 +24,25 @@ export function menu(p, start, resize) {
       ' KM　 /　' +
       map.checkpoints.length +
       ' CONTROLES';
-  buttons[1].hidden = map.urban === true;
+  if (buttons[1]) buttons[1].hidden = true;
 
-  function launch(i) {
-    if (map.urban) i = 0;
+  function launch() {
     // Restore the requested defaults whenever a new session is launched.
     o.manual = true;
     o.view = 3;
     save('config', o);
     sound();
-    start(map, !!i);
+    start(map, false);
     document.body.classList.toggle('urban', !!p.track.urban);
     $('home').hidden = true;
     $('stage').textContent = p.track.nombre.toUpperCase();
     $('bar').max = p.track.end;
-    $('event').textContent = i ? 'CARRERA · 1 / 1' : 'MODO LIBRE';
-    for (const id of ['bar', 'pos', 'clock']) $(id).hidden = !i;
+    $('event').textContent = 'MODO LIBRE';
+    for (const id of ['bar', 'pos', 'clock']) $(id).hidden = true;
   }
-  buttons.forEach((b, i) => {
-    b.onmouseenter = b.onfocus = () => select(i);
-    b.onclick = () => launch(i);
+  buttons.forEach((b) => {
+    b.onmouseenter = b.onfocus = select;
+    b.onclick = launch;
   });
   select(0);
 
@@ -122,10 +112,10 @@ export function menu(p, start, resize) {
   function browse(e) {
     const k = e.code;
     if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(k)) {
-      select(1 - mode);
-      buttons[mode].focus();
+      select();
+      buttons[0]?.focus();
     } else if (k === 'Enter' || k === 'Space' || k === 'KeyW') {
-      launch(mode);
+      launch();
       if (k === 'KeyW') p.keys[k] = true;
     } else return;
     e.preventDefault();
