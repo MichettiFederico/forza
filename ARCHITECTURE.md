@@ -29,3 +29,5 @@
 | pruebas | tests/README.md tests/run.py tests/test.mjs |
 
 | dinámica interior cabina pedales vibración | src/render/cabin/cockpit.js src/render/cabin/displays.js |
+
+| PC Windows descarga | pc/BUILD.md pc/build.py pc/main.go pc/start_windows.go tests/portable.py |

@@ -10,6 +10,16 @@ with sync_playwright() as pw:
     errors = []
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.add_init_script("Object.defineProperty(navigator,'getGamepads',{value:undefined})")
+    offline = '--offline' in sys.argv
+    if offline:
+        def local_only(route):
+            if route.request.url.startswith(sys.argv[1]):
+                route.continue_()
+            else:
+                errors.append(route.request.url)
+                route.abort()
+        p.route('**/*', local_only)
+        p.on('response', lambda r: errors.append(r.url) if r.status >= 400 else None)
     p.goto(sys.argv[1])
     p.keyboard.press('Enter')
     p.wait_for_selector('#panorama')
@@ -29,4 +39,7 @@ with sync_playwright() as pw:
     p.wait_for_selector('#panorama')
     assert not p.is_visible('#menu') and not errors, errors
     print('OK: Enter, manual panorama, W, map, reverse, camera without Gamepad API')
+    if offline:
+        p.goto("about:blank")
+        p.wait_for_timeout(700)
     b.close()

@@ -1,15 +1,8 @@
-# Sur 40 · Pavimento y contacto de las ruedas · 26 de diciembre de 2026
+# Sur 40 · PC y estacionamiento · 26 de diciembre de 2026
 
-Base 8c4729c. Se conservan la Amarok manual de seis marchas, el joystick, el teclado, la inspección, el mapa y la red vial.
+Base 3d90f44. Se conservan la caja manual, el joystick, el teclado, la cabina, el GPS y la red vial de Tandil.
 
-## Cambios
-
-- Una textura local de 1024 × 1024 cubre 64 m de lado a 16 píxeles por metro. Se reutiliza en los nueve sectores y se redibuja al cambiar de celda de 16 m. El detalle se desvanece entre 11 y 22 m de la camioneta. Se genera el grano una sola vez.
-- Juntas, sellado, grietas, rejillas y pintura de ruta. Las tapas y reparaciones comparten posición con la suspensión. Cada rueda recibe su propio desnivel de hasta 25 mm. Hay ondulaciones específicas en tierra. Se conserva la pendiente global.
-- Son detalles sintéticos anclados a tramos de la red, sin relevamiento de desperfectos ni fotos externas. No se midieron FPS en hardware físico.
-
-## Continuidad
-
-- Para ahorrar contexto, ejecutar `node repo.mjs calzada` y `python tests/run.py roads`. Comparar las mismas dos tomas de General Pinto y RN 226. Para rutas nuevas, registrar esquinas, sentido y referencias de ancho, vereda, estacionamiento y demarcaciones.
-- Verificado con Node y git diff --check. Se probó la coincidencia espacial de los parches de General Pinto con la rueda delantera derecha y la independencia de la rueda izquierda y la curvatura.
-- Chromium local con Playwright y SwiftShader. Pasaron roads y keyboard. Se compararon las dos vistas antes y después. En la versión intermedia se ejecutó también screens con dique, parque y sierras.
+- Se sumaron sedanes y compactos estacionados con siluetas, colores y luces distintas, sombras de contacto y colisión orientada. Las posiciones son sintéticas, con separación de esquinas y sin estacionamiento en rutas. Un conjunto de geometría por sector.
+- El README contiene solo la descarga de Sur40.exe. Referencias previas en docs/amarok.md. Para actualizar el juego de PC hay que recompilar siguiendo pc/BUILD.md. El binario PE32+ x64 necesita Edge o Chrome y WebGL. No está firmado. La aplicación web se conserva como base del juego.
+- Pruebas locales con Node y Chromium usando SwiftShader. Se compararon General Pinto y RN 226 con roads. Se verificaron repetibilidad, separación de cruces, impacto frontal y lateral y carril libre. portable.py comprobó el paquete integrado, arranque en M1, aceleración, mapa, reversa, cambio de cámara y cierre automático en Linux con solicitudes externas bloqueadas.
+- No se pudo validar Windows nativo. Wine 10 abortó al inicializarse también con cmd /c ver. Pendientes probar el doble clic en Windows, un joystick físico y el rendimiento con GPU real.
