@@ -181,12 +181,14 @@ export function panel(p, resume) {
     draw();
   };
   $('travel').onclick = () => {
+    if (cursor) mark(cursor.x, cursor.y);
     p.travelPoint = [pick.q.x, pick.q.s];
     t.place(p, ...p.travelPoint);
     resume();
   };
   $('gps').onclick = () => {
-    activate();
+    if (cursor) mark(cursor.x, cursor.y);
+    else activate();
     resume();
   };
   $('clearRoute').onclick = () => {

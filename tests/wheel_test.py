@@ -29,6 +29,13 @@ with sync_playwright() as pw:
     assert p.is_visible('#clearRoute')
     tap(p, 4)
     p.wait_for_function("document.querySelector('#meters').textContent.includes('MAPA')")
+    tap(p, 9)
+    p.evaluate('pad.axes[0]=1')
+    p.wait_for_timeout(220)
+    p.evaluate('pad.axes[0]=0')
+    tap(p, 2)
+    assert p.input_value('#destination') == 'custom'
+    assert not p.is_visible('#menu')
     p.evaluate("pad.buttons[6].value=1")
     p.wait_for_function("document.querySelector('#gear').textContent==='R'")
     assert not errors, errors[:2]
