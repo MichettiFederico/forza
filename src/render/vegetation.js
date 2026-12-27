@@ -22,7 +22,8 @@ export function vegetation({ texture, track, scene, hill, rand, mesh, filter }) 
       }
       c.putImageData(pixels, 0, 0);
     });
-    if (track.scenery) foliage.color.set(0xc7ffb0);
+    // Keep the atlas closer to natural foliage instead of a saturated green cast.
+    if (track.scenery) foliage.color.set(0xe1efcf);
     foliage.map = map;
     filter();
     foliage.visible = true;
@@ -60,7 +61,10 @@ export function vegetation({ texture, track, scene, hill, rand, mesh, filter }) 
       vertices.push(x - w / 2, y, z, x + w / 2, y, z, x + w / 2, y + h, z, x - w / 2, y + h, z);
       uv.push(l, b, r, b, r, t, l, t);
       ids.push(k, k + 1, k + 2, k, k + 2, k + 3);
-      for (let n of [0.43, 0.56, 0.98, 0.86]) tints.push(lum * n, lum * n, lum * n);
+      // Root contact shade and restrained per-plant colour variation.
+      const hue = Math.sin(x * .173 + z * .291);
+      for (let n of [0.52, 0.58, 0.98, 0.91])
+        tints.push(lum * n * (1 + .055 * hue), lum * n, lum * n * (1 - .065 * hue));
     }
     for (const [x, y, z, w, h] of trees)
       add(x, y - h * 0.51, z, h * 0.94, h, Math.floor(rand() * 4), 0.72 + rand() * 0.32);
