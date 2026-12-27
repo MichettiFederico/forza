@@ -36,8 +36,17 @@ export function district(w, t) {
       side: T.BackSide,
       vertexShader:
         'varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:
-        'uniform sampler2D image;varying vec3 ray;void main(){vec3 d=normalize(ray);vec3 sky=texture2D(image,vec2(.5+atan(d.x,-d.z)/3.14159,clamp(.159+asin(d.y)*.82,.01,.99))).rgb;gl_FragColor=vec4(mix(vec3(.76,.72,.65),sky,smoothstep(-.14,.005,d.y)),1.);}',
+      // Fade the photographic shoreline into haze below the hills. Only the
+      // georeferenced reservoir mesh should provide open water in the scene.
+      fragmentShader: `uniform sampler2D image;
+        varying vec3 ray;
+        void main(){
+          vec3 d=normalize(ray);
+          float v=.159+asin(clamp(d.y,-1.,1.))*.82;
+          vec3 sky=texture2D(image,vec2(.5+atan(d.x,-d.z)/3.14159,clamp(v,.145,.99))).rgb;
+          vec3 haze=mix(vec3(.816,.769,.706),vec3(.61,.57,.49),smoothstep(-.16,-.01,d.y));
+          gl_FragColor=vec4(mix(haze,sky,smoothstep(.14,.195,v)),1.);
+        }`,
     }),
   );
   sky.frustumCulled = false;
@@ -75,6 +84,7 @@ export function district(w, t) {
       (a) => a.left < x1 + 35 && a.right > x0 - 35 && a.bottom < y1 + 35 && a.top > y0 - 35,
     );
     const park = (x, s) =>
+      Math.hypot(x - 2007, s + 5058) < 125 ||
       Math.hypot(x + 65, s + 1333) < 130 ||
       areas.some(({ p }) => contains(p, x, s)) ||
       Math.hypot(x - 14, s + 71) < 65;
@@ -284,8 +294,9 @@ export function district(w, t) {
       animate(p);
       const x = Math.floor(p.x / size),
         y = Math.floor(p.s / size);
-      const needed = new Set();
+
       if (blocks.has(x + ',' + y) && blocks.size === 9 && centerKey === x + ',' + y) return;
+      const needed = new Set();
       centerKey = x + ',' + y;
       for (let i = x - 1; i <= x + 1; i++)
         for (let j = y - 1; j <= y + 1; j++) {

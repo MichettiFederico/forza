@@ -1,7 +1,7 @@
 import { km, areas } from '../../assets/streets.js';
 import { height, gradient, locate, nearest, edges } from './network.js';
 import { drive } from '../vehicle/urbanTraffic.js';
-import { itinerary, panel } from '../ui/planner.js';
+import { itinerary, panel, drawMap } from '../ui/planner.js';
 export const places = [
   ['Plaza Independencia', -111, -47],
   ['Municipalidad', 38, -157],
@@ -46,7 +46,8 @@ export function place(p, x, s, align = false) {
     p.pitch =
     p.heave =
       0;
-  p.gearNow = 1;
+  p.engineLoad = p.spin = 0;
+  p.previousGear = p.gearNow = 1;
   p.started = false;
   p.keys = {};
   p.traffic = [];
@@ -126,4 +127,5 @@ export const city = {
   edges,
   itinerary,
   panel,
+  drawMap,
 };

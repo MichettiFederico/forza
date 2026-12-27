@@ -29,20 +29,18 @@ with sync_playwright() as pw:
             raise RuntimeError(str(errors[:2])[:350])
         page.screenshot(path=dest / (name+".png"))
         print(name, flush=True)
-    for track, name in [("Tandil · Ciudad","ciudad"),("Dique del Fuerte","dique"),
-                        ("Tandil · Sierras","sierras"),("Valle Abierto","valle")]:
-        page.goto(url)
-        page.get_by_role("button", name=track, exact=True).click()
-        page.click('[data-race="0"]')
-        page.wait_for_function("document.querySelector('#home').offsetWidth===0 || document.querySelector('#desc').innerText.includes('Error al iniciar')")
-        if errors:
-            raise RuntimeError(str(errors[:2])[:350])
+    page.goto(url)
+    page.click('[data-race="0"]')
+    page.wait_for_function("document.querySelector('#home').offsetWidth===0")
+    snap('ciudad')
+    page.keyboard.press('i')
+    snap('inspeccion')
+    page.keyboard.press('i')
+    page.keyboard.press('v')
+    snap('carroceria')
+    for place, name in [(3, 'dique'), (2, 'parque'), (12, 'sierras')]:
+        page.keyboard.press('Escape')
+        page.select_option('#destination', str(place))
+        page.click('#travel')
         snap(name)
-        if name == 'ciudad':
-            page.keyboard.press('i')
-            snap('inspeccion')
-            page.keyboard.press('i')
-            page.keyboard.press('v')
-            snap('carroceria')
-            page.keyboard.press('v')
     browser.close()

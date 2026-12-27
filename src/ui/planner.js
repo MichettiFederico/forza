@@ -160,6 +160,38 @@ export function panel(p, resume) {
   s.value = '3';
   s.onchange();
 }
+// Both displays share nearby streets and prebuilt polygons. Keep an extra
+// 80 m around the viewport so small movements need no new grid query.
+const mapCache = new WeakMap();
+function surroundings(track, x, s) {
+  let cache = mapCache.get(track);
+  if (!cache) {
+    const polygons = track.areas.map((a) => {
+      const path = new Path2D();
+      let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
+      for (let i = 1; i < a.length; i += 2) {
+        path.lineTo(a[i], a[i + 1]);
+        left = Math.min(left, a[i]);
+        right = Math.max(right, a[i]);
+        bottom = Math.min(bottom, a[i + 1]);
+        top = Math.max(top, a[i + 1]);
+      }
+      path.closePath();
+      return { path, left, right, bottom, top, water: a[0] === 1 };
+    });
+    cache = { polygons, x: Infinity, s: Infinity };
+    mapCache.set(track, cache);
+  }
+  if (Math.abs(x - cache.x) > 80 || Math.abs(s - cache.s) > 80) {
+    cache.x = x;
+    cache.s = s;
+    cache.roads = nearby(x, s, 500);
+    cache.visible = cache.polygons.filter((a) =>
+      a.left <= x + 500 && a.right >= x - 500 && a.bottom <= s + 500 && a.top >= s - 500);
+  }
+  return cache;
+}
+
 export function drawMap(p, c, w, h) {
   const large = w > 300,
     scale = large ? 0.81 : 0.51,
@@ -171,15 +203,19 @@ export function drawMap(p, c, w, h) {
   ];
   c.fillStyle = '#122738';
   c.fillRect(0, 0, w, h);
-  plot(c, nearby(p.x, p.s, 415), project, large ? 5 : 3);
+  const local = surroundings(p.track, p.x, p.s);
+  c.save();
+  c.translate(w / 2, h * 0.67);
+  c.transform(scale * cs, -scale * sn, -scale * sn, -scale * cs, 0, 0);
+  c.translate(-p.x, -p.s);
+  for (const area of local.visible) {
+    c.fillStyle = area.water ? '#2079ac' : '#27675c';
+    c.fill(area.path);
+  }
+  c.restore();
+  plot(c, local.roads, project, large ? 5 : 3);
   if (p.route) {
     route(c, p.route.path, project, large ? 9 : 6);
-    const q = p.route.q;
-    if (Math.hypot(p.x - q.x, p.s - q.s) < 15) {
-      p.notice = 'Llegaste a ' + p.route.label;
-      p.until = p.time + 3;
-      p.route = null;
-    }
   }
   for (const car of p.traffic) {
     c.beginPath();

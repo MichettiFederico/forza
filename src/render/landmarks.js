@@ -67,6 +67,24 @@ export function landmarks(w, track, panorama) {
     castle(i * 2, 9, 6.62, 2, 0.45, 0.45, white);
     if (Math.abs(i) >= 2) castle(i * 2, 1.8, 6.6, 1.1, 2, 0.19, black);
   }
+  // Masonry courses, recessed window surrounds and tower corbels.
+  for (const y of [0.5, 7.4, 8.7]) castle(0, y, 6.53, 31, 0.25, 0.38, white);
+  for (const side of [-1, 1]) {
+    for (const y of [3.2, 8]) {
+      const x = side * 14;
+      castle(x, y - 1.48, 8.51, 1.55, 0.22, 0.45, white);
+      for (const dx of [-0.6, 0.6]) castle(x + dx, y, 8.5, 0.16, 2.9, 0.26, white);
+      for (let j = 0; j <= 10; j++) {
+        const a = j * Math.PI / 10;
+        castle(x + 0.6 * Math.cos(a), y + 1.4 + 0.6 * Math.sin(a), 8.5,
+          0.22, 0.23, 0.26, white, cube, a);
+      }
+    }
+    for (let j = 0; j < 16; j++) {
+      const a = j * Math.PI / 8;
+      castle(side * 14 + 3.55 * Math.cos(a), 12, 5 + 3.55 * Math.sin(a), 0.48, 0.75, 0.48, white);
+    }
+  }
   castle.finish();
   const hall = site(16, -200, Math.PI - 0.447);
   hall(0, 5, 0, 48, 15, 20, stone);
@@ -105,7 +123,7 @@ export function landmarks(w, track, panorama) {
   for (const [x, s] of [
     [-1591, -93],
     [1570, -569],
-    [2007, -5058],
+
   ]) {
     const cross = site(x, s);
     cross(0, 10, 0, 1.6, 24, 1.5, white);
@@ -130,6 +148,25 @@ export function landmarks(w, track, panorama) {
     station(i * 4, 2, 14, 0.2, 6, 0.2, black);
   }
   station.finish();
+  // The travel point is the access road, not the summit.
+  const access = site(2023, -5062, -1.12);
+  for (const x of [-1.35, 1.35]) access(x, 1, 0, 0.16, 3.6, 0.16, 0x49372c);
+  access(0, 2.45, 0, 3.6, 1.35, 0.16, 0x49372c);
+  access.finish();
+  const sign = w.texture(768, 288, (c) => {
+    c.fillStyle = '#613b25';
+    c.fillRect(0, 0, 768, 288);
+    c.strokeStyle = c.fillStyle = '#fff7dc';
+    c.lineWidth = 6;
+    c.strokeRect(14, 14, 740, 260);
+    c.textAlign = 'center';
+    c.font = 'bold 52px Arial';
+    c.fillText('ACCESO', 384, 102);
+    c.font = 'bold 72px Arial';
+    c.fillText('Cristo de las Sierras', 384, 207, 684);
+  });
+  mesh(groups.at(-1), new T.PlaneGeometry(3.58, 1.33),
+    new T.MeshBasicMaterial({ map: sign }), 0, 2.45, 0.085);
   const reservoir = track.areas.find((a) => a[0] === 1 && a.includes(739) && a.includes(-1670));
   const shape = new T.Shape();
   for (let i = 1; i < reservoir.length; i += 2)
@@ -145,7 +182,10 @@ export function landmarks(w, track, panorama) {
  vec3 d=normalize(point-cameraPosition);
  float ripple=.017*sin(point.x*2.+sin(point.z*2.+time)+time)+.009*cos(point.z*9.-time);
  vec3 refl=texture2D(lake,vec2(.5+atan(d.x,-d.z)/3.14159,.15+abs(d.y)*.8+ripple)).rgb;
- gl_FragColor=vec4(mix(vec3(.09,.29,.32),refl,.67)+ripple,1.);
+ float fresnel=pow(1.-clamp(abs(d.y)+ripple,0.,1.),4.);
+ float r=distance(point.xz,vec2(616.,1860.));
+ float foam=(1.-smoothstep(2.,12.,r))*(.28+.12*sin(4.*r-time*5.));
+ gl_FragColor=vec4(mix(vec3(.075,.24,.25),refl,.21+.58*fresnel)+ripple+foam,1.);
  }`,
   });
   const lake = mesh(
@@ -170,12 +210,23 @@ export function landmarks(w, track, panorama) {
         'void main(){gl_FragColor=vec4(1.,.98,.93,.48*(1.-smoothstep(.05,.5,length(gl_PointCoord-.5))));}',
     }),
   );
+  seeds.boundingSphere = new T.Sphere(new T.Vector3(2, 9, 0), 16);
   plume.position.set(616, -3.3, 1860);
   scene.add(plume);
-  const dam = site(608, -1649, -0.13);
-  dam(0, -0.65, 0, 260, 4, 4, 0x978c7d);
-  dam(0, 2, 0, 260, 0.18, 0.2, black);
-  for (let i = -125; i < 128; i += 5) dam(i, 1.5, 0, 0.13, 1.1, 0.13, black);
+  // North bank endpoints from the same local OSM polygon as the water.
+  const span = Math.hypot(739 - 477, 1670 - 1636);
+  const dam = site(608, -1653, -Math.atan2(34, 262));
+  const deck = -2.05 - height(608, -1653);
+  dam(0, deck - 3, 0, span, 6, 4, 0x948b80);
+  dam(0, deck, 0, span, 0.24, 4.4, 0xc4b6a2);
+  for (const z of [-1.91, 1.91]) {
+    for (const h of [0.58, 1.12]) dam(0, deck + h, z, span, 0.085, 0.085, black);
+    for (let j = 0; j <= 88; j++) {
+      const x = span * (j / 88 - 0.5);
+      dam(x, deck + 0.6, z, 0.12, 1.16, 0.12, black);
+      if (j % 4 === 0) dam(x, deck - 2.9, z, 0.65, 5.8, 0.64, 0x796f65);
+    }
+  }
   dam.finish();
   return (p) => {
     time.value = p.trafficTime;

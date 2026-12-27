@@ -5,7 +5,8 @@ const T = THREE,
 export function displays({ p, ctx, nc, lcd, nav, needles }) {
   const { road } = p.track;
   let displayState = '',
-    lastNav = -1,
+    lastNav = NaN,
+    lastX = NaN, lastYaw = NaN, lastRoute = null,
     nextTraffic = 0,
     previousMode = null,
     filteredSpeed = 0,
@@ -18,9 +19,9 @@ export function displays({ p, ctx, nc, lcd, nav, needles }) {
     const smoothing = 1 - Math.exp(-dt * 12);
     filteredSpeed = dampedFollow(filteredSpeed, speed, dt, 12);
     filteredRpm = dampedFollow(filteredRpm, rpm, dt, 9);
-    const gear = v < 0 ? 'R' : speed < 0.5 ? 'N' : (p.options.manual ? 'M' : 'D') + p.gearNow;
+    const gear = v < -0.05 ? 'R' : p.options.manual && p.shift > 0.08 ? 'N' : (p.options.manual ? 'M' : 'D') + gearNow;
     const load = Math.round((p.engineLoad ?? 0) * 100);
-    const state = gear + Math.round(speed) + '/' + Math.floor(s / 10) + '/' + load + '/' + Number(!!p.boosting);
+    const state = gear + '/' + Math.round(speed) + '/' + (p.track.urban ? 0 : Math.floor(s / 10)) + '/' + p.options.drive + '/' + load + '/' + Number(!!p.boosting);
     if (state !== displayState) {
       displayState = state;
       const panel = ctx.createLinearGradient(0, 0, 0, 256);
@@ -39,16 +40,16 @@ export function displays({ p, ctx, nc, lcd, nav, needles }) {
       ctx.font = '26px Arial';
       ctx.fillText('km/h', 128, 169);
       ctx.fillStyle = '#555b60';
-      ctx.fillRect(10, 188, 236, 6);
+      if (!p.track.urban) ctx.fillRect(10, 178, 236, 4);
       ctx.fillStyle = '#c5c8c5';
-      ctx.fillRect(10, 188, 236 * clamp(s / p.track.end, 0, 1), 6);
+      if (!p.track.urban) ctx.fillRect(10, 178, 236 * clamp(s / p.track.end, 0, 1), 4);
       ctx.font = 'bold 19px Arial';
       ctx.fillText(p.options.drive, 42, 36);
       ctx.fillText('V6', 217, 36);
       ctx.fillStyle = '#e0e1dc';
       ctx.font = 'bold 22px Arial';
-      ctx.fillText('V6 TDI', 58, 229);
-      ctx.fillText('4MOTION', 194, 229);
+      ctx.fillText('V6 TDI', 58, 236);
+      ctx.fillText(p.options.drive === 'AWD' ? '4MOTION' : '4×2', 194, 236);
       ctx.fillStyle = '#343b40';
       ctx.fillRect(20, 205, 216, 7);
       ctx.fillStyle = p.boosting ? '#e78a42' : '#83b9cf';
@@ -65,12 +66,16 @@ export function displays({ p, ctx, nc, lcd, nav, needles }) {
     needles[0].rotation.z = -2.44 - 4.54 * clamp(filteredRpm / 6000, 0, 1);
     needles[1].rotation.z = -2.44 - 4.54 * clamp(filteredSpeed / 240, 0, 1);
     if (
-      lastNav < 0 ||
+      !Number.isFinite(lastNav) ||
+      abs(p.x - lastX) > 2 || abs(p.yaw - lastYaw) > 0.04 || lastRoute !== p.route ||
       abs(lastNav - s) > 2 ||
       previousMode !== p.racing ||
       (p.traffic.length && p.trafficTime >= nextTraffic)
     ) {
       lastNav = s;
+      lastX = p.x;
+      lastYaw = p.yaw;
+      lastRoute = p.route;
       nextTraffic = p.trafficTime + 0.2;
       previousMode = p.racing;
       if (p.track.urban) {

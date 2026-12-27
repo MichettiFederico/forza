@@ -125,7 +125,12 @@ export function panoramicCabin(p, nav, drops, wipe) {
     ctx.textAlign = 'center';
     ctx.font = 'bold 10px Arial';
     ctx.fillStyle = '#c9ebff';
-    ctx.fillText(p.v < -0.05 ? 'R' : 'M' + p.gearNow, 283, 285);
+    const neutral = p.shift > 0.08;
+    ctx.fillText(p.v < -0.05 ? 'R' : neutral ? 'N' : 'M' + p.gearNow, 283, 285);
+    ctx.fillStyle = '#26333b';
+    ctx.fillRect(269, 310, 29, 3);
+    ctx.fillStyle = rpm >= 4000 ? '#ff794d' : '#8fd4ef';
+    ctx.fillRect(269, 310, 29 * clamp(p.engineLoad, 0, 1), 3);
     ctx.font = 'bold 14px Arial';
     ctx.fillStyle = '#fff';
     ctx.fillText(Math.round(speed), 283, 300);
@@ -152,8 +157,12 @@ export function panoramicCabin(p, nav, drops, wipe) {
     ctx.font = 'bold 6px Arial';
     for (let i = 0; i < 3; i++) {
       const x = 507 + i * 7;
+      const active = !neutral && p.v >= -0.05 ? p.gearNow : 0;
+      ctx.fillStyle = active === 2 * i + 1 ? '#ff9944' : '#f6f4eb';
       ctx.fillText(String(2 * i + 1), x, 477);
+      ctx.fillStyle = active === 2 * i + 2 ? '#ff9944' : '#f6f4eb';
       ctx.fillText(String(2 * i + 2), x, 488);
+      ctx.fillStyle = '#f6f4eb';
       ctx.fillRect(x - 0.4, 478, 0.8, 5);
     }
     ctx.fillRect(507, 480, 14, 0.8);

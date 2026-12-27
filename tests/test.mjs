@@ -223,3 +223,34 @@ import { itinerary } from '../src/ui/planner.js';
   assert(city.km > 950);
   console.log('OK: urban network, traffic, directed routes to', city.places.length, 'destinations');
 }
+
+import { engineBraking, manualCoupling } from '../src/vehicle/realism.js';
+assert.equal(typeof city.drawMap, 'function', 'both navigation displays require the urban map');
+assert.equal(manualCoupling(0.24), 0);
+assert.equal(manualCoupling(0.08), 0);
+assert.equal(manualCoupling(0.04), 0.5);
+assert.equal(manualCoupling(0), 1);
+assert.equal(engineBraking(820, 1, 0), 0);
+assert.equal(engineBraking(3000, 2, 1), 0);
+assert(engineBraking(3000, 2, 0) > engineBraking(3000, 5, 0));
+{
+  const coast = (gear, shift = 0) => {
+    const p = createState();
+    p.track = resolveMap(city);
+    reset(p);
+    p.v = 8;
+    p.started = true;
+    p.gearNow = gear;
+    p.shift = shift;
+    step(p, 1 / 120);
+    return p;
+  };
+  const first = coast(1), third = coast(3), open = coast(1, 0.2);
+  assert(first.v < third.v && third.v < open.v);
+  assert.equal(Math.abs(open.accel), 0);
+  first.engineLoad = first.spin = 1;
+  city.place(first, ...city.places[3].slice(1));
+  assert.equal(first.street, 'Avenida Doctor Osvaldo Zarini');
+  assert.equal(first.engineLoad + first.spin, 0);
+  console.log('OK: manual overrun, clutch take-up, Dique arrival and reset');
+}

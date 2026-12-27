@@ -1,7 +1,7 @@
 import { spawnTraffic, moveTraffic } from './traffic.js';
 import { clamp } from '../core/state.js';
 import { advanceAI } from './rival.js';
-import { axleGrip, lateralReserve, springStep, wheelSuspensionStep, dieselTorque, engineRpm } from './realism.js';
+import { axleGrip, lateralReserve, springStep, wheelSuspensionStep, dieselTorque, engineRpm, manualCoupling, engineBraking } from './realism.js';
 const { abs, min, max, sin, cos, atan, atan2, sign, exp } = Math;
 const manual = [0, 35, 65, 100, 138, 175, 215];
 const automatic = [0, 32, 56, 82, 108, 135, 160, 185, 215];
@@ -149,9 +149,12 @@ export function step(p, dt) {
         ? -3.4 * torque
         : 0;
   const available = gripR + (o.drive === 'AWD' ? gripF : 0);
-  p.spin = max(0, abs(request) - available) * (o.tcs ? 0.07 : 1);
+  const coupling = o.manual ? manualCoupling(p.shift) : p.shift ? 0.25 : 1;
+  const overrun = o.manual && last > 0 && !hand && !slowing ? engineBraking(rpm, gear, throttle) : 0;
+  const transmitted = (request - overrun) * coupling;
+  p.spin = max(0, transmitted - available) * (o.tcs ? 0.07 : 1);
   const drive =
-    (clamp(request, -available, available) * (p.shift ? (o.manual ? 0 : 0.25) : 1)) /
+    clamp(transmitted, -available, available) /
     (1 + 0.105 * p.spin);
   p.accel = slowing
     ? -sign(last) * (gripF + gripR) * (o.abs ? 0.94 : 0.73) * (down ? brake : throttle)

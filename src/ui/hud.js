@@ -24,11 +24,17 @@ function instruments(speed, rpm) {
 }
 export function hud(p) {
   const { s, x, v, rpm, yaw, foe, options: o, track: t, racing } = p;
+  if (t.urban && p.route && Math.hypot(x - p.route.q.x, s - p.route.q.s) < 15) {
+    p.notice = 'Llegaste a ' + p.route.label;
+    p.until = p.time + 3;
+    p.route = null;
+  }
   const speed = abs(v) * 3.6;
   if (t.urban) $('stage').textContent = (p.street || 'Tandil').toUpperCase();
   if (o.view !== 3) instruments(speed, rpm);
   $('speed').textContent = Math.round(speed);
-  $('gear').textContent = v < 0 ? 'R' : speed < 0.5 ? 'N' : p.gearNow;
+  const gear = v < -0.05 ? 'R' : o.manual && p.shift > 0.08 ? 'N' : p.gearNow;
+  $('gear').textContent = gear;
   $('clock').textContent = fmt(p.time);
   $('bar').value = s;
   $('pos').textContent = (s >= foe ? '1.º' : '2.º') + ' / 2　' + Math.round(abs(s - foe)) + ' m';
@@ -48,8 +54,7 @@ export function hud(p) {
   $('status').textContent =
     (p.boosting ? 'BOOST' : o.drive) +
     ' · ' +
-    (o.manual ? 'M' : 'D') +
-    p.gearNow +
+    (typeof gear === 'number' ? (o.manual ? 'M' : 'D') + gear : gear) +
     ' · ' +
     ['AUTO', 'BAJA', 'MEDIA', 'ULTRA'][o.quality] +
     (p.pad?.active ? ' · VOLANTE' : '');
@@ -68,7 +73,7 @@ export function hud(p) {
       ' g';
   if (t.urban) {
     $('meters').textContent = p.route?.label || 'TANDIL   /   ESC · PLANO';
-    t.drawMap(p, map, 300, 200);
+    if (o.view !== 3 && !p.inspect) t.drawMap(p, map, 300, 200);
     return;
   }
   if (o.view === 3) return;

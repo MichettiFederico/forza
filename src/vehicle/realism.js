@@ -69,3 +69,14 @@ export function engineRpm(speedKmh, gearTopSpeed, wheelSpin = 0, shift = 0) {
   const ratio = clamp(Math.abs(speedKmh) / Math.max(gearTopSpeed, 1), 0, 1.18);
   return clamp(820 + ratio * 3600 + Math.max(0, wheelSpin) * 400 - shift * 2500, 820, 4600);
 }
+
+// Approximate closed-throttle deceleration (m/s²), fading near idle.
+// The assisted clutch opens through the shift and takes up over the final 80 ms.
+export function manualCoupling(shift) {
+  const t = clamp(1 - shift / 0.08, 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+export function engineBraking(rpm, gear, throttle) {
+  return 1.55 * clamp((rpm - 1050) / 2400, 0, 1) * (1 - throttle) ** 2 / Math.sqrt(gear);
+}
