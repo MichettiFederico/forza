@@ -1,6 +1,7 @@
 import { isRoute, shoulderInset } from './roadProfile.js';
 import { km, areas } from '../../assets/streets.js';
-import { height, gradient, locate, nearest, edges } from './network.js';
+import { reliefAt } from './wear.js';
+import { nearby, height, gradient, locate, nearest, edges } from './network.js';
 import { drive } from '../vehicle/urbanTraffic.js';
 import { itinerary, panel, drawMap } from '../ui/planner.js';
 export const places = [
@@ -77,6 +78,18 @@ function contact(x, s) {
   }
   return !q || q.d > q.e.width ? surfaces[2] : surfaces[q.e.type & 8 ? 1 : 0];
 }
+// Reuse the local street list for the four wheel contacts and nearby steps.
+let localRoads, centerX, centerS;
+function wheelRelief(x, s) {
+  if (!localRoads || Math.abs(x - centerX) > 10 || Math.abs(s - centerS) > 10) {
+    localRoads = nearby(x, s, 22);
+    centerX = x;
+    centerS = s;
+  }
+  const q = nearest(x, s, localRoads);
+  if (!q || q.d > q.e.width || q.u === 0 || q.u === q.e.len) return 0;
+  return reliefAt(q.e, q.u, (x - q.x) * q.e.ds - (s - q.s) * q.e.dx);
+}
 function constrain(p) {
   const q = nearest(p.x, p.s);
   if (!q) {
@@ -135,6 +148,7 @@ export const city = {
   place,
   drive,
   contact,
+  wheelRelief,
   constrain,
   places,
   areas,

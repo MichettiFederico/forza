@@ -37,12 +37,15 @@ with sync_playwright() as pw:
     if page.locator('#home').is_visible():
         raise RuntimeError(page.inner_text('#desc'))
     snap('ciudad')
-    tap(page, 10)
-    snap('inspeccion')
-    tap(page, 10)
+    roads = "roads" in sys.argv[3:]
+    if not roads:
+        tap(page, 10)
+        snap('inspeccion')
+        tap(page, 10)
     tap(page, 3)
-    snap('carroceria')
-    for place, name in [(3, 'dique'), (2, 'parque'), (12, 'sierras')]:
+    if not roads:
+        snap('carroceria')
+    for place, name in [] if roads else [(3, 'dique'), (2, 'parque'), (12, 'sierras')]:
         page.keyboard.press('Escape')
         page.select_option('#destination', str(place))
         page.click('#travel')

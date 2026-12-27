@@ -86,10 +86,11 @@ export function engineBraking(rpm, gear, throttle) {
 // this plane compress the springs. Positive local z points forward here.
 export function roadProfile(track, x, s, yaw) {
   const sn = Math.sin(yaw), cs = Math.cos(yaw);
-  const sample = (side, z) => {
+  const sample = (side, z, wheel = false) => {
     const wx = x + cs * side + sn * z;
     const ws = s - sn * side + cs * z;
-    return track.elevation ? track.elevation(wx, ws) : track.height(wx, ws);
+    const h = track.elevation ? track.elevation(wx, ws) : track.height(wx, ws);
+    return wheel && track.wheelRelief ? h + track.wheelRelief(wx, ws) : h;
   };
   const base = sample(0, 0), front = sample(0, 2), rear = sample(0, -2);
   const rise = (front - rear) / 4;
@@ -98,7 +99,7 @@ export function roadProfile(track, x, s, yaw) {
   for (const axle of axles) {
     const z = -axle;
     for (const side of [-halfTrack, halfTrack]) {
-      offsets.push(sample(side, z) - base - rise * z - bank * side);
+      offsets.push(sample(side, z, true) - base - rise * z - bank * side);
     }
   }
   return { offsets, curvature: (front + rear - 2 * base) / (4 * (1 + rise * rise) ** 1.5) };

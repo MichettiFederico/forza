@@ -1,3 +1,4 @@
+import { roadCloseup } from './roadCloseup.js';
 import { roadProfile } from '../maps/roadProfile.js';
 import { groundSource, asphaltSource } from '../../assets/textures.js';
 import { pavement } from './pavement.js';
@@ -169,6 +170,7 @@ export function district(w, t) {
   const grassDetail = new T.TextureLoader().load(groundSource);
   grassDetail.wrapS = grassDetail.wrapT = T.RepeatWrapping;
   const hills = relief(w, grassDetail);
+  const closeup = roadCloseup(texture);
   const roadDetail = new T.TextureLoader().load(asphaltSource);
   roadDetail.anisotropy = 4;
   roadDetail.wrapS = roadDetail.wrapT = T.RepeatWrapping;
@@ -424,7 +426,7 @@ export function district(w, t) {
       shade,
       shadows,
       rand,
-      roadDetail,
+      roadDetail, closeup,
       grassDetail,
     });
     const terrain = new T.PlaneGeometry(size, size, 32, 32).rotateX(-Math.PI / 2),
@@ -488,6 +490,7 @@ export function district(w, t) {
   let centerKey = '';
   return {
     update(p) {
+      closeup.update(p);
       animate(p);
       hills.update(p.x, p.s);
       const x = Math.floor(p.x / size),
@@ -514,6 +517,8 @@ export function district(w, t) {
       releaseSkyline();
       atlas.dispose();
       grassDetail.dispose();
+      closeup.map.dispose();
+      closeup.grit.dispose();
       roadDetail.dispose();
       walls.dispose();
       solid.dispose();

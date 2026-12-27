@@ -364,3 +364,35 @@ import { roadProfile as markings, shoulderInset } from '../src/maps/roadProfile.
   assert.equal(p.gearHighlight, 0);
   console.log('OK: manual M1 to M2 highlight');
 }
+
+import { wear, reliefAt } from '../src/maps/wear.js';
+{
+  const e = locate(0, 0).e;
+  const surface = wear(e);
+  assert.equal(e.name, 'General Pinto');
+  assert.deepEqual(surface, wear({ ...e }), 'same repairs after a tile reload');
+  assert(surface.patches.length > 0);
+  for (const patch of surface.patches) {
+    const u = patch.x + patch.length / 2;
+    assert(patch.x > surface.from && patch.x + patch.length <= surface.to);
+    assert(Math.abs(patch.depth) <= .025);
+    assert.equal(reliefAt(e, u, patch.y), patch.depth);
+    assert.equal(reliefAt(e, u, patch.y + patch.width / 2 + .2), 0);
+    const x = e.a.x + e.dx * u + e.ds * patch.y;
+    const s = e.a.s + e.ds * u - e.dx * patch.y;
+    assert.equal(city.wheelRelief(x, s), patch.depth);
+    // Centre the front right tyre on this repair. Chassis slope must not change.
+    const cx = x - e.ds * halfTrack + e.dx * axles[0];
+    const cs = s + e.dx * halfTrack + e.ds * axles[0];
+    const yaw = Math.atan2(e.dx, e.ds);
+    const contact = roadProfile(city, cx, cs, yaw);
+    const bare = roadProfile({ height: city.height }, cx, cs, yaw);
+    assert.equal(contact.curvature, bare.curvature);
+    assert(Math.abs(contact.offsets[1] - bare.offsets[1] - patch.depth) < 1e-8);
+    assert(Math.abs(contact.offsets[0] - bare.offsets[0]) < 1e-8);
+  }
+  const dirt = city.edges.find(e => e.type & 8);
+  assert.equal(wear(dirt).patches.length, 0);
+  assert(Math.abs(reliefAt(dirt, 12, 1)) <= .02);
+  console.log('OK: stable road repairs, individual tyre contact and unchanged grade');
+}

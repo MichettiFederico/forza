@@ -7,6 +7,7 @@ Para Chromium instalá Playwright con `python -m pip install playwright` y `pyth
 - transmission comprueba la ausencia del selector, la secuencia M1 → N → M2 en la cabina, Q/E y LB/RB con joystick simulado.
 - start comprueba el clic en Jugar y un toque antes de completar la descarga de los módulos. Verifica que se llegue a General Pinto en M1.
 - keyboard comprueba inicio, aceleración, mapa, reversa y cámara sin Gamepad API.
+- roads guarda solo ciudad.png desde la cabina y rn226.png desde atrás. Para comparar el pavimento, ejecutá `python tests/run.py roads` antes y después de cada cambio y conservá las capturas anteriores fuera de artifacts.
 - exterior abre la inspección con I, prueba el arrastre y captura frente, perfil, parte trasera y una unidad de tránsito en General Pinto con reloj y semilla fijos.
 - smoke comprueba arranque, caja manual, mapa, viaje, aceleración y recuperación con teclado al desconectar el joystick.
 - wheel conserva el nombre histórico. Verifica que el juego ignore un volante, acepta un joystick, marca y borra un destino y entra en reversa.

@@ -1,3 +1,4 @@
+import { wear } from '../maps/wear.js';
 import { roadProfile, shoulderInset } from '../maps/roadProfile.js';
 const T = THREE;
 export function pavement({
@@ -11,7 +12,7 @@ export function pavement({
   shade,
   shadows,
   rand,
-  roadDetail,
+  roadDetail, closeup,
   grassDetail,
 }) {
   // Orthographic ground atlas. Draw all outer edges before filling intersections.
@@ -79,8 +80,7 @@ export function pavement({
       if (finish <= start) continue;
       // Local coordinates are metres along the way and to its right. Seed by
       // endpoints, never by tile or load order, even for 600 m highway segments.
-      let seed = (Math.imul(e.a.x, 7919) ^ Math.imul(e.a.s, 104729) ^ e.b.x) >>> 0;
-      const noise = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+      const { patches, cover } = wear(e);
       c.save();
       c.transform(e.dx, e.ds, e.ds, -e.dx, e.a.x, e.a.s);
       c.lineCap = 'butt';
@@ -108,33 +108,17 @@ export function pavement({
         c.restore();
         continue;
       }
-      for (let x = start + 4 + noise() * 9; x < finish - 5; x += 9 + noise() * 16) {
-        const y = (noise() - 0.5) * (2 * w - 4);
-        if (noise() < 0.46) {
-          const length = 0.85 + noise() * 3, width = 0.5 + noise() * 1.35;
-          c.fillStyle = '#211e20aa';
-          c.fillRect(x, y, length, width);
-          c.fillStyle = noise() < 0.5 ? '#434247' : '#62605d';
-          c.fillRect(x + 0.12, y + 0.12, length - 0.24, width - 0.24);
-        }
-        c.beginPath();
-        c.moveTo(x, y);
-        let drift = y;
-        for (let j = 1; j <= 12; j++) {
-          drift += (noise() - 0.5) * 0.49;
-          c.lineTo(x + j * 0.34, drift);
-        }
-        c.lineWidth = 0.095;
-        c.strokeStyle = '#17171ad0';
-        c.stroke();
-      }
+      for (const { x, y, length, width, depth } of patches)
+        band(y, width, depth > 0 ? '#39393b99' : '#645f5899', x, x + length);
       if (urban && finish - start > 22) {
         for (const side of [-1, 1]) {
           const y = side * (w - 0.37), x = side < 0 ? start + 5 : finish - 6;
           band(y, 0.57, '#242328', x, x + 1);
           for (let k = 1; k < 5; k++) band(y, 0.45, '#888580', x + k * 0.2, x + k * 0.2 + 0.08);
         }
-        const x = start + (finish - start) * 0.43;
+      }
+      if (cover !== null) {
+        const x = cover;
         for (const [r, color] of [[0.48, '#77736d'], [0.39, '#222124'], [0.29, '#464344']]) {
           c.beginPath();
           c.arc(x, -0.42, r, 0, 7);
@@ -202,6 +186,10 @@ export function pavement({
   g.anisotropy = 4;
   const roadMat = new T.MeshBasicMaterial({ map: g });
   roadMat.onBeforeCompile = (sh) => {
+    sh.uniforms.grit = { value: closeup.grit };
+    sh.uniforms.driver = { value: closeup.player };
+    sh.uniforms.nearMap = { value: closeup.map };
+    sh.uniforms.nearCenter = { value: closeup.center };
     sh.uniforms.detail = { value: roadDetail };
     sh.uniforms.grassDetail = { value: grassDetail };
     sh.vertexShader = 'varying vec3 toEye;\n' + sh.vertexShader.replace(
@@ -209,20 +197,28 @@ export function pavement({
       '#include <project_vertex>\n toEye=cameraPosition-(modelMatrix*vec4(position,1.)).xyz;',
     );
     sh.fragmentShader =
-      'varying vec3 toEye; uniform sampler2D detail,grassDetail;\n' +
+      'varying vec3 toEye; uniform sampler2D detail,grassDetail,nearMap,grit; uniform vec2 nearCenter,driver;\n' +
       sh.fragmentShader.replace(
         '#include <map_fragment>',
         `#include <map_fragment>
+    vec2 world=(cameraPosition.xz-toEye.xz)*vec2(1.,-1.);
+    vec2 local=(world-nearCenter)/64.+.5;
+    float nearWeight=1.-smoothstep(11.,22.,length(world-driver));
+    vec4 relief=texture2D(nearMap,local);
+    diffuseColor.rgb=mix(diffuseColor.rgb,relief.rgb,relief.a*nearWeight);
     vec2 uvRoad=vMapUv*30.;
     vec3 grain=texture2D(detail,uvRoad).rgb;
     float g=smoothstep(.02,.10,diffuseColor.g-max(diffuseColor.b,diffuseColor.r*.82));
     float stone=texture2D(detail,vec2(vMapUv.y,-vMapUv.x)*7.).r;
     float asphalt=1.-smoothstep(.006,.045,abs(diffuseColor.r-diffuseColor.b));
+    float fine=texture2D(grit,vMapUv*38.).r;
     grain=grain*.85+vec3(stone*.36-.095);
+    grain+=vec3((fine-.5)*.96*nearWeight*asphalt);
     vec3 natural=texture2D(grassDetail,vMapUv*18.).rgb;
     diffuseColor.rgb*=mix(clamp(.26+grain*1.55,.53,1.43),clamp(.16+natural*1.89,.38,1.55),g);
     float grazing=pow(1.-clamp(abs(normalize(toEye).y),0.,1.),4.);
-    diffuseColor.rgb+=vec3(.022,.025,.031)*asphalt*grazing*(.6+stone);`,
+    float sheen=clamp(.52+stone+(.5-fine)*1.7,.15,1.3);
+    diffuseColor.rgb+=vec3(.022,.025,.031)*asphalt*grazing*sheen;`,
       );
   };
   return { g, roadMat };
