@@ -13,17 +13,167 @@ function contains(poly, x, y) {
       inside = !inside;
   return inside;
 }
+// Distant ridges use the same 50 m elevation samples as the streets.
+// Keep a single indexed patch and move it in whole grid cells, never with
+// the camera. x is east and the renderer's negative Z is north.
+function relief({ scene, mesh }, detail) {
+  const T = THREE, cells = 160, step = 50;
+  const geometry = new T.PlaneGeometry(cells * step, cells * step, cells, cells);
+  const pos = geometry.attributes.position;
+  const material = new T.ShaderMaterial({
+    uniforms: { detail: { value: detail } },
+    vertexShader: `varying vec3 world;
+      varying float exposure;
+      void main() {
+        world=position;
+        exposure=dot(normal,normalize(vec3(.65,.55,-.52)));
+        vec4 clip=projectionMatrix*viewMatrix*vec4(position,1.);
+        // Reserve the last depth interval behind the detailed 410 m scene.
+        // Preserve perspective and relative depth out to the farthest corner.
+        clip.z=1.000005*clip.w-.04;
+        gl_Position=clip;
+      }`,
+    fragmentShader: `uniform sampler2D detail;
+      varying vec3 world;
+      varying float exposure;
+      void main() {
+        float r=length(world.xz-cameraPosition.xz);
+        if(r<170.) discard;
+        vec3 grain=texture2D(detail,world.xz*.0031).rgb;
+        grain*=.68+.72*texture2D(detail,world.xz*.013).g;
+        vec3 cover=mix(vec3(.26,.31,.19),vec3(.55,.47,.31),
+          smoothstep(.15,.54,grain.g));
+        vec3 terrain=cover*(.59+.85*exposure)+grain*.12;
+        float haze=.24+.69*smoothstep(300.,3500.,r);
+        vec3 air=mix(vec3(.74,.66,.55),vec3(.89,.68,.54),smoothstep(600.,3500.,r));
+        gl_FragColor=vec4(mix(terrain,air,haze),1.);
+      }`,
+  });
+  const patch = mesh(scene, geometry, material);
+  patch.frustumCulled = false;
+  patch.renderOrder = 6;
+  let east = Infinity, north = Infinity;
+  return {
+    update(x, s) {
+      if (Math.abs(x - east) < 450 && Math.abs(s - north) < 450) return;
+      east = Math.round(x / step) * step;
+      north = Math.round(s / step) * step;
+      for (let j = 0, k = 0; j <= cells; j++) {
+        const y = north + (cells / 2 - j) * step;
+        for (let i = 0; i <= cells; i++, k++) {
+          const u = east + (i - cells / 2) * step;
+          pos.setXYZ(k, u, height(u, y), -y);
+        }
+      }
+      pos.needsUpdate = true;
+      geometry.computeVertexNormals();
+    },
+    dispose() {
+      scene.remove(patch);
+      geometry.dispose();
+      material.dispose();
+    },
+  };
+}
+
+// One distant skyline pass. Street centerlines are measured, individual
+// trees and roof sizes are illustrative. Do not consume the local scenery RNG.
+function skyline(scene, track, foliage, atlas) {
+  const T = THREE, positions = [], features = [];
+  let seed = 703;
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  for (const e of track.edges) {
+    for (let u = random() * 18; u < e.len; u += 18) {
+      const offset = (random() < 0.5 ? -1 : 1) * (e.width + 6);
+      const x = e.a.x + u * e.dx + e.ds * offset;
+      const s = e.a.s + u * e.ds - e.dx * offset;
+      const wooded = s < -1550 || Math.hypot(x + 65, s + 1333) < 150 || (e.type & 8);
+      const tree = random() < (wooded ? 0.94 : 0.36);
+      const h = tree ? 7 + 10 * random() : 5 + (x*x + s*s < 900000 ? 23 : 7) * random() ** 3;
+      positions.push(x, height(x, s) + h * 0.38, -s);
+      features.push(tree ? -h : h, random());
+    }
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('feature', new T.Float32BufferAttribute(features, 2));
+  const viewport = new T.Vector4();
+  const material = new T.ShaderMaterial({
+    uniforms: { viewport: { value: viewport }, trees: { value: null }, fronts: { value: atlas } },
+    vertexShader: `attribute vec2 feature;
+      uniform vec4 viewport;
+      varying vec2 style;
+      varying float range;
+      void main(){
+        style=feature;
+        range=length(position.xz-cameraPosition.xz);
+        if(range<300. || range>2750.) {
+          gl_Position=vec4(2.,2.,2.,1.);
+          gl_PointSize=1.;
+          return;
+        }
+        vec4 clip=projectionMatrix*viewMatrix*vec4(position,1.);
+        clip.z=1.000005*clip.w-.04;
+        gl_Position=clip;
+        float meters=max(abs(feature.x),feature.x>0.?14.:0.);
+        gl_PointSize=clamp(meters*viewport.w*.5*projectionMatrix[1][1]/max(1.,clip.w),1.,110.);
+      }`,
+    fragmentShader: `uniform sampler2D trees,fronts;
+      varying vec2 style;
+      varying float range;
+      void main(){
+        vec2 p=gl_PointCoord-.5;
+        vec3 col;
+        if(style.x<0.){
+          vec2 uv=vec2((floor(style.y*4.)+.5+p.x*.88)*.25,.75-p.y*.49);
+          vec4 crown=texture2D(trees,uv);
+          if(crown.a<.26) discard;
+          col=pow(crown.rgb,vec3(.455))*(.89-p.y*.32);
+        } else {
+          float h=min(1.,style.x/14.);
+          float width=.95-.32*step(15.,style.x);
+          if(abs(p.y)>.5*h || abs(p.x)>.5*width) discard;
+          float tile=floor(16.*style.y);
+          vec2 uv=vec2(mod(tile,4.),3.-floor(tile/4.))+.5+vec2(p.x/width,-p.y/h)*.96;
+          col=pow(texture2D(fronts,uv*.25).rgb,vec3(.455))*.87;
+          if(p.y<-.4*h) col*=vec3(.94,.74,.61);
+          if(p.x<-.18) col*=.65;
+        }
+        float fog=.2+.8*smoothstep(350.,2750.,range);
+        gl_FragColor=vec4(mix(col,vec3(.83,.68,.55),fog),1.);
+      }`,
+  });
+  const skyline = new T.Points(geometry, material);
+  skyline.frustumCulled = false;
+  skyline.renderOrder = 7;
+  skyline.onBeforeRender = (renderer) => {
+    renderer.getCurrentViewport(viewport);
+    material.uniforms.trees.value = foliage.map;
+  };
+  scene.add(skyline);
+  return () => {
+    scene.remove(skyline);
+    geometry.dispose();
+    material.dispose();
+  };
+}
+
 export function district(w, t) {
   const T = THREE,
     { mesh, scene, cam, texture, grove, cube } = w;
   const blocks = new Map();
   const grassDetail = new T.TextureLoader().load(groundSource);
   grassDetail.wrapS = grassDetail.wrapT = T.RepeatWrapping;
+  const hills = relief(w, grassDetail);
   const roadDetail = new T.TextureLoader().load(asphaltSource);
   roadDetail.wrapS = roadDetail.wrapT = T.RepeatWrapping;
   const atlas = new T.TextureLoader().load(new URL('./tandil.webp', import.meta.url).href);
   atlas.colorSpace = T.SRGBColorSpace;
   atlas.anisotropy = 4;
+  const releaseSkyline = skyline(scene, t, w.foliage, atlas);
   const walls = new T.MeshBasicMaterial({ map: atlas, vertexColors: true, side: T.DoubleSide });
   const solid = new T.MeshLambertMaterial({ color: 0xffffff });
   const panorama = new T.TextureLoader().load(new URL('./lago.webp', import.meta.url).href);
@@ -35,17 +185,16 @@ export function district(w, t) {
       uniforms: { image: { value: panorama } },
       side: T.BackSide,
       vertexShader:
-        'varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      // Fade the photographic shoreline into haze below the hills. Only the
-      // georeferenced reservoir mesh should provide open water in the scene.
+        'varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}',
+      // Use only the sky above the photographed ridgeline.
       fragmentShader: `uniform sampler2D image;
         varying vec3 ray;
         void main(){
           vec3 d=normalize(ray);
-          float v=.159+asin(clamp(d.y,-1.,1.))*.82;
-          vec3 sky=texture2D(image,vec2(.5+atan(d.x,-d.z)/3.14159,clamp(v,.145,.99))).rgb;
-          vec3 haze=mix(vec3(.816,.769,.706),vec3(.61,.57,.49),smoothstep(-.16,-.01,d.y));
-          gl_FragColor=vec4(mix(haze,sky,smoothstep(.14,.195,v)),1.);
+          float v=.375+asin(clamp(d.y,-1.,1.))*.69;
+          vec3 sky=texture2D(image,vec2(.5+atan(d.x,-d.z)/3.14159,clamp(v,.375,.99))).rgb;
+          vec3 haze=vec3(.89,.68,.54);
+          gl_FragColor=vec4(mix(haze,sky,smoothstep(-.02,.11,d.y)),1.);
         }`,
     }),
   );
@@ -292,6 +441,7 @@ export function district(w, t) {
   return {
     update(p) {
       animate(p);
+      hills.update(p.x, p.s);
       const x = Math.floor(p.x / size),
         y = Math.floor(p.s / size);
 
@@ -312,6 +462,8 @@ export function district(w, t) {
     },
     dispose() {
       for (const b of blocks.values()) b.release();
+      hills.dispose();
+      releaseSkyline();
       atlas.dispose();
       grassDetail.dispose();
       roadDetail.dispose();

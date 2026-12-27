@@ -80,3 +80,24 @@ export function manualCoupling(shift) {
 export function engineBraking(rpm, gear, throttle) {
   return 1.55 * clamp((rpm - 1050) / 2400, 0, 1) * (1 - throttle) ** 2 / Math.sqrt(gear);
 }
+
+// The truck is already rotated onto the road tangent. Only deviations from
+// this plane compress the springs. Positive local z points forward here.
+export function roadProfile(track, x, s, yaw) {
+  const sn = Math.sin(yaw), cs = Math.cos(yaw);
+  const sample = (side, z) => {
+    const wx = x + cs * side + sn * z;
+    const ws = s - sn * side + cs * z;
+    return track.elevation ? track.elevation(wx, ws) : track.height(wx, ws);
+  };
+  const base = sample(0, 0), front = sample(0, 2), rear = sample(0, -2);
+  const rise = (front - rear) / 4;
+  const bank = (sample(2, 0) - sample(-2, 0)) / 4;
+  const offsets = [];
+  for (const z of [1.64, -1.47]) {
+    for (const side of [-0.904, 0.904]) {
+      offsets.push(sample(side, z) - base - rise * z - bank * side);
+    }
+  }
+  return { offsets, curvature: (front + rear - 2 * base) / (4 * (1 + rise * rise) ** 1.5) };
+}

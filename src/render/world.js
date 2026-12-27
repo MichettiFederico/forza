@@ -152,6 +152,7 @@ export function createWorld(track) {
       rand,
       canopy,
       grove,
+      foliage,
       grass,
       asphalt,
     };

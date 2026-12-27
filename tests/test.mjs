@@ -254,3 +254,17 @@ assert(engineBraking(3000, 2, 0) > engineBraking(3000, 5, 0));
   assert.equal(first.engineLoad + first.spin, 0);
   console.log('OK: manual overrun, clutch take-up, Dique arrival and reset');
 }
+
+import { roadProfile } from '../src/vehicle/realism.js';
+{
+  const ramp = { height: (x, s) => 40 + 0.18 * x - 0.12 * s };
+  for (const heading of [0, Math.PI / 2, -0.73, Math.PI]) {
+    const profile = roadProfile(ramp, 18, -9, heading);
+    assert(profile.offsets.every((d) => Math.abs(d) < 1e-10));
+    assert(Math.abs(profile.curvature) < 1e-10);
+  }
+  const crest = { height: (x) => -0.01 * x * x };
+  assert(roadProfile(crest, 0, 0, Math.PI / 2).curvature < -0.019);
+  assert.equal(Math.abs(roadProfile(crest, 0, 0, 0).curvature), 0);
+  console.log('OK: no spring preload on planar slopes, directional crest response');
+}

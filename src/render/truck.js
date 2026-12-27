@@ -245,7 +245,8 @@ export function truck(w) {
     function wheelContact() {
       const cs = cos(yaw),
         sn = sin(yaw),
-        rise = grade(s) * cs;
+        rise = Math.tan(car.rotation.x),
+        bank = Math.tan(car.rotation.z);
       let nose = 0,
         back = 0,
         left = 0,
@@ -258,10 +259,9 @@ export function truck(w) {
         const distance = urban ? 0 : abs(wheelX - road(z));
         const rough = clamp((distance - 4.62) * 2, 0, 1);
         const ripple = 0.0021 * sin(z * 2.3) + rough * (0.019 * sin(z * 4.5) + 0.009 * sin(z * 12.3));
-        const terrain = p.track.elevation
-          ? p.track.elevation(wheelX, z) - altitude
-          : pavement(z) - hill(s) + wz * rise;
-        const h = urban ? ripple : terrain + ripple;
+        const ground = urban ? p.track.height(wheelX, z)
+          : p.track.elevation ? p.track.elevation(wheelX, z) : pavement(z);
+        const h = clamp(ground - altitude + wz * rise - wx * bank, -0.14, 0.14) + ripple;
         w.position.y = 0.404 + h;
         if (wz < 0) nose += h;
         else back += h;

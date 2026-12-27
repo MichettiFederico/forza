@@ -47,6 +47,8 @@ export function place(p, x, s, align = false) {
     p.heave =
       0;
   p.engineLoad = p.spin = 0;
+  p.wheelTravel = [0, 0, 0, 0];
+  p.wheelVelocity = [0, 0, 0, 0];
   p.previousGear = p.gearNow = 1;
   p.started = false;
   p.keys = {};
@@ -107,7 +109,7 @@ export const city = {
     nombre: 'Buenos Aires',
     semilla: 596,
     niebla: 0xd0c4b4,
-    densidad: 0.0045,
+    densidad: 0.0024,
     sol: 0xffe5c1,
     pasto: 0xa0a677,
   },

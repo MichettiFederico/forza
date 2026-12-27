@@ -31,7 +31,9 @@ with sync_playwright() as pw:
         print(name, flush=True)
     page.goto(url)
     page.click('[data-race="0"]')
-    page.wait_for_function("document.querySelector('#home').offsetWidth===0")
+    page.wait_for_function("document.querySelector('#home').offsetWidth===0 || document.querySelector('#desc').textContent.includes('Error al iniciar')")
+    if page.locator('#home').is_visible():
+        raise RuntimeError(page.inner_text('#desc'))
     snap('ciudad')
     page.keyboard.press('i')
     snap('inspeccion')

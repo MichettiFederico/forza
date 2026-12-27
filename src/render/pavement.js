@@ -54,18 +54,35 @@ export function pavement({
     }
     c.lineCap = 'round';
     for (const e of list) stroke(e, e.width * 2 + 6.5, e.type & 8 ? '#a28d65' : '#b7aa97');
-    for (const e of list) stroke(e, e.width * 2 + 0.65, '#ddd0bb');
+    // Bake concrete joints and gutter shadows before filling the streets so
+    // intersections stay open. Distances are in metres, including dash spacing.
+    c.lineCap = 'butt';
+    c.setLineDash([0.13, 1.87]);
+    for (const e of list) {
+      if (e.type & 8) continue;
+      for (const side of [-1, 1]) stroke(e, 2.82, '#70635288', side * (e.width + 1.8));
+    }
+    c.setLineDash([]);
+    c.lineCap = 'round';
+    for (const e of list) {
+      if (e.type & 8) continue;
+      stroke(e, e.width * 2 + 0.88, '#d4c4ad');
+      stroke(e, e.width * 2 + 0.48, '#39373a');
+    }
     for (const e of list) stroke(e, e.width * 2, e.type & 8 ? '#ae815b' : '#535354');
     c.lineCap = 'butt';
     for (const e of list) {
       if (e.type & 8) continue;
-      for (const d of [-1, 1]) stroke(e, 0.18, '#dad6c4', d * (e.width - 0.39));
+      for (const d of [-1, 1]) {
+        stroke(e, 0.38, '#211e2155', d * (e.width - 0.2));
+        if ((e.type & 3) === 2) stroke(e, 0.16, '#dad6c497', d * (e.width - 0.55));
+      }
       if (!(e.type & 4)) {
         c.setLineDash([4, 5]);
         stroke(e, 0.19, '#fac455');
         c.setLineDash([]);
       }
-      if (e.len > 20 && e.a.links.length > 1) {
+      if (e.len > 20 && e.a.links.some(({ e: other }) => other.name !== e.name)) {
         for (let j = -e.width + 1; j < e.width; j += 1.1) {
           const x = e.a.x + e.dx * 8 + e.ds * j,
             s = e.a.s + e.ds * 8 - e.dx * j;
