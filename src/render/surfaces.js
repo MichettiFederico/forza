@@ -61,7 +61,8 @@ export function createSurfaces(texture, rand, bioma) {
     material.customProgramCacheKey = () => String(wetness);
   }
 
-  glints(asphalt, 0.56);
+  // Dry asphalt: keep grazing highlights subtle until weather drives wetness.
+  glints(asphalt, 0.16);
   return { asphalt, grass, dirt };
 }
 export function loadSurfaces(texture, asphalt, grass, filter) {
@@ -98,14 +99,20 @@ export function loadSurfaces(texture, asphalt, grass, filter) {
         g.addColorStop(pos, col);
       c.fillStyle = g;
       c.fillRect(0, 0, w, h);
+      // Stable paint wear, independent of load order and browser session.
+      let paintSeed = 71237;
+      const paintRandom = () => {
+        paintSeed = (paintSeed * 16807) % 2147483647;
+        return paintSeed / 2147483647;
+      };
       for (const x of [38, 974, 498, 516]) {
         c.fillStyle = x === 498 || x === 516 ? '#e5ac42' : '#ece8dd';
         c.globalAlpha = 0.89;
         c.fillRect(x, 0, 10, h);
         c.fillStyle = '#32333a';
         for (let k = 0; k < 1750; k++) {
-          c.globalAlpha = 0.1 + Math.random() * 0.38;
-          c.fillRect(x + Math.random() * 10, Math.random() * h, Math.random() * 2.5, Math.random() * 4);
+          c.globalAlpha = 0.1 + paintRandom() * 0.38;
+          c.fillRect(x + paintRandom() * 10, paintRandom() * h, paintRandom() * 2.5, paintRandom() * 4);
         }
       }
     });
