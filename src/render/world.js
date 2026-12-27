@@ -15,8 +15,11 @@ export function createWorld(track) {
   }
   scene.fog = new T.FogExp2(bioma.niebla, bioma.densidad);
   if (bioma.cielo) $('sky').style.backgroundImage = 'url(' + bioma.cielo + ')';
-  scene.add(new T.HemisphereLight(0xfff8ed, 0xaf9286, 1.45));
-  const sun = new T.DirectionalLight(bioma.sol, 2.2);
+  // Overcast maps have softer, cooler ambient light and less direct sun.
+  const overcast = Boolean(bioma.lluvia);
+  const sunlight = overcast ? 0.85 : 2.2;
+  scene.add(new T.HemisphereLight(overcast ? 0xdce8f4 : 0xfff8ed, 0x9e9688, overcast ? 1.65 : 1.35));
+  const sun = new T.DirectionalLight(overcast ? 0xe3eaf2 : bioma.sol, sunlight);
   sun.position.set(6, 5, -6);
   scene.add(sun);
   const flat = (color) => new T.MeshBasicMaterial({ color }),
@@ -297,7 +300,7 @@ export function createWorld(track) {
     if (track.openWorld) syncSectors(s);
     gates.visible = p.racing;
     for (const [a, group] of sectors) group.visible = a < s + 410 && a + 150 > s - 410;
-    sun.intensity = 2.2 * canopy(s);
+    sun.intensity = sunlight * (overcast ? 0.85 + 0.15 * canopy(s) : canopy(s));
     route.visible = p.options.line && p.racing;
     if (!route.visible) return;
     let count = 0;
