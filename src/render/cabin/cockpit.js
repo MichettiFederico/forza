@@ -15,7 +15,7 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
   const wet = !!p.track.bioma.lluvia;
 
   const world = new T.Scene(),
-    eye = new T.PerspectiveCamera(55, 16 / 9, 8, 1300);
+    eye = new T.PerspectiveCamera(59, 16 / 9, 8, 1300);
   const fixed = new T.Group(),
     rim = new T.Group(),
     column = new T.Group();
@@ -99,7 +99,10 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
   const firstExtra = fixed.children.length;
   const stick = new T.Group();
   unit.add(stick);
+  const paddles = new T.Group();
+  rim.add(paddles);
   trim({
+    paddles,
     stick,
     block,
     ring,
@@ -134,7 +137,7 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
   };
   const brakePedal = makePedal(-72, 37, metal);
   const acceleratorPedal = makePedal(-23, 25, metal);
-  block(-112, -263, -306, 28, 48, 7, rubberized, 3, pedalAssembly);
+  const clutchPedal = makePedal(-121, 35, metal);
   surround.add(...fixed.children.slice(firstExtra));
   // A native render target avoids GPU readback and a second canvas upload.
   // Passenger-side fascia beyond the default field of view.
@@ -172,29 +175,35 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
   let pedalGasVisual = 0;
   let pedalBrakeVisual = 0;
   let steeringVibration = 0;
-  let seatVertical = 0;
-  let seatLongitudinal = 0;
-  let seatLateral = 0;
-  let seatRoll = 0;
-  let seatPitch = 0;
+
   const updateDisplays = displays({ p, ctx, nc, lcd, nav, needles });
   const wingScene = new T.Scene(),
     wingCam = new T.OrthographicCamera(0, 1000, 563, 0, 0.1, 10);
   wingCam.position.z = 1;
   for (const side of [-1, 1]) {
-    const g = new T.PlaneGeometry(42, 104);
+    const g = new T.PlaneGeometry(37, 82);
     const uv = g.attributes.uv;
     for (let j = 0; j < uv.count; j++) uv.setX(j, 0.5 - side * 0.322 + (0.5 - uv.getX(j)) * 0.128);
     mesh(
       wingScene,
       g,
       new T.MeshBasicMaterial({ map: target.texture, color: 0xb6c7d8 }),
-      500 + side * 484,
+      500 + side * 485,
       563 - (244 * 0.93 + 563 * 0.07),
       0,
     );
   }
+  // Sample the middle of the same rear pass as the door mirrors.
+  const rearGlass = new T.PlaneGeometry(170, 43);
+  const mirrorUv = rearGlass.attributes.uv;
+  for (let i = 0; i < mirrorUv.count; i++) {
+    mirrorUv.setXY(i, 0.5 + (0.5 - mirrorUv.getX(i)) * 0.68,
+      0.5 + (mirrorUv.getY(i) - 0.5) * 0.61);
+  }
+  mesh(wingScene, rearGlass, new T.MeshBasicMaterial({ map: target.texture, color: 0xd2dfe6 }),
+    500, 563 - 40, 0);
   const panorama = panoramicCabin(p, nav.image, glassLayer, wipe);
+  let lastStreetX = Infinity, lastStreetS = Infinity;
   function renderMirror() {
     const {
       cap,
@@ -208,29 +217,35 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
       heave = 0,
       lateral = 0,
       angular = 0,
-      wheelTravel = [0, 0, 0, 0],
       options: { quality },
     } = p;
     const live = quality !== 1 && (quality !== 0 || cap > 800);
-    mirror.visible = live;
     const ultra = quality === 3;
     const width = ultra ? 1056 : 352;
     if (target.width !== width) {
       target.setSize(width, ultra ? 300 : 100);
       last = -1;
     }
-    if ((!live && !p.options.panorama) || (time >= last && time - last < (ultra ? 1 / 30 : 0.1))) return;
+
+    if (last > 0 && time >= last && time - last < (ultra ? 1 / 30 : live ? 0.1 : 0.2) &&
+        Math.abs(x - lastStreetX) + Math.abs(s - lastStreetS) < 5) return;
+    lastStreetX = x;
+    lastStreetS = s;
     last = time;
     const cs = cos(yaw),
       sn = sin(yaw),
       show = opponent.visible;
+    const rearX = x - sn * 2.8, rearS = s - cs * 2.8;
+    const slopeBehind = p.track.urban
+      ? p.track.gradient(rearX, rearS, yaw)
+      : grade(s) * cs;
     rear.position.set(
-      x - sn * 2.8 + clamp(lateral, -3, 3) * 0.018,
-      (p.track.urban ? p.track.height(x, s) : hill(s)) + 1.62 + grade(s) * cs * 2.8 + heave * 0.18,
-      -s + cs * 2.8,
+      rearX + clamp(lateral, -3, 3) * 0.018,
+      (p.track.urban ? p.track.height(rearX, rearS) : hill(rearS)) + 1.62 + heave * 0.18,
+      -rearS,
     );
     // The rear-view mirror follows chassis pitch and roll instead of staying level.
-    rear.rotation.set(-0.095 - grade(s) * cs + pitch * 0.12, PI - yaw - angular * 0.012, roll * 0.08, 'YXZ');
+    rear.rotation.set(-0.095 - slopeBehind + pitch * 0.12, PI - yaw - angular * 0.012, roll * 0.08, 'YXZ');
     opponent.visible = p.racing && foe < s - 2 && foe > s - 146;
     const savedRotation = opponent.rotation.clone(),
       savedPosition = opponent.position.clone();
@@ -293,6 +308,9 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
       const pedalGas = pedalBrake > 0 ? 0 : p.keys.KeyW || p.keys.ArrowUp ? 1 : (p.pad?.gas ?? 0);
       pedalGasVisual += (pedalGas - pedalGasVisual) * response;
       pedalBrakeVisual += (pedalBrake - pedalBrakeVisual) * response;
+      paddles.visible = !p.options.manual;
+      clutchPedal.visible = p.options.manual;
+      clutchPedal.rotation.x = 0.36 * Math.min(1, u * 6, (1 - u) * 3);
       acceleratorPedal.rotation.x = -0.16 * pedalGasVisual;
       brakePedal.rotation.x = 0.19 * pedalBrakeVisual;
       const engineVibration = (0.22 + (rpm / 4600) * 0.78) * (0.35 + (p.engineLoad ?? 0) * 0.9);
@@ -325,7 +343,7 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
       renderer.clearDepth();
       renderer.render(wingScene, wingCam);
       renderer.autoClear = true;
-      panorama.draw(speed, rpm, rim.rotation.z, stick.rotation, wet);
+      panorama.draw(speed, rpm, rim.rotation.z, stick.rotation, wet, pedalGasVisual, pedalBrakeVisual, clutchPedal.rotation.x / 0.36);
       return;
     }
     renderMirror();
@@ -338,7 +356,7 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
       accel * 0.82,
     );
     eye.rotation.set(
-      -0.103 + pitch * 0.16 + look.tilt + cabinVibration * 0.0008,
+      -0.144 + pitch * 0.16 + look.tilt + cabinVibration * 0.0008,
       -aim - look.pan,
       roll * 0.11 + cabinVibration * 0.0005,
       'YXZ',

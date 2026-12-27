@@ -19,6 +19,7 @@ export function trim({
   fixed,
   stick,
   rim,
+  paddles,
 }) {
   const T = THREE,
     cognac = new T.MeshPhongMaterial({ color: 0x292c2f, shininess: 16 }),
@@ -83,9 +84,9 @@ export function trim({
   for (const x of [-10, 0, 10]) block(x, 80, 24, 1, 5, 1, metal, 0, stick);
   // Stalks, paddle shifters and wheel controls.
   for (const side of [-1, 1]) {
-    block(side * 68, 19, -15, 12, 46, 6, graphite, 3, rim).rotation.z = side * 0.25;
-    block(side * 68, 32, -11, 6, 1, 1, silver, 0, rim);
-    if (side === 1) block(68, 32, -11, 1, 6, 1, silver, 0, rim);
+    block(side * 68, 19, -15, 12, 46, 6, graphite, 3, paddles).rotation.z = side * 0.25;
+    block(side * 68, 32, -11, 6, 1, 1, silver, 0, paddles);
+    if (side === 1) block(68, 32, -11, 1, 6, 1, silver, 0, paddles);
     label(side < 0 ? 'SET    +    RES' : '<    OK    >', side * 57, 4, 12.25, 29, 6, rim);
     block(side * 96, -166, -359, 38, 15, 19, plastic, 7).rotation.z = side * 0.18;
   }

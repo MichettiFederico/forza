@@ -19,10 +19,10 @@ export function wheel({
   badge,
 }) {
   // Steering column and multifunction wheel, hand grips, double stitching.
-  column.position.set(0, -149, -305);
+  column.position.set(0, -147, -295);
   bar([0, -166, -421], [0, -149, -306], 19, plastic);
-  column.scale.x = 1.15;
-  column.rotation.x = -0.29;
+  column.scale.set(1.21, 1.085, 1);
+  column.rotation.x = -0.22;
   ring(89, 10.4, leather, 0, 0, 0, rim, 100);
   ring(80.2, 1.15, rubberized, 0, 0, 4.9, rim, 96);
   for (let i = 0; i < 144; i++) {
@@ -35,6 +35,12 @@ export function wheel({
       rim,
     );
   }
+  // Stitch return along the inner leather seam, following the rim as it turns.
+  for (let i = 0; i < 128; i++) {
+    const a = i * PI / 64;
+    bar([81.5 * cos(a), 81.5 * sin(a), 7.6],
+      [83.1 * cos(a + 0.022), 83.1 * sin(a + 0.022), 8.8], 0.28, thread, rim);
+  }
   const keyLine = flat(0xe2e0d9);
   for (const side of [-1, 1]) {
     const grip = mesh(rim, new T.SphereGeometry(1, 18, 14), leather, side * 82, 13, 0);
@@ -45,7 +51,7 @@ export function wheel({
     block(side * 57, 4, 7.7, 32, 17, 4, graphite, 2, rim);
     for (let i = -1; i <= 1; i++) {
       block(side * 57 + i * 9, 4, 10, 8, 12, 2.8, plastic, 1, rim);
-      block(side * 57 + i * 9, 5, 11.6, 2.2, 0.65, 0.4, keyLine, 0, rim);
+      block(side * 57 + i * 9, 9, 11.6, 4, 0.38, 0.4, graphite, 0, rim);
     }
     block(side * 22, -54, 1, 10, 62, 9, graphite, 4, rim).rotation.z = side * 0.24;
     block(side * 68, 6, -59, 65, 8, 10, plastic, 4, column).rotation.z = side * 0.15;
@@ -58,13 +64,27 @@ export function wheel({
 
   // Multifunction controls receive small tactile separators and scroll wheels.
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 3; i++)
-      block(side * 57, -2 + i * 6, 12.1, 33, 0.75, 0.8, keyLine, 0, rim);
-    ring(4.2, 1.05, metal, side * 77, -8, 11.5, rim, 32);
-    mesh(rim, new T.CircleGeometry(3.1, 24), piano, side * 77, -8, 12.5);
+    for (const offset of [-4.5, 4.5])
+      block(side * 57 + offset, 4, 11.5, 0.55, 11, 0.6, rubberized, 0, rim);
+    ring(3.4, 0.57, graphite, side * 75, -6, 9.5, rim, 32);
+    mesh(rim, new T.CircleGeometry(3.1, 24), piano, side * 75, -6, 10);
   }
 
-  block(0, 0, 6, 84, 70, 27, plastic, 13, rim);
+  // Tapered airbag cover, recessed seam and a small chamfer around the badge.
+  const pad = new T.Shape();
+  pad.moveTo(0, 31);
+  pad.bezierCurveTo(29, 31, 42, 20, 41, 8);
+  pad.bezierCurveTo(40, -6, 25, -32, 15, -35);
+  pad.quadraticCurveTo(0, -38, -15, -35);
+  pad.bezierCurveTo(-25, -32, -40, -6, -41, 8);
+  pad.bezierCurveTo(-42, 20, -29, 31, 0, 31);
+  const cover = new T.ExtrudeGeometry(pad, {
+    depth: 12, bevelThickness: 4, bevelSize: 3, bevelSegments: 5, curveSegments: 12,
+  });
+  mesh(rim, cover, leather, 0, 0, 4).scale.set(0.90, 0.90, 1);
+  const seam = mesh(rim, cover, piano, 0, 0, 0);
+  seam.scale.set(0.93, 0.93, 0.84);
+  ring(19.6, 0.8, graphite, 0, 1, 20, rim);
   ring(17.6, 1.6, metal, 0, 1, 20, rim);
   mesh(rim, new T.CircleGeometry(16.7, 48), new T.MeshBasicMaterial({ map: badge }), 0, 1, 21);
 }

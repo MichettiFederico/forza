@@ -15,3 +15,11 @@ El habitáculo conserva la geometría, los materiales y la silueta OEM de fábri
 - La butaca original acompaña heave, cabeceo, balanceo y aceleraciones con desplazamientos contenidos.
 
 La intensidad está limitada para evitar movimientos exagerados y preservar la lectura del instrumental y la comodidad visual.
+
+## Panorámica y cabina 3D
+
+La panorámica manual usa las piezas recortadas de manual.webp para el volante, los pedales y la palanca. Las escalas se dibujan una vez en dos lienzos auxiliares. El reflejo del tablero se prepara una vez y el brillo del vidrio cambia con la orientación. La lectura de velocidad, el mapa y la posición de los controles se actualizan durante la conducción.
+
+Los tres espejos panorámicos comparten una cámara trasera para limitar el coste. Cada uno muestra un recorte distinto de la misma toma. No hay tres puntos de vista independientes. La cámara toma la altura y pendiente detrás del vehículo y se actualiza tras un viaje rápido.
+
+En la vista 3D se usan materiales con microtextura, una cubierta de volante biselada y una lente sobre el navegador. El embrague y las levas se alternan según la caja. La caja de seis marchas es una opción de simulación del proyecto y no implica que sea la transmisión de serie de esa V6.

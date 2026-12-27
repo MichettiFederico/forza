@@ -58,7 +58,7 @@ export function dashboard({
   for (let i = -108; i < 112; i += 5) block(i, -91, -440, 3, 0.76, 1.25, thread);
   const needles = [];
   for (const side of [-1, 1]) {
-    const x = side * 73,
+    const x = side * 70,
       y = -136;
     ring(47, 3.5, plastic, x, y, -428);
     ring(44.1, 1.25, metal, x, y, -424);
@@ -69,6 +69,12 @@ export function dashboard({
       g.addColorStop(0.7, '#090a0b');
       g.addColorStop(1, '#45494c');
       c.fillStyle = g;
+      c.fillRect(0, 0, 384, 384);
+      const reflection = c.createLinearGradient(100, 0, 178, 335);
+      reflection.addColorStop(0, '#a7d6ff28');
+      reflection.addColorStop(.48, '#b3dfff08');
+      reflection.addColorStop(.5, '#0b142000');
+      c.fillStyle = reflection;
       c.fillRect(0, 0, 384, 384);
       c.translate(192, 192);
       c.fillStyle = '#e8e8e3';
@@ -98,8 +104,8 @@ export function dashboard({
         c.lineTo((big ? 151 : 162) * cos(a), (big ? 151 : 162) * sin(a));
         c.stroke();
         if (big) {
-          c.font = 'bold 24px Arial';
-          c.fillText(side < 0 ? i / 5 : i * 4, 132 * cos(a), 132 * sin(a));
+          c.font = 'bold 23px Arial';
+          c.fillText(side < 0 ? i / 5 : i * 4, 124 * cos(a), 124 * sin(a));
         }
       }
       c.font = 'bold 17px Arial';
@@ -170,6 +176,18 @@ export function dashboard({
   const nav = texture(512, 300, () => {}),
     nc = nav.image.getContext('2d');
   display(nav, 291, -171, -441, 144, 86);
+  const lens = texture(256, 150, (c) => {
+    const glow = c.createLinearGradient(0, 0, 77, 177);
+    glow.addColorStop(0, '#b4daf744');
+    glow.addColorStop(0.57, '#c9e4fa19');
+    glow.addColorStop(0.59, '#08131d08');
+    glow.addColorStop(1, '#09111d3d');
+    c.fillStyle = glow;
+    c.fillRect(0, 0, 256, 150);
+  });
+  const cover = display(lens, 291, -171, -440, 144, 86);
+  cover.material.transparent = true;
+  cover.material.depthWrite = false;
   for (const x of [214, 368]) {
     ring(6, 1.5, metal, x, -190, -437);
     ring(5, 1, plastic, x, -190, -436);

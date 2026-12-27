@@ -73,9 +73,12 @@ select{background:#172f43;color:white;padding:.3em}
 #inspectHelp{display:none}
 .inspect #inspectHelp{display:block;position:absolute;bottom:4%;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:7px;font-size:.85em;white-space:nowrap;background:#071322cf}
 .inspect :is(header,aside,section,footer,#stats,#readings,#tip,#guide,#split){display:none}
-.looking #tip{display:none}.driving #tip{top:19%;font-size:.83em;padding:.72em 1.5em;background:#061322bf;color:#fff;border-bottom:2px solid #dbff48}
-.driving aside{right:32%;top:2%}
-@media(max-aspect-ratio: 14/9){.driving #tip{top:31%}.driving aside{right:5%;top:20%}}
+.looking #tip{display:none}.driving #tip{top:auto;bottom:5%;left:80%;font-size:clamp(8px,.76vw,12px);padding:.72em 1.5em;background:#061322bf;color:#fff;border-bottom:2px solid #dbff48}
+.driving aside{right:16%;top:1.5%}
+.driving #tip{max-width:38vw;text-align:center;white-space:normal;line-height:1.45}
+.driving:not(.looking) #tip{bottom:3.7%}
+@media(min-aspect-ratio: 14/9){.driving:has(#panorama[style*="none"]) #tip{left:16%;max-width:28vw}}
+@media(max-aspect-ratio: 14/9){.driving #tip{top:auto;left:50%;bottom:6%}.driving aside{right:8%;top:1%}.driving #tip{max-width:85vw}}
 
 #menu{overflow:auto;overscroll-behavior:contain}
 #devices{padding:.85em 1em;background:#081622;margin-top:.7em;max-width:48em;line-height:1.5;letter-spacing:.04em}
