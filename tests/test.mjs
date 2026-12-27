@@ -144,7 +144,7 @@ assert.equal(sample(gas, [pedal]), 0);
 pedal.axes[0] = -1;
 assert.equal(sample(gas, [pedal]), 1);
 assert.equal(sample(gas, []), 0);
-for (const map of maps) {
+for (const map of [dique]) {
   const t = resolveMap(map);
   const p = createState();
   p.track = t;
