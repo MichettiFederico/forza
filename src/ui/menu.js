@@ -25,13 +25,14 @@ export function menu(p, start, resize) {
   };
 
   document.querySelector('#home .tag').textContent = 'TANDIL　 /　 ARGENTINA';
-  $('forecast').textContent =
-    map.bioma.nombre.toUpperCase() +
-    '　 /　' +
-    map.checkpoints.at(-1) / 1000 +
-    ' KM　 /　' +
-    map.checkpoints.length +
-    ' CONTROLES';
+  $('forecast').textContent = map.urban
+    ? map.places.length + ' DESTINOS　 /　 MUNDO CONTINUO　 /　 TANDIL, ARGENTINA'
+    : map.bioma.nombre.toUpperCase() +
+      '　 /　' +
+      map.checkpoints.at(-1) / 1000 +
+      ' KM　 /　' +
+      map.checkpoints.length +
+      ' CONTROLES';
   buttons[1].hidden = map.urban === true;
 
   function launch(i) {
