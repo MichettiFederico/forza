@@ -1,5 +1,6 @@
 """Comparable reference frames. Use only in tests, with deterministic time and RNG."""
 import os, sys
+from pad import install, tap, frame
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -29,41 +30,27 @@ with sync_playwright() as pw:
         if errors:
             raise RuntimeError(str(errors[:2])[:350])
         assert page.locator('#cab').is_visible(), 'Unexpected exterior fallback'
-        assert page.locator('#panorama').is_visible() == (name in ('manual', 'giro')), name
+        assert page.locator('#panorama').is_visible() == (name != 'interior3d'), name
         page.screenshot(path=dest / (name+".png"))
         print(name, flush=True)
+    install(page)
     page.goto(url)
-    page.click('[data-race="0"]')
+    tap(page, 0)
     page.wait_for_function("document.querySelector('#home').offsetWidth===0 || document.querySelector('#desc').textContent.includes('Error al iniciar')")
     if page.locator('#home').is_visible():
         raise RuntimeError(page.inner_text('#desc'))
-    snap('manual')
-    page.keyboard.press('Escape')
-    page.uncheck('[data-option=panorama]')
-    page.click('#resume')
-    snap('interior3d')
-    page.keyboard.press('Escape')
-    page.uncheck('[data-option=manual]')
-    page.click('#resume')
     snap('automatica')
-    page.keyboard.press('Escape')
-    page.check('[data-option=manual]')
-    page.click('#resume')
-    page.keyboard.press('Escape')
+    tap(page, 9)
     page.select_option('#destination','3')
     page.click('#travel')
     snap('pendiente')
-    page.keyboard.press('Escape')
-    page.check('[data-option=panorama]')
-    page.click('#resume')
-    page.keyboard.down('w')
-    page.keyboard.down('d')
-    for i in range(4):
-        page.evaluate("()=>new Promise(done=>{window.elapsed+=125; requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)))})")
+    page.evaluate('pad.buttons[7].value=1; pad.axes[0]=0.45')
+    for i in range(5):
+        page.evaluate("window.elapsed+=125")
+        frame(page)
     assert int(page.inner_text('#speed')) > 0
-    page.keyboard.press('e')
-    page.evaluate("window.elapsed+=115")
     snap('giro')
-    page.keyboard.up('d')
-    page.keyboard.up('w')
+    page.evaluate("pad.axes[2]=0.6; window.elapsed+=115")
+    frame(page)
+    snap('interior3d')
     browser.close()

@@ -1,6 +1,6 @@
 import { convoy } from '../render/convoy.js';
 import { applyQuality } from './quality.js';
-import { connectWheel } from './wheel.js';
+import { connectPad } from './wheel.js';
 import { createState, $ } from './state.js';
 import { run } from './loop.js';
 import { input } from './input.js';
@@ -57,9 +57,9 @@ function start(map, racing) {
     throw e;
   }
 }
-const ui = menu(p, start, resize);
-input(p, ui, resize);
-p.pollWheel = connectWheel(p);
+const ui = menu(p, start);
+input(p, ui);
+p.pollPad = connectPad(p, ui);
 window.onresize = resize;
 run(
   p,

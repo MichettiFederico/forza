@@ -1,165 +1,63 @@
-import { $, read, save } from './state.js';
-import { defaults, capture, readControls } from './bindings.js';
-import { shiftGear } from '../vehicle/physics.js';
+import { compatible, controls, axis } from './bindings.js';
+import { recover } from '../vehicle/physics.js';
+import { $ } from './state.js';
 
-const actions = {
-  turn: 'Dirección',
-  gas: 'Acelerador',
-  brake: 'Freno',
-  hand: 'Freno de mano',
-  down: 'Bajar marcha',
-  up: 'Subir marcha',
-};
-for (let n = 1; n <= 6; n++) actions['g' + n] = n + 'ª';
-function devices() {
-  try {
-    return Array.from(navigator.getGamepads?.() ?? []).filter((d) => d && d.connected !== false);
-  } catch {
-    return [];
-  }
-}
-export function connectWheel(p) {
-  const panel = $('devices'),
-    selector = $('device'),
-    hint = $('hintWheel'),
-    status = $('wheelState');
-  const buttons = {};
-  let pads = [],
-    device = null,
-    profile = {},
-    waiting = null,
-    last = null,
-    signature = null,
-    disabled = read('wheelOff', false);
-  function paint() {
-    for (const [k, button] of Object.entries(buttons)) {
-      const b = profile[k];
-      button.disabled = !device;
-      button.setAttribute('aria-pressed', String(waiting?.key === k));
-      button.lastChild.textContent =
-        waiting?.key === k ? '…' : b ? (b.axis ? 'E' : 'B') + (b.index + 1) : '—';
-    }
-    $('resetWheel').disabled = !device;
-    status.textContent = !navigator.getGamepads
-      ? 'API no disponible'
-      : !pads.length
-        ? 'Sin detectar'
-        : disabled
-          ? 'Desactivado'
-          : !profile.turn
-            ? 'Calibrar'
-            : 'Conectado';
-  }
-  function cancel() {
-    waiting = null;
-    hint.textContent = '';
-    paint();
-  }
-  function select() {
-    device = disabled
-      ? null
-      : (pads.find((d) => d.id === read('wheelId', '')) ??
-        pads.find((d) => /wheel|volante|g29|g920|g923|thrustmaster|fanatec|moza/i.test(d.id)) ??
-        pads[0] ??
-        null);
-    selector.value = device ? String(device.index) : 'off';
-    profile = device ? read('wheel:' + device.id, defaults(device)) : {};
-    last = null;
-    cancel();
-  }
-  selector.onchange = () => {
-    disabled = selector.value === 'off';
-    save('wheelOff', disabled);
-    if (!disabled) save('wheelId', pads.find((d) => String(d.index) === selector.value).id);
-    select();
-  };
-  for (const [key, label] of Object.entries(actions)) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.id = 'bind-' + key;
-    button.append(label, document.createElement('span'));
-    $(key.startsWith('g') && key !== 'gas' ? 'gearSlots' : 'bindings').append(button);
-    buttons[key] = button;
-    button.onclick = () => {
-      if (waiting?.key === key) return cancel();
-      waiting = { key, listen: capture(key, pads) };
-      hint.textContent =
-        key === 'turn'
-          ? 'Girá todo a la derecha y volvé al centro.'
-          : key === 'gas' || key === 'brake'
-            ? 'Pisá a fondo y soltá el pedal.'
-            : 'Pulsá la leva o el botón. Para palanca, engraná la marcha.';
-      paint();
-    };
-  }
-  $('resetWheel').onclick = () => {
-    profile = defaults(device);
-    save('wheel:' + device.id, profile);
-    cancel();
-  };
-  panel.ontoggle = () => {
-    if (!panel.open) cancel();
-  };
-  function display(current) {
-    const label = (vals) => vals.map((n) => Math.round(n * 100) + '%');
-    const [turn, gas, brake] = label([current.turn, current.gas, current.brake]);
-    const meters =
-      'Giro ' +
-      turn +
-      ' · Gas ' +
-      gas +
-      ' · Freno ' +
-      brake +
-      (current.slot ? ' · ' + current.slot + 'ª' : current.up ? ' · +' : current.down ? ' · −' : '');
-    if ($('metersWheel').textContent !== meters) $('metersWheel').textContent = meters;
-    if (!waiting) return;
-    const binding = waiting.listen(pads);
-    if (!binding) return;
-    const key = waiting.key;
-    for (const [other, b] of Object.entries(profile)) {
-      if (b.id === binding.id && b.index === binding.index && b.axis === binding.axis) {
-        const shared =
-          b.axis &&
-          ['brake', 'gas'].includes(other) &&
-          ['brake', 'gas'].includes(key) &&
-          (b.peak - b.rest) * (binding.peak - binding.rest) < 0;
-        if (!shared) delete profile[other];
-      }
-    }
-    profile[key] = binding;
-    save('wheel:' + device.id, profile);
-    cancel();
-    hint.textContent =
-      actions[key] +
-      ' asignado. ' +
-      (p.options.manual ? '' : 'Activá Caja manual para usar los cambios.');
-  }
-  return () => {
-    pads = devices();
-    const sig = pads.map((d) => d.index + '|' + d.id).join(';');
-    if (signature !== sig) {
-      signature = sig;
-      selector.replaceChildren(
-        new Option('Solo teclado', 'off'),
-        ...pads.map((d) => new Option(d.id, String(d.index))),
-      );
-      select();
-    }
-    const current = device ? readControls(profile, pads) : null;
-    if (p.home || p.paused || p.done) {
+export function connectPad(p, ui) {
+  let active, previous = [], lastTime = 0;
+  return now => {
+    const dt = Math.min(0.08, Math.max(0, (now - lastTime) / 1000));
+    lastTime = now;
+    let pads;
+    try { pads = Array.from(navigator.getGamepads?.() || []).filter(compatible); }
+    catch { pads = []; }
+    const pad = (!p.home && pads.find(d => d.index === active)) ||
+      pads.find(d => d.buttons.some(b => b.pressed)) || pads[0];
+    if (!pad || (!p.home && active != null && active !== pad.index)) {
+      if (!p.home && !p.paused) ui.pause();
+      active = null;
+      previous = [];
       p.pad = null;
-      if (p.paused && panel.open && current && !p.done) display(current);
-      else if (waiting) cancel();
-      if (!current && $('metersWheel').textContent) $('metersWheel').textContent = '';
-      last = null;
       return;
     }
-    if (last && current && p.options.manual) {
-      if (current.slot && last.slot !== current.slot) shiftGear(p, current.slot - p.gearNow);
-      else if (current.up && !last.up) shiftGear(p, 1);
-      else if (current.down && !last.down) shiftGear(p, -1);
+    active = pad.index;
+    const buttons = pad.buttons.map(b => b.pressed);
+    const old = previous;
+    previous = buttons;
+    const tap = i => buttons[i] && !old[i];
+    if (p.home) {
+      if (tap(0) || tap(9)) ui.launch();
+      return;
     }
-    p.pad = current;
-    last = current;
+    if (tap(9) || (p.paused && tap(1))) return ui.pause();
+    if (p.paused) {
+      const dest = $('destination');
+      const direction = tap(15) || tap(13) ? 1 : tap(14) || tap(12) ? -1 : 0;
+      if (direction) {
+        dest.selectedIndex = (dest.selectedIndex + direction + p.track.places.length) % p.track.places.length;
+        dest.onchange();
+      }
+      const x = axis(pad.axes[0]), y = axis(pad.axes[1]);
+      if (x || y) ui.move(x * dt * 260, y * dt * 260);
+      if (tap(0)) ui.choose();
+      else if (tap(2)) $('travel').click();
+      else if (tap(3)) $('extent').click();
+      else if (tap(4) && p.route) $('clearRoute').click();
+      return;
+    }
+    p.pad = controls(pad);
+    if (tap(1)) recover(p, true);
+    if (tap(3) || tap(10)) {
+      p.inspect = tap(10) && !p.inspect ? { az: -1.11, el: 0.073, radius: 2.39 } : null;
+      document.body.classList.toggle('inspect', !!p.inspect);
+      if (tap(3)) p.options.view = p.options.view === 3 ? 0 : 3;
+    }
+    const x = axis(pad.axes[2]), y = axis(pad.axes[3]);
+    if (p.inspect) {
+      p.inspect.az += x * dt * 2;
+      p.inspect.el = Math.max(-0.15, Math.min(0.88, p.inspect.el + y * dt));
+    } else {
+      p.look.tx = x * 1.25;
+      p.look.ty = -y * (y > 0 ? 0.59 : 0.12);
+    }
   };
 }

@@ -56,9 +56,13 @@ export function panel(p, resume) {
     t = p.track;
   const wide = () => [1400, -1250, 36],
     core = () => [350, -350, 14];
-  let focus = core(),
+  let cursor = null, focus = core(),
     pick;
   s.replaceChildren(...t.places.map(([n], i) => new Option(n, i)));
+  const base = document.createElement('canvas');
+  base.width = canvas.width;
+  base.height = canvas.height;
+  const backdrop = base.getContext('2d');
   function draw() {
     const [x, y, k] = focus;
     const proj = (v) => [400 + (v.x - x) / k, 250 - (v.s - y) / k];
@@ -123,8 +127,24 @@ export function panel(p, resume) {
       640,
     );
     c.fillText('N ↑', 735, 30);
+    backdrop.drawImage(canvas, 0, 0);
+    pointer();
     $('gps').disabled = !pick.path.length;
     $('clearRoute').hidden = !p.route;
+  }
+  function pointer() {
+    if (cursor) {
+      c.drawImage(base, 0, 0);
+      c.strokeStyle = '#fff';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(cursor.x, cursor.y, 11, 0, 7);
+      c.moveTo(cursor.x - 17, cursor.y);
+      c.lineTo(cursor.x + 17, cursor.y);
+      c.moveTo(cursor.x, cursor.y - 17);
+      c.lineTo(cursor.x, cursor.y + 17);
+      c.stroke();
+    }
   }
   function select(label, x, y) {
     const q = locate(x, y);
@@ -137,16 +157,17 @@ export function panel(p, resume) {
     $('clearRoute').hidden = false;
   }
   s.onchange = () => {
+    cursor = null;
     if (s.value !== 'custom') select(...t.places[+s.value]);
   };
   canvas.onclick = (e) => {
-    const rect = canvas.getBoundingClientRect(),
-      [x, y, k] = focus;
-    select(
-      'Punto elegido',
-      x + (((e.clientX - rect.left) * 800) / rect.width - 400) * k,
-      y - (((e.clientY - rect.top) * 500) / rect.height - 250) * k,
-    );
+    const rect = canvas.getBoundingClientRect();
+    mark((e.clientX - rect.left) * 800 / rect.width, (e.clientY - rect.top) * 500 / rect.height);
+  };
+  function mark(u, v) {
+    cursor = null;
+    const [x, y, k] = focus;
+    select('Punto elegido', x + (u - 400) * k, y - (v - 250) * k);
     if (s.lastChild.value !== 'custom') s.add(new Option('Punto elegido', 'custom'));
     s.value = 'custom';
     // A click sets a waypoint even if the road graph has no connected path.
@@ -155,6 +176,7 @@ export function panel(p, resume) {
     activate();
   };
   $('extent').onclick = () => {
+    cursor = null;
     focus = focus[2] === 14 ? wide() : core();
     draw();
   };
@@ -181,6 +203,20 @@ export function panel(p, resume) {
     s.value = String(active < 0 ? 3 : active);
     s.onchange();
   }
+  return {
+    move(dx, dy) {
+      const [x, y, k] = focus;
+      cursor ??= { x: 400 + (p.x - x) / k, y: 250 - (p.s - y) / k };
+      cursor.x = Math.max(1, Math.min(799, cursor.x + dx));
+      cursor.y = Math.max(46, Math.min(499, cursor.y + dy));
+      pointer();
+    },
+    choose() {
+      if (cursor) mark(cursor.x, cursor.y);
+      else activate();
+      resume();
+    },
+  };
 }
 // Both displays share nearby streets and prebuilt polygons. Keep an extra
 // 80 m around the viewport so small movements need no new grid query.

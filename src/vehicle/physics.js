@@ -130,8 +130,8 @@ export function step(p, dt) {
   p.ground = t.urban ? t.contact(p.x, p.s) : t.surface(p.x - road(p.s));
   const gripF = axleGrip(front, f.agarre),
     gripR = axleGrip(1 - front, r.agarre);
-  // A physical brake holds at zero. Keyboard S still engages reverse.
-  const backing = !!(k.KeyS || k.ArrowDown);
+  // Hold LT after stopping to select reverse.
+  const backing = !!(k.KeyS || k.ArrowDown || pad?.brake > 0.15);
   const slowing = !!((down && (p.v > 0 || !backing)) || (up && p.v < 0));
   p.braking = hand || slowing;
   p.reverseDelay = backing && !up && p.v <= 0 ? p.reverseDelay + dt : 0;
@@ -146,7 +146,7 @@ export function step(p, dt) {
     up && kmh < limits[gear] + 4
       ? throttle * torque * min(5.9 / Math.sqrt(gear), 108 / max(1, speed)) + (p.boosting ? 3 : 0)
       : reverse
-        ? -3.4 * torque
+        ? -3.4 * torque * brake
         : 0;
   const available = gripR + (o.drive === 'AWD' ? gripF : 0);
   const coupling = o.manual ? manualCoupling(p.shift) : p.shift ? 0.25 : 1;

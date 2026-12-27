@@ -9,7 +9,7 @@ export function run(p, draw, resize, pause) {
     requestAnimationFrame(frame);
     const dt = before ? Math.min(0.15, (now - before) / 1000) : 0;
     before = now;
-    p.pollWheel();
+    p.pollPad(now);
     if (p.home || p.paused) {
       bank = frames = elapsed = 0;
       return;

@@ -10,7 +10,7 @@ El habitáculo conserva la geometría, los materiales y la silueta OEM de fábri
 
 - Las agujas del tacómetro y velocímetro usan una respuesta amortiguada; la pantalla LCD conserva lecturas digitales precisas.
 - El espejo retrovisor acompaña sutilmente el cabeceo, balanceo y movimiento vertical del chasis.
-- Acelerador y freno siguen las entradas de teclado o pedalera con una transición suave.
+- Acelerador y freno siguen las entradas de los gatillos del joystick con una transición suave.
 - El volante suma vibración de motor y pequeñas perturbaciones de rodadura sin alterar el ángulo principal de dirección.
 - La butaca original acompaña heave, cabeceo, balanceo y aceleraciones con desplazamientos contenidos.
 
@@ -18,11 +18,11 @@ La intensidad está limitada para evitar movimientos exagerados y preservar la l
 
 ## Panorámica y cabina 3D
 
-La panorámica manual usa las piezas recortadas de manual.webp para el volante, los pedales y la palanca. Las escalas se dibujan una vez en dos lienzos auxiliares. El reflejo del tablero se prepara una vez y el brillo del vidrio cambia con la orientación. La lectura de velocidad, el mapa y la posición de los controles se actualizan durante la conducción.
+La panorámica reutiliza manual.webp como base y compone el volante, dos pedales y la selectora automática con indicador D/R. Las escalas se dibujan una vez en dos lienzos auxiliares. El reflejo del tablero se prepara una vez y el brillo del vidrio cambia con la orientación. La lectura de velocidad, el mapa y la posición de los controles se actualizan durante la conducción.
 
 Los tres espejos panorámicos comparten una cámara trasera para limitar el coste. Cada uno muestra un recorte distinto de la misma toma. No hay tres puntos de vista independientes. La cámara toma la altura y pendiente detrás del vehículo y se actualiza tras un viaje rápido.
 
-En la vista 3D se usan materiales con microtextura, una cubierta de volante biselada y una lente sobre el navegador. El embrague y las levas se alternan según la caja. La caja de seis marchas es una opción de simulación del proyecto y no implica que sea la transmisión de serie de esa V6.
+En la vista 3D se usan materiales con microtextura, una cubierta de volante biselada y una lente sobre el navegador. El embrague y las levas se alternan según la caja. La caja manual queda disponible solo para pruebas internas.
 
 ## Referencia Highline MY25
 

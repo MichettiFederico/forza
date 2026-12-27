@@ -275,7 +275,6 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
     const inside = p.options.view === 3 && !p.inspect;
     const wide =
       inside &&
-      p.options.manual &&
       p.options.panorama &&
       look.id == null &&
       Math.abs(look.pan) + Math.abs(look.tilt) < 0.015 &&
@@ -351,7 +350,7 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
       renderer.clearDepth();
       renderer.render(wingScene, wingCam);
       renderer.autoClear = true;
-      panorama.draw(speed, rpm, rim.rotation.z, stick.rotation, wet, pedalGasVisual, pedalBrakeVisual, clutchPedal.rotation.x / 0.36);
+      panorama.draw(speed, rpm, rim.rotation.z, wet, pedalGasVisual, pedalBrakeVisual);
       return;
     }
     renderMirror();

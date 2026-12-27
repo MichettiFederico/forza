@@ -16,7 +16,7 @@ export function createState() {
   const options = {
     quality: 3,
     drive: 'AWD',
-    manual: true,
+    manual: false,
     panorama: true,
     abs: true,
     tcs: true,
@@ -25,13 +25,6 @@ export function createState() {
     view: 3,
     muted: false,
   };
-  const saved = read('config', {});
-  Object.assign(options, saved);
-  // Start every new session in the six-speed manual box and cockpit view,
-  // while still allowing temporary changes from the pause settings.
-  options.manual = true;
-  options.view = 3;
-  if (![0, 1, 2, 3].includes(options.quality)) options.quality = 3;
   return {
     options,
     home: true,

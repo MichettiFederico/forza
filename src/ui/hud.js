@@ -57,7 +57,7 @@ export function hud(p) {
     (typeof gear === 'number' ? (o.manual ? 'M' : 'D') + gear : gear) +
     ' · ' +
     ['AUTO', 'BAJA', 'MEDIA', 'ULTRA'][o.quality] +
-    (p.pad?.active ? ' · VOLANTE' : '');
+    (p.pad?.active ? ' · JOYSTICK' : '');
   $('stats').hidden = !p.telemetry;
   if (p.telemetry)
     $('stats').textContent =
@@ -72,7 +72,7 @@ export function hud(p) {
       (p.accel / 9.81).toFixed(2) +
       ' g';
   if (t.urban) {
-    $('meters').textContent = p.route?.label || 'TANDIL   /   ESC · PLANO';
+    $('meters').textContent = p.route?.label || 'TANDIL   /   START · MAPA';
     if (o.view !== 3 && !p.inspect) t.drawMap(p, map, 300, 200);
     return;
   }

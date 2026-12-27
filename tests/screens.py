@@ -1,5 +1,6 @@
 """Comparable reference frames. Use only in tests, with deterministic time and RNG."""
 import os, sys
+from pad import install, tap, frame
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -29,16 +30,17 @@ with sync_playwright() as pw:
             raise RuntimeError(str(errors[:2])[:350])
         page.screenshot(path=dest / (name+".png"))
         print(name, flush=True)
+    install(page)
     page.goto(url)
-    page.click('[data-race="0"]')
+    tap(page, 0)
     page.wait_for_function("document.querySelector('#home').offsetWidth===0 || document.querySelector('#desc').textContent.includes('Error al iniciar')")
     if page.locator('#home').is_visible():
         raise RuntimeError(page.inner_text('#desc'))
     snap('ciudad')
-    page.keyboard.press('i')
+    tap(page, 10)
     snap('inspeccion')
-    page.keyboard.press('i')
-    page.keyboard.press('v')
+    tap(page, 10)
+    tap(page, 3)
     snap('carroceria')
     for place, name in [(3, 'dique'), (2, 'parque'), (12, 'sierras')]:
         page.keyboard.press('Escape')

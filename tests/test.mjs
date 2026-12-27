@@ -128,22 +128,19 @@ for (const map of [dique]) {
 
 // Profiles independent of FPS adaptation, including very large desktops.
 import { dimensions } from '../src/core/quality.js';
-import { capture, sample } from '../src/core/bindings.js';
+import { compatible, controls } from '../src/core/bindings.js';
 import { spawnTraffic, moveTraffic } from '../src/vehicle/traffic.js';
 assert.deepEqual(dimensions(1920, 1080, 1, 3, 704, 8192), [3840, 2160]);
 assert.deepEqual(dimensions(1920, 1080, 1, 3, 1536, 8192), [3840, 2160]);
 const [width, height] = dimensions(7680, 4320, 2, 3, 704, 8192);
 assert(width * height <= 16777216 && width <= 8192);
-const pedal = { id: 'pedal', axes: [1], buttons: [] };
-const learn = capture('gas', [pedal]);
-pedal.axes[0] = -1;
-learn([pedal]);
-pedal.axes[0] = 1;
-const gas = learn([pedal]);
-assert.equal(sample(gas, [pedal]), 0);
-pedal.axes[0] = -1;
-assert.equal(sample(gas, [pedal]), 1);
-assert.equal(sample(gas, []), 0);
+const pad = { mapping:'standard', id:'Test', axes:[0.08,0], buttons:Array(17).fill({value:0, pressed:false}) };
+assert(compatible(pad));
+assert(!compatible({...pad, mapping:''}));
+assert(!compatible({...pad, id:'Driving Force Wheel'}));
+assert.equal(controls(pad).turn, 0);
+pad.buttons[7] = {value:1, pressed:true};
+assert.equal(controls(pad).gas, 1);
 for (const map of [dique]) {
   const t = resolveMap(map);
   const p = createState();
@@ -171,7 +168,9 @@ console.log('OK: Ultra, analog axes, traffic, contacts');
   const p = createState();
   p.track = resolveMap(maps[0]);
   reset(p);
-  assert.equal(p.options.manual, true);
+  assert.equal(p.options.manual, false);
+  assert.equal(p.options.panorama, true);
+  p.options.manual = true;
   assert.equal(p.options.view, 3, 'cockpit view remains the default interior');
   assert.equal(p.engineLoad, 0);
   for (let g = 2; g <= 6; g++) {
@@ -238,6 +237,7 @@ assert(engineBraking(3000, 2, 0) > engineBraking(3000, 5, 0));
     const p = createState();
     p.track = resolveMap(city);
     reset(p);
+    p.options.manual = true;
     p.v = 8;
     p.started = true;
     p.gearNow = gear;
@@ -324,4 +324,22 @@ import { roadProfile as markings, shoulderInset } from '../src/maps/roadProfile.
     if (r.dirt) assert.equal(r.axis, null);
   }
   console.log('OK: RN 226 shoulder grip, junction clearance and lane markings');
+}
+
+{
+  const p = createState();
+  p.track = resolveMap(city);
+  reset(p);
+  p.pad = { active: true, turn: 0, gas: 1, brake: 0 };
+  for (let i = 0; i < 360; i++) step(p, 1 / 120);
+  assert(p.gearNow >= 2 && !p.options.manual, 'RT upshifts without any manual command');
+  p.pad.gas = 0;
+  p.pad.brake = 1;
+  for (let i = 0; i < 500 && p.v > 0; i++) step(p, 1 / 120);
+  assert.equal(p.v, 0);
+  for (let i = 0; i < 30; i++) step(p, 1 / 120);
+  assert.equal(p.v, 0, 'LT holds at zero before reverse');
+  for (let i = 0; i < 60; i++) step(p, 1 / 120);
+  assert(p.v < 0, 'LT selects reverse after the hold');
+  console.log('OK: automatic upshift, brake to stop and held LT reverse');
 }

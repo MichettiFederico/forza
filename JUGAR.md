@@ -4,9 +4,9 @@
 
 ## Modo libre en Tandil
 
-Entrá al modo libre para salir desde General Pinto. Pulsá **Esc**, elegí uno de los 17 destinos y usá **GPS** para llegar manejando o **Viajar** para aparecer en la calle más cercana. El Dique del Fuerte aparece junto a la avenida Doctor Osvaldo Zarini. El acceso al Cristo de las Sierras termina en el camino vehicular.
+Conectá un joystick estándar y pulsá A o ✕ para salir desde General Pinto. Pulsá **Start**, elegí uno de los 17 destinos y usá **GPS** para llegar manejando o **Viajar** para aparecer en la calle más cercana. El Dique del Fuerte aparece junto a la avenida Doctor Osvaldo Zarini. El acceso al Cristo de las Sierras termina en el camino vehicular.
 
-Para marcar tu propio destino, abrí el plano con **Esc**, hacé clic y volvé con **Esc** o **GPS**. La marca se ajusta a la calle más cercana. El navegador muestra un punto rojo si está a la vista o una flecha roja hacia el destino si está fuera. La distancia se mide en línea recta. La línea celeste sigue el recorrido vial cuando hay una ruta disponible. Para cancelar, abrí el plano y elegí **Quitar marca**.
+Para marcar tu propio destino, abrí el plano con **Start**, hacé clic y volvé con **Start** o **GPS**. La marca se ajusta a la calle más cercana. El navegador muestra un punto rojo si está a la vista o una flecha roja hacia el destino si está fuera. La distancia se mide en línea recta. La línea celeste sigue el recorrido vial cuando hay una ruta disponible. Para cancelar, abrí el plano y elegí **Quitar marca**.
 
 ## Datos y alcance
 
@@ -14,38 +14,27 @@ La red de calles y los polígonos de `assets/streets.js` proceden de © [colabor
 
 Referencias para el [Castillo Morisco del Parque Independencia](https://www.sitiosnaturales.com/tema/183/parque-independencia) y el [Cristo de las Sierras](https://www.tandil.tur.ar/atractivo-cristo-de-las-sierras-26). La señal de acceso es ilustrativa. La escultura en la cima todavía no está modelada.
 
-## Cabina y caja manual
+Las calles, los cruces y las rutas usan la misma red. Los cordones, las demarcaciones, los parches, los postes reflectantes y las banquinas son aproximaciones generadas en el juego. Al pasar la línea blanca de una ruta disminuye el agarre y aumenta la resistencia de forma gradual.
 
-La sesión siempre comienza con la caja manual de seis marchas y la vista de cabina activada. Podés alternar entre cabina y cámara exterior durante la partida.
+## Amarok automática y joystick
 
-Acelerá con W, subí con E y bajá con Q. Las reducciones que exceden el régimen permitido se bloquean. Al soltar el acelerador, el motor retiene más en marchas cortas. Durante el cambio aparece N mientras el embrague asistido está abierto. En Esc podés cambiar temporalmente a la caja automática de ocho marchas; al volver a abrir el juego, el modo manual vuelve a ser el predeterminado.
+La partida empieza en D1 con caja automática de ocho marchas, tracción integral y cabina panorámica. Para jugar se necesita un mando que el navegador reconozca con el mapeo estándar de Gamepad API. Si se desconecta, se abre el mapa en pausa.
 
-La vista panorámica manual combina una imagen de alta resolución con instrumentos, volante y palanca animados sobre el recorrido 3D. Arrastrá para mirar alrededor. En Esc podés desactivar la panorámica y usar la cámara 3D de la cabina.
+| Control Xbox / PlayStation | Acción |
+| --- | --- |
+| Stick izquierdo | Dirección |
+| RT / R2 | Acelerar |
+| LT / L2 | Frenar y mantener después de detenerse para retroceder |
+| A / ✕ | Freno de mano durante la conducción |
+| B / ○ | Reubicar la camioneta |
+| Y / △ | Alternar entre cabina y exterior |
+| Stick derecho | Mirar alrededor |
+| L3 | Entrar o salir de la inspección |
+| Start / Options | Abrir o cerrar el mapa |
 
-## Controles
+En el mapa, mové el cursor con el stick izquierdo o elegí un destino con la cruceta. A / ✕ activa el GPS, X / □ viaja al destino seleccionado, Y / △ cambia la escala y LB / L1 quita la marca. También podés usar Esc y el mouse para el mapa.
 
-| Tecla | Acción |
-|---|---|
-| WASD o flechas | Manejar, frenar y mantener S para retroceder |
-| Espacio | Freno de mano |
-| Shift | Impulso. Soltá para recargar |
-| Esc | Pausa y ajustes |
-| Q / E | Bajar o subir marcha en manual |
-| R / T | Volver a ruta o reiniciar |
-| I | Vista exterior de cerca. Arrastrá para girar y usá la rueda para el zoom |
-| C / V | Cambiar de vista o alternar cabina y seguimiento |
-| Arrastrar | Cámara orbital en exterior y mirada lateral en cabina |
-| H | Telemetría |
-| G / M / F | Calidad, sonido y pantalla completa |
-
-## Volante y pedales
-
-1. Conectá el volante, abrí el juego y pulsá un botón del volante. En la partida, abrí Esc y expandí **Volante y pedales**.
-2. Elegí tu dispositivo. Centrá el volante y soltá los pedales antes de asignar cada control. Elegí Dirección, girá completamente a la derecha y volvé al centro. Elegí cada pedal, pisalo a fondo y soltalo.
-3. La caja manual está activada al iniciar. Asigná la leva derecha a Subir marcha y la izquierda a Bajar marcha. Si usás palanca en H, asigná las posiciones que se registren como botones.
-4. Las asignaciones se guardan en este navegador por dispositivo. El teclado sigue disponible. El embrague es asistido y no admite pedal independiente, punto muerto seleccionable ni retorno de fuerza.
-
-Hace falta que el navegador exponga el dispositivo y sus ejes o botones mediante Gamepad API.
+La vista panorámica usa una imagen con capas móviles y una selectora automática. Al mirar hacia los costados se usa la cabina 3D. La panorámica requiere una relación de pantalla entre 1,29 y 2,35.
 
 ## Desarrollo
 
@@ -57,6 +46,6 @@ Serví la raíz con `python -m http.server 8000` y abrí http://localhost:8000. 
 - `src/ui` contiene el menú y el tablero.
 - `src/maps/urban.js` define el único escenario activo.
 
-Con Node 24 ejecutá `node repo.mjs check`. Para pruebas visuales y de volante consultá [tests](tests/README.md).
+Con Node 24 ejecutá `node repo.mjs check`. Para pruebas visuales y de joystick consultá [tests](tests/README.md).
 
 La Amarok y su comportamiento son aproximaciones independientes.

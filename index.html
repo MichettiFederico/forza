@@ -63,7 +63,6 @@ dialog #resume{background:var(--lime);color:#09131c}
 .driving #map{width:11em;height:8em}
 #camNotice{position:absolute;bottom:7%;right:5%;color:white;text-shadow:0 2px 4px #000;font-style:italic}
 #cab canvas{display:none}.driving footer{display:none}.driving aside{right:26%}.driving header{left:13%}
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:1em;background:#0003;padding:1em;accent-color:var(--lime)}
 select{background:#172f43;color:white;padding:.3em}
 #readings,#stats{position:absolute;left:4%;top:16%;background:#071622b5;padding:.75em;font-size:.86em}
 #readings{top:20%}.driving #readings{left:13%;top:16%}#stats{top:27%;left:13%}#boost{width:100%;margin:.5em 0 0}
@@ -81,21 +80,7 @@ select{background:#172f43;color:white;padding:.3em}
 @media(max-aspect-ratio: 14/9){.driving #tip{top:auto;left:50%;bottom:6%}.driving aside{right:8%;top:1%}.driving #tip{max-width:85vw}}
 
 #menu{overflow:auto;overscroll-behavior:contain}
-#devices{padding:.85em 1em;background:#081622;margin-top:.7em;max-width:48em;line-height:1.5;letter-spacing:.04em}
-#devices summary{cursor:pointer;color:var(--lime)}
-#devices select{max-width:100%}
-#bindings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em}
-#devices button{font:700 1em Arial;transform:none;padding:.7em;margin:0;justify-content:space-between}
-#devices button[aria-pressed=true]{background:var(--lime);color:#071322}
-#devices button:disabled{opacity:.5;cursor:default}
-#devices small{font:inherit}
-#devices button span{font-size:.9em}
-#devices output{display:block;margin:.6em 0;font-variant-numeric:tabular-nums}
-#pixelSize{color:#c3dcf2;font-size:.9em;display:block;margin:.8em 0}
-#gearSlots{display:grid;grid-template-columns:repeat(4,1fr);gap:.4em;margin:.6em 0}
-#devices details{margin-top:.6em}
-#hintWheel{color:#ffda96;min-height:1.5em}
-#cityPlan{width:100%;max-height:46vh;cursor:crosshair;display:block;margin-bottom:.6em}
+#cityPlan{width:min(100%,90vh);height:auto;margin-inline:auto;cursor:crosshair;display:block;margin-bottom:.6em}
 #cityPanel>div{display:flex;gap:.35em;align-items:center}
 #cityPanel select{min-width:0;flex:1;padding:.65em}#cityPanel button{width:auto;margin:0;transform:none;font-size:1em;padding:.65em}
 #cityPanel a{color:#bed0df;font:12px Arial;letter-spacing:0}
@@ -107,49 +92,21 @@ select{background:#172f43;color:white;padding:.3em}
 <div id="sky"></div><canvas id="screen3"></canvas><div id="cab" hidden><canvas id="panorama"></canvas><canvas id="drops" width="1200" height="675"></canvas></div><div id="shade"></div>
 <div id="split" hidden></div><header><b>SUR 40　 /　 ARGENTINA</b><h1 id="stage"></h1><progress id="bar" max="5000" value="0"></progress><span id="meters"></span></header>
 <aside><div id="event"></div><div id="pos"></div><h1 id="clock">00:00.00</h1><small id="best"></small><p id="delta" hidden></p></aside>
-<footer><canvas id="map" width="300" height="200"></canvas>AMAROK <b>V6</b><p><small id="mode"></small>　 ESC · MENÚ</p></footer>
+<footer><canvas id="map" width="300" height="200"></canvas>AMAROK <b>V6</b><p><small id="mode"></small>　 START · MAPA</p></footer>
 <section><canvas width="380" height="380" id="tach"></canvas><i id="gear">N</i><strong id="speed">0</strong><p>KM/H</p><progress id="rpm" max="4800" value="850"></progress></section>
-<div id="tip">W　 ACELERÁ　　 Q / E　 CAMBIOS　　 ESC　 AJUSTES</div>
+<div id="tip">RT / R2　 ACELERÁ　　 START　 MAPA</div>
 <span id="camNotice" hidden></span><div id="guide"></div>
-<div id="readings"><span id="status"></span><progress id="boost" max="1"></progress></div><div id="stats" hidden></div><div id="inspectHelp"><b>I</b>　VOLVER　　 ARRASTRÁ PARA GIRAR　　 RUEDA PARA ACERCAR</div><div id="home">
+<div id="readings"><span id="status"></span><progress id="boost" max="1"></progress></div><div id="stats" hidden></div><div id="inspectHelp">L3　 VOLVER　　 STICK DERECHO　 GIRAR</div><div id="home">
 <div><span class="tag">SUR 40　 /　 ARGENTINA</span>
 <h2>SUR <b>40</b></h2>
 <div id="forecast"></div>
-<nav aria-label="Modo de juego">
-<button data-race="0">Entrar al modo libre <span>›</span></button>
-</nav><p id="desc">Explorá el mundo abierto sin reloj, rivales ni objetivos de carrera.</p></div>
-<em>ENTER　 JUGAR　 ·　 MODO LIBRE</em>
+<p id="desc">Conectá un joystick y pulsá A / ✕ para jugar</p></div>
+<em>RT / R2　 ACELERAR　 ·　 LT / L2　 FRENAR　 ·　 START　 MAPA</em>
 <div class="edition">AMAROK <b>V6</b>　 /　 0.12</div></div>
-<dialog id="menu"><b>SUR 40　 /　 AMAROK V6</b><h1 id="title"></h1><p id="result"></p>
-<div id="cityPanel" hidden><canvas id="cityPlan" width="800" height="500"></canvas>
+<dialog id="menu" aria-label="Mapa de Tandil">
+<div id="cityPanel"><canvas id="cityPlan" width="800" height="500"></canvas>
 <div><select id="destination" aria-label="Destino"></select><button id="extent" aria-label="Alternar plano completo">±</button><button id="gps">GPS</button><button id="travel">Viajar</button><button id="clearRoute" hidden>Quitar marca</button></div>
-<small>Marcá una calle para verla en el GPS de la Amarok. Pulsá Esc para volver.</small>
+<small>Stick izquierdo · marcar con A / ✕　 Cruceta · destinos　 X / □ · viajar　 Y / △ · zoom　 LB / L1 · borrar　 Start · volver</small>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> <small style="display:inline">Relieve © Mapzen · NASA SRTM</small></div>
-<div id="help">
-<p>WASD o flechas · Espacio para derrapar · Shift para boost</p>
-<p>I inspección · V cabina · C cámara · Arrastrá para mirar · R volver · T reiniciar</p>
-<p>Q / E cambios · H telemetría · G calidad · M audio · F pantalla completa</p>
-<div class="opts">
-<label>Tracción <select data-option="drive"><option>AWD</option><option>RWD</option></select></label>
-<label>Imagen <select data-option="quality"><option value="0">Dinámica</option><option value="1">Baja</option><option value="2">Media</option><option value="3">Ultra</option></select></label>
-<label><input type="checkbox" data-option="manual"> Caja manual · 6 marchas</label>
-<label><input type="checkbox" data-option="panorama"> Cabina panorámica manual</label>
-<label><input type="checkbox" data-option="line"> Línea de frenada</label>
-<label><input type="checkbox" data-option="abs"> ABS</label>
-<label><input type="checkbox" data-option="tcs"> TCS</label>
-<label><input type="checkbox" data-option="stm"> Estabilidad</label>
-</div>
-<output id="pixelSize"></output>
-<details id="devices"><summary>Volante y pedales · <span id="wheelState">Buscando</span></summary>
-<p>Conectá el volante y pulsá un botón. Centrá la dirección y soltá los pedales antes de asignar cada control.</p>
-<select id="device" aria-label="Dispositivo"></select>
-<output id="metersWheel"></output>
-<div id="bindings"></div>
-<details><summary>Palanca en H · marchas 1 a 6</summary>
-<p>Asigná cada posición que tu palanca registre como botón. Volver al centro conserva la última marcha.</p>
-<div id="gearSlots"></div></details>
-<output id="hintWheel" role="status"></output>
-<button id="resetWheel" type="button">Restaurar asignaciones</button>
-</details></div>
-<button id="resume">Continuar</button><button id="back">Volver al inicio</button></dialog>
+<button id="resume">Volver a la Amarok</button></dialog>
 <script src="three.min.js"></script><script type="module" src="src/core/main.js"></script></html>

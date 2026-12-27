@@ -21,6 +21,4 @@ export function applyQuality(renderer, world, p) {
   world.cam.aspect = innerWidth / innerHeight;
   world.cam.updateProjectionMatrix();
   world.setFiltering(q === 3 ? renderer.capabilities.getMaxAnisotropy() : 0);
-  const size = gl.drawingBufferWidth + ' × ' + gl.drawingBufferHeight;
-  document.getElementById('pixelSize').textContent = size + (q === 3 ? ' · Ultra fija' : '');
 }
