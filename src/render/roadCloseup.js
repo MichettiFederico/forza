@@ -68,8 +68,17 @@ function draw(c, e) {
     for (let u = from; u < to; u += 3.6) rect(u, y, .055, .6, '#181719b5');
     // Concrete sidewalk joints and a subtle curb highlight, away from crossings.
     const walk = side * (e.width + 1.55);
-    for (let u = from; u < to; u += 1.5)
-      rect(u, walk, .035, 2.1, '#625d5548');
+    // Stable slab colours and saw cuts. Do not consume the road wear RNG.
+    for (let u=from, i=0; u<to; u+=1.5, i++) {
+      const tone=Math.sin(seed*.001+i*39.7+side*14.1);
+      const len=Math.min(to-u,1.5);
+      rect(u,walk,len,2.52,tone>.4?'#eedcc123':tone<-.5?'#49393120':'#81746b12');
+      rect(u,walk,.052,2.52,'#41383372');
+      rect(u+.052,walk,.044,2.52,'#faeacc48');
+      for(let j=1;j<3;j++) rect(u+.5*j,walk,.024,2.52,'#53473c40');
+    }
+    for(let j=1;j<5;j++) rect(from,walk+side*(j*.5-1.25),to-from,.032,'#544a424f');
+    rect(from,side*(e.width+2.71),to-from,.28,'#35292039');
     rect(from, side * (e.width + .12), to - from, .065, '#e0d5be88');
     if (finish - start > 22) {
       const u = side < 0 ? start + 5 : finish - 6;

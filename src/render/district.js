@@ -1,3 +1,4 @@
+import { frontage } from './frontage.js';
 import { parking } from '../maps/parking.js';
 import { parkedMesh } from './parked.js';
 import { roadCloseup } from './roadCloseup.js';
@@ -259,23 +260,9 @@ export function district(w, t) {
       shadows = [];
     const box = (x, y, s, width, h, d, angle, color) =>
       boxes.push([x, y, -s, width, h, d, angle, color]);
-    function facade(x, y, s, dx, ds, width, h, id) {
-      const a = (id % 4) * 0.25 + 0.003,
-        b = 0.75 - Math.floor(id / 4) * 0.25 + 0.004;
-      for (const [i, j] of [
-        [-1, 0],
-        [1, 0],
-        [1, 1],
-        [-1, 0],
-        [1, 1],
-        [-1, 1],
-      ]) {
-        faces.push(x + (dx * i * width) / 2, y + j * h, -s - (ds * i * width) / 2);
-        uv.push(a + (i + 1) * 0.122, b + j * 0.242);
-        const l = (j ? 0.98 : 0.76) * (0.93 + 0.13 * ds);
-        colors.push(l, l * 0.96, l * 0.91);
-      }
-    }
+    const details = [];
+    const buffers = {faces,uv,colors,box: (...part)=>details.at(-1).parts.push(part)};
+    function facade(...args) { frontage(buffers,...args); }
     let seed = (X * 7841 + Y * 3111 + 1000000) >>> 0;
     const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
     function tree(x, s, h) {
@@ -394,9 +381,10 @@ export function district(w, t) {
             [0xac957d, 0xbaa186, 0xbaafa0, 0xc9bdb0][row],
           );
           box(cx, y + h, cs, len + 0.3, 0.24, 10.28, angle, 0x786859);
-          facade(bx, y, bs, dx * side, ds * side, len, h, id);
+          details.push({x:bx,s:bs,parts:[]});
+          facade(bx, y, bs, dx * side, ds * side, len, h, id, true);
           for (const k of [-1, 1])
-            facade(cx + dx * k * len * 0.502, y, cs + ds * k * len * 0.502, nx, ns, 10, h, id);
+            facade(cx + dx * k * len * 0.502, y, cs + ds * k * len * 0.502, k * ds, -k * dx, 10, h, id);
           facade(cx + nx * 5, y, cs + ns * 5, -dx * side, -ds * side, len, h, id);
           shade.push([bx, bs, 7]);
           if (nx + ns > 0) shadows.push([bx, bs, h, (dx * len) / 2, (ds * len) / 2]);
@@ -493,13 +481,52 @@ export function district(w, t) {
       owned.push(sign, m, plane);
     }
     return {
-      group,
+      group, details,
       release() {
         group.removeFromParent();
         for (const o of group.children) if (o.geometry?.attributes.offsetX) o.geometry.dispose();
         for (const o of owned) o.dispose();
       },
     };
+  }
+  // Keep one pooled draw for close architecture. Select whole buildings, never
+  // individual bars, and reuse the matrices until crossing an 8 metre cell.
+  const trim = new T.InstancedMesh(cube,solid,4096);
+  trim.name = 'Street details';
+  trim.count = 0;
+  const pose = new T.Object3D(), tint = new T.Color();
+  scene.add(trim);
+  let lastEast, lastNorth;
+  function updateDetails(p) {
+    const east = Math.round(p.x/8)*8, north = Math.round(p.s/8)*8;
+    if(east===lastEast && north===lastNorth) return;
+    lastEast=east;
+    lastNorth=north;
+    const close=[];
+    for(const tile of blocks.values()) {
+      for(const facade of tile.details) {
+        const r2=(facade.x-east)**2+(facade.s-north)**2;
+        if(r2<112**2) close.push({r2,parts:facade.parts});
+      }
+    }
+    close.sort((a,b)=>a.r2-b.r2);
+    let n=0;
+    for(const {parts} of close) {
+      if(n+parts.length>trim.instanceMatrix.count) break;
+      for(const [x,y,s,w,h,d,angle,color] of parts) {
+        pose.position.set(x,y,-s);
+        pose.rotation.y=angle;
+        pose.scale.set(w,h,d);
+        pose.updateMatrix();
+        trim.setMatrixAt(n,pose.matrix);
+        trim.setColorAt(n++,tint.setHex(color));
+      }
+    }
+    trim.count=n;
+    trim.visible=n>0;
+    trim.instanceMatrix.needsUpdate=true;
+    if(trim.instanceColor) trim.instanceColor.needsUpdate=true;
+    trim.computeBoundingSphere();
   }
   let centerKey = '';
   return {
@@ -510,7 +537,7 @@ export function district(w, t) {
       const x = Math.floor(p.x / size),
         y = Math.floor(p.s / size);
 
-      if (blocks.has(x + ',' + y) && blocks.size === 9 && centerKey === x + ',' + y) return;
+      if (blocks.has(x + ',' + y) && blocks.size === 9 && centerKey === x + ',' + y) return updateDetails(p);
       const needed = new Set();
       centerKey = x + ',' + y;
       for (let i = x - 1; i <= x + 1; i++)
@@ -524,8 +551,11 @@ export function district(w, t) {
           b.release();
           blocks.delete(key);
         }
+      updateDetails(p);
     },
     dispose() {
+      trim.removeFromParent();
+      trim.dispose();
       for (const b of blocks.values()) b.release();
       hills.dispose();
       releaseSkyline();

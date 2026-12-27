@@ -177,15 +177,33 @@ export function landmarks(w, track, panorama) {
     side: T.DoubleSide,
     vertexShader:
       'varying vec3 point;void main(){point=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform float time;uniform sampler2D lake;varying vec3 point;
+    fragmentShader: `uniform float time;uniform sampler2D lake;
+ varying vec3 point;
  void main(){
- vec3 d=normalize(point-cameraPosition);
- float ripple=.017*sin(point.x*2.+sin(point.z*2.+time)+time)+.009*cos(point.z*9.-time);
- vec3 refl=texture2D(lake,vec2(.5+atan(d.x,-d.z)/3.14159,.15+abs(d.y)*.8+ripple)).rgb;
- float fresnel=pow(1.-clamp(abs(d.y)+ripple,0.,1.),4.);
- float r=distance(point.xz,vec2(616.,1860.));
- float foam=(1.-smoothstep(2.,12.,r))*(.28+.12*sin(4.*r-time*5.));
- gl_FragColor=vec4(mix(vec3(.075,.24,.25),refl,.21+.58*fresnel)+ripple+foam,1.);
+   vec3 ray=point-cameraPosition;
+   float dist=max(.01,length(ray));
+   vec3 eye=ray/dist;
+   vec2 p=point.xz;
+   float r=distance(p,vec2(616.,1860.));
+   float wind=sin(dot(p,vec2(.27,.39))+time*.74);
+   float chop=sin(dot(p,vec2(-1.12,2.61))+time*1.68+wind);
+   float detail=1.-smoothstep(12.,90.,dist);
+   vec2 slope=vec2(.014*wind+.022*chop,.024*wind-.009*chop);
+   slope+=detail*.018*vec2(sin(p.y*11.-time*2.4+wind),cos(dot(p,vec2(9.,-6.))+time*2.));
+   vec2 radial=(p-vec2(616.,1860.))/max(.01,r);
+   slope+=.064*radial*cos(r*3.9-time*5.6)*exp(-.105*r);
+   vec3 normal=normalize(vec3(slope.x,1.,slope.y));
+   vec3 refl=reflect(eye,normal);
+   vec2 uv=vec2(.5+atan(refl.x,-refl.z)/3.14159,.15+asin(clamp(refl.y,0.,1.))*.69);
+   vec3 sky=texture2D(lake,vec2(uv.x,clamp(uv.y,.125,.99))).rgb;
+   float fresnel=.035+.965*pow(1.-clamp(dot(-eye,normal),0.,1.),5.);
+   vec3 deep=mix(vec3(.086,.221,.207),vec3(.148,.303,.292),.5+.5*wind);
+   vec3 col=mix(deep,sky,.15+.72*fresnel);
+   float sun=max(0.,dot(refl,normalize(vec3(6.,5.,-6.))));
+   col+=vec3(1.,.82,.58)*(.56*pow(sun,220.)+.09*pow(sun,24.));
+   float foam=(1.-smoothstep(2.,12.,r+wind))*(.34+.14*sin(r*4.-time*5.+chop));
+   col=mix(col,vec3(.94,.97,.94),foam);
+   gl_FragColor=vec4(mix(col,vec3(.64,.68,.67),.39*smoothstep(110.,410.,dist)),1.);
  }`,
   });
   const lake = mesh(
@@ -228,6 +246,44 @@ export function landmarks(w, track, panorama) {
     }
   }
   dam.finish();
+  // Fill the strip between the 8 m terrain grid and the mapped water edge.
+  // The polygon runs counterclockwise in east/north. Skip the concrete dam.
+  const banks=new Map();
+  const stoneMesh=new T.IcosahedronGeometry(.5,0);
+  const stalk=new T.ConeGeometry(.5,1,4);
+  function sector(x,s) {
+    const e=Math.round(x/128)*128,n=Math.round(s/128)*128;
+    const key=e+','+n;
+    if(!banks.has(key)) banks.set(key,{e,n,bank:site(e,n),waterY:-3.3-height(e,n)});
+    return banks.get(key);
+  }
+  const granite=[0x605a50,0x85796a,0x726c60,0x564e46];
+  for(let i=5;i<reservoir.length;i+=2) {
+    const x=reservoir[i],s=reservoir[i+1];
+    const j=i+2<reservoir.length?i+2:1;
+    const dx=reservoir[j]-x,ds=reservoir[j+1]-s;
+    const length=Math.hypot(dx,ds);
+    if(length<.1) continue;
+    const n=Math.ceil(length/1.65);
+    for(let k=0;k<n;k++){
+      const t=(k+.5)/n, east=x+dx*t, north=s+ds*t;
+      const variation=.5+.5*Math.sin(7.83*east+9.37*north);
+      const r=1.05+variation*.91;
+      const {bank,e,n:origin,waterY}=sector(east,north);
+      const lx=east-e, lz=origin-north;
+      bank(lx,waterY-.19,lz,2*r,.94+variation,1.78*r,granite[(i+k)%4],stoneMesh,variation*.37);
+      if(variation<.71 || i%5===0) continue;
+      // Reed clusters slope toward the water. Avoid the dam and promenade.
+      for(let q=0;q<5;q++){
+        const f=q*.17-.34;
+        const h=.57+.42*Math.cos(2.41*q+i);
+        bank(lx+(dx*f-ds*1.29)/length,waterY+h*.41,lz-(ds*f+dx*1.29)/length,
+          .091,h+.23,.075,q%2?0x737443:0x99905c,stalk,f*.63);
+      }
+    }
+  }
+  for(const {bank} of banks.values()) bank.finish();
+
   return (p) => {
     time.value = p.trafficTime;
     for (const root of groups)
