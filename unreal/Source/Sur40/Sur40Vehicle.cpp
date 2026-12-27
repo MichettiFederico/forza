@@ -10,6 +10,8 @@ ASur40Vehicle::ASur40Vehicle() {
  PrimaryActorTick.bCanEverTick = true;
  if (auto* Move = Cast<UChaosWheeledVehicleMovementComponent>(GetVehicleMovementComponent())) {
   AmarokPowertrain::Configure(*Move);
+  Move->bReverseAsBrake = false;
+  Move->bThrottleAsBrake = false;
   Move->WheelSetups.SetNum(4);
   const FName Bones[] = {TEXT("wheel_fl"),TEXT("wheel_fr"),TEXT("wheel_rl"),TEXT("wheel_rr")};
   for (int32 I=0; I<4; ++I) {
@@ -44,15 +46,26 @@ void ASur40Vehicle::SetupPlayerInputComponent(UInputComponent* Input) {
 }
 void ASur40Vehicle::SetThrottle(float V) { Throttle = FMath::Clamp(V,0.f,1.f); }
 void ASur40Vehicle::SetBrake(float V) { GetVehicleMovementComponent()->SetBrakeInput(FMath::Clamp(V,0.f,1.f)); }
-void ASur40Vehicle::SetSteering(float V) { GetVehicleMovementComponent()->SetSteeringInput(FMath::Clamp(V,-1.f,1.f)); }
+void ASur40Vehicle::SetSteering(float V) { SteeringInputValue = FMath::Clamp(V,-1.f,1.f); GetVehicleMovementComponent()->SetSteeringInput(SteeringInputValue); }
 void ASur40Vehicle::SetClutch(float V) { Manual.SetClutch(V); }
 void ASur40Vehicle::ApplyGear(int32 Gear) {
  auto* Move = GetVehicleMovementComponent();
- if (Manual.Shift(Gear, Move->GetForwardSpeed() * .036f)) Move->SetTargetGear(Gear,true);
+ using AmarokManual::ShiftResult;
+ switch (AmarokManual::Check(Gear, Move->GetForwardSpeed() * .036f, Manual.Clutch)) {
+  case ShiftResult::Accepted:
+   Manual.Gear = Gear;
+   ShiftHint.Reset();
+   return;
+  case ShiftResult::Clutch: ShiftHint = TEXT("Pisá el embrague"); break;
+  case ShiftResult::Direction: ShiftHint = TEXT("Frená antes de cambiar de sentido"); break;
+  case ShiftResult::Overrev: ShiftHint = TEXT("Rebaje bloqueado por exceso de RPM"); break;
+  case ShiftResult::Range: return;
+ }
+ HintSeconds = 1.6f;
 }
 void ASur40Vehicle::GearUp() { ApplyGear(Manual.Gear+1); }
 void ASur40Vehicle::GearDown() { ApplyGear(Manual.Gear-1); }
-void ASur40Vehicle::RestartEngine() { Manual.Restart(); }
+void ASur40Vehicle::RestartEngine() { if (!Manual.bEngineRunning && Manual.Restart()) ShiftHint.Reset(); }
 void ASur40Vehicle::ToggleCamera() {
  const bool bCabin = !CabinCamera->IsActive();
  CabinCamera->SetActive(bCabin);
@@ -61,7 +74,25 @@ void ASur40Vehicle::ToggleCamera() {
 void ASur40Vehicle::Tick(float DeltaSeconds) {
  Super::Tick(DeltaSeconds);
  auto* Move = GetVehicleMovementComponent();
- Move->SetUseAutomaticGears(false);
- if (auto* Wheeled = Cast<UChaosWheeledVehicleMovementComponent>(Move)) Manual.Update(Wheeled->GetEngineRotationSpeed());
- Move->SetThrottleInput(Manual.bEngineRunning && Manual.Gear != 0 ? Throttle * (1.f-Manual.Clutch) : 0.f);
+ auto* Wheeled = Cast<UChaosWheeledVehicleMovementComponent>(Move);
+ if (!Wheeled) return;
+ const float Speed = Move->GetForwardSpeed() * .036f;
+ if (Manual.bEngineRunning && AmarokManual::Stall(Manual.LowSpeedSeconds, DeltaSeconds,
+     Manual.Gear, Speed, Manual.Clutch, Throttle, Manual.StallRPM)) {
+  Manual.bEngineRunning = false;
+ }
+ const int32 Target = AmarokManual::DriveGear(Manual.Gear, Manual.Clutch, Manual.bEngineRunning);
+ if (Target != AppliedGear) {
+  Move->SetTargetGear(Target, true);
+  AppliedGear = Target;
+ }
+ const float Grip = FMath::Clamp(1.f - Manual.Clutch / AmarokManual::ReleasePoint, 0.f, 1.f);
+ Move->SetThrottleInput(Manual.bEngineRunning ? Throttle * (Target ? Grip : 1.f) : 0.f);
+ Telemetry.SpeedKmh = Speed;
+ Telemetry.RPM = Manual.bEngineRunning ? Wheeled->GetEngineRotationSpeed() : 0.f;
+ Telemetry.Gear = Manual.Gear;
+ Telemetry.Clutch = Manual.Clutch;
+ Telemetry.Steering = SteeringInputValue;
+ Telemetry.bEngineRunning = Manual.bEngineRunning;
+ if (HintSeconds > 0.f && (HintSeconds -= DeltaSeconds) <= 0.f) ShiftHint.Reset();
 }

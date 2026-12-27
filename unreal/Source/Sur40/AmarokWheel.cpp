@@ -1,8 +1,9 @@
 #include "AmarokWheel.h"
+#include "AmarokManual.h"
 
 UAmarokFrontWheel::UAmarokFrontWheel() {
  // Nominal 255/60 R18: unloaded radius 38.16 cm.
- WheelRadius = 38.16f;
+ WheelRadius = AmarokManual::RadiusCm;
  WheelWidth = 25.5f;
  WheelMass = 32.f;
  bAffectedBySteering = true;
@@ -17,7 +18,7 @@ UAmarokFrontWheel::UAmarokFrontWheel() {
  FrictionForceMultiplier = 1.f;
 }
 UAmarokRearWheel::UAmarokRearWheel() {
- WheelRadius = 38.16f;
+ WheelRadius = AmarokManual::RadiusCm;
  WheelWidth = 25.5f;
  WheelMass = 32.f;
  bAffectedBySteering = false;
