@@ -74,6 +74,18 @@ export function reset(p) {
   recover(p);
   if (p.track.urban) p.track.place(p, ...(p.travelPoint || p.track.places[0].slice(1)));
 }
+// Match road speed to the new ratio set without resetting the vehicle or GPS.
+export function setTransmission(p, useManual) {
+  if (p.options.manual === useManual) return;
+  p.options.manual = useManual;
+  const limits = useManual ? manual : automatic;
+  const kmh = Math.max(0, p.v * 3.6);
+  let gear = 1;
+  while (gear < limits.length - 1 && kmh > limits[gear] - 5) gear++;
+  p.previousGear = p.gearNow = gear;
+  p.shift = 0;
+}
+
 export function shiftGear(p, dir) {
   const limits = p.options.manual ? manual : automatic;
   if (
@@ -86,6 +98,7 @@ export function shiftGear(p, dir) {
     return;
   p.previousGear = p.gearNow;
   p.gearNow += dir;
+  p.gearHighlight = 0.85;
   p.shift = p.options.manual ? 0.24 : 0.16;
 }
 function tire(alpha, peak) {
@@ -104,6 +117,7 @@ export function step(p, dt) {
     down = brake > 0,
     hand = !!(k.Space || pad?.hand);
   p.shift = max(0, p.shift - dt);
+  p.gearHighlight = max(0, (p.gearHighlight || 0) - dt);
   if (up || down) p.started = true;
   if (!p.done) (t.urban ? t.drive : moveTraffic)(p, dt);
   if (!p.started || p.done) return;

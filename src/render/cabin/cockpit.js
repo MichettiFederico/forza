@@ -350,7 +350,7 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
       renderer.clearDepth();
       renderer.render(wingScene, wingCam);
       renderer.autoClear = true;
-      panorama.draw(speed, rpm, rim.rotation.z, wet, pedalGasVisual, pedalBrakeVisual);
+      panorama.draw(speed, rpm, rim.rotation.z, wet, pedalGasVisual, pedalBrakeVisual, stick.rotation, clutchPedal.rotation.x / 0.36);
       return;
     }
     renderMirror();

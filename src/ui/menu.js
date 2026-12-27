@@ -1,4 +1,5 @@
 import { $ } from '../core/state.js';
+import { setTransmission } from '../vehicle/physics.js';
 import { maps } from '../maps/registry.js';
 import { sound, mix } from '../core/audio.js';
 
@@ -7,9 +8,16 @@ export function menu(p, start) {
   let plan;
   document.querySelector('#home .tag').textContent = 'TANDIL　 /　 ARGENTINA';
   $('forecast').textContent = map.places.length + ' DESTINOS　 /　 MUNDO CONTINUO　 /　 TANDIL, ARGENTINA';
+  function transmission() {
+    if (p.home) {
+      $($('manualBox').checked ? 'autoBox' : 'manualBox').click();
+    } else {
+      setTransmission(p, !p.options.manual);
+    }
+  }
   function launch() {
     if (!p.home) return;
-    Object.assign(p.options, { manual: false, panorama: true, view: 3 });
+    Object.assign(p.options, { manual: $('manualBox').checked, panorama: true, view: 3 });
     sound();
     start(map, false);
     document.body.classList.add('urban');
@@ -44,5 +52,5 @@ export function menu(p, start) {
     document.body.classList.toggle('inspect', !!p.inspect);
     if (!inspect) p.options.view = p.options.view === 3 ? 0 : 3;
   }
-  return { pause, launch, camera, move: (x, y) => plan.move(x, y), choose: () => plan.choose() };
+  return { pause, launch, transmission, camera, move: (x, y) => plan.move(x, y), choose: () => plan.choose() };
 }

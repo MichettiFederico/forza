@@ -200,7 +200,7 @@ export function panoramicCabin(p, nav, drops, wipe, tag) {
       w * plate.width / 1000, h * plate.height / 563,
       x + 1.2 * travel, y - 5 * travel, w - 2 * travel, h - 2.5 * travel);
   }
-  function draw(speed, rpm, turn, wet, gas, brake) {
+  function draw(speed, rpm, turn, wet, gas, brake, stick, clutch) {
     const width = Math.min(
       p.options.quality === 3 ? 3840 : 1800,
       document.getElementById('screen3').width,
@@ -221,11 +221,17 @@ export function panoramicCabin(p, nav, drops, wipe, tag) {
     ctx.setTransform(canvas.width / 1000, 0, 0, (canvas.height * 0.93) / 563, 0, canvas.height * 0.07);
     ctx.drawImage(plate, 0, 0, plate.width, 1, 0, -43, 1000, 44);
     ctx.drawImage(plate, 0, 0, 1000, 563);
-    ctx.fillStyle = '#101012';
-    ctx.fillRect(233, 476, 100, 48);
-    ctx.drawImage(plate, 297 * plate.width / 1000, 483 * plate.height / 563,
-      31 * plate.width / 1000, 33 * plate.height / 563,
-      274 + brake, 483 - 5 * brake, 54 - 2 * brake, 33 - 2.5 * brake);
+    const manual = p.options.manual;
+    if (manual) {
+      pedal(239, 483, 30, 33, clutch);
+      pedal(297, 483, 31, 33, brake);
+    } else {
+      ctx.fillStyle = '#101012';
+      ctx.fillRect(233, 476, 100, 48);
+      ctx.drawImage(plate, 297 * plate.width / 1000, 483 * plate.height / 563,
+        31 * plate.width / 1000, 33 * plate.height / 563,
+        274 + brake, 483 - 5 * brake, 54 - 2 * brake, 33 - 2.5 * brake);
+    }
     pedal(353, 469, 22, 48, gas);
     // Same raised instrument and glass-front head unit as the 3D interior.
     ctx.save();
@@ -292,7 +298,10 @@ export function panoramicCabin(p, nav, drops, wipe, tag) {
     ctx.font = 'bold 10px Arial';
     ctx.fillStyle = '#c9ebff';
     const reverse = p.v < -0.05;
-    ctx.fillText(reverse ? 'R' : 'D' + p.gearNow, 283, 285);
+    const neutral = manual && p.shift > 0.08;
+    if (!reverse && p.previousGear !== p.gearNow && p.gearHighlight > 0)
+      ctx.fillStyle = '#dbff48';
+    ctx.fillText(reverse ? 'R' : neutral ? 'N' : (manual ? 'M' : 'D') + p.gearNow, 283, 285);
     ctx.fillStyle = '#26333b';
     ctx.fillRect(269, 310, 29, 3);
     ctx.fillStyle = rpm >= 4000 ? '#ff794d' : '#8fd4ef';
@@ -317,34 +326,61 @@ export function panoramicCabin(p, nav, drops, wipe, tag) {
     ctx.clip(spokes);
     ctx.drawImage(plate, 0, 0, 1000, 563);
     ctx.restore();
-    // The automatic lever stays in Drive while the gearbox changes ratios.
-    ctx.save();
-    ctx.fillStyle = '#101013';
-    ctx.fill(grip);
-    ctx.translate(0, reverse ? -6 : 2);
-    const metal = ctx.createLinearGradient(497, 0, 532, 0);
-    for (const [t, color] of [[0,'#292a2b'],[0.12,'#aaaeb1'],[0.24,'#faf7ed'],
-      [0.53,'#626469'],[0.86,'#bfc1c3'],[1,'#313138']]) metal.addColorStop(t, color);
-    ctx.fillStyle = metal;
-    ctx.fillRect(506, 491, 16, 22);
-    ctx.beginPath();
-    ctx.roundRect(495, 466, 38, 33, 10);
-    ctx.fill();
-    ctx.fillStyle = '#19191c';
-    ctx.beginPath();
-    ctx.roundRect(499, 467, 30, 29, 8);
-    ctx.fill();
-    ctx.fillStyle = '#c4c4c4';
-    ctx.font = 'bold 6px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('8 AT', 514, 484);
-    ctx.restore();
-    ctx.fillStyle = '#131418';
-    ctx.fillRect(485, 498, 11, 36);
-    ctx.font = 'bold 7px Arial';
-    for (const [i, label] of ['P','R','N','D'].entries()) {
-      ctx.fillStyle = label === (reverse ? 'R' : 'D') ? '#ff9751' : '#ddd';
-      ctx.fillText(label, 490, 506 + i * 8);
+    if (manual) {
+      // Pivot the knob about the lower end of the bellows.
+      ctx.fillStyle = '#101013';
+      ctx.fill(grip);
+      ctx.save();
+      ctx.translate(514, 535);
+      ctx.rotate(-stick.z * 0.82);
+      ctx.translate(-514, -535 + stick.x * 22);
+      ctx.clip(grip);
+      ctx.drawImage(plate, 0, 0, 1000, 563);
+      disk(514, 480, 12.6, '#141519');
+      ctx.fillStyle = '#f6f4eb';
+      ctx.font = 'bold 6px Arial';
+      for (let i = 0; i < 3; i++) {
+        const x = 507 + i * 7;
+        const active = !neutral && p.v >= -0.05 ? p.gearNow : 0;
+        ctx.fillStyle = active === 2 * i + 1 ? '#ff9944' : '#f6f4eb';
+        ctx.fillText(String(2 * i + 1), x, 477);
+        ctx.fillStyle = active === 2 * i + 2 ? '#ff9944' : '#f6f4eb';
+        ctx.fillText(String(2 * i + 2), x, 488);
+        ctx.fillStyle = '#f6f4eb';
+        ctx.fillRect(x - 0.4, 478, 0.8, 5);
+      }
+      ctx.fillRect(507, 480, 14, 0.8);
+      ctx.restore();
+    } else {
+      // The automatic lever stays in Drive while the gearbox changes ratios.
+      ctx.save();
+      ctx.fillStyle = '#101013';
+      ctx.fill(grip);
+      ctx.translate(0, reverse ? -6 : 2);
+      const metal = ctx.createLinearGradient(497, 0, 532, 0);
+      for (const [t, color] of [[0,'#292a2b'],[0.12,'#aaaeb1'],[0.24,'#faf7ed'],
+        [0.53,'#626469'],[0.86,'#bfc1c3'],[1,'#313138']]) metal.addColorStop(t, color);
+      ctx.fillStyle = metal;
+      ctx.fillRect(506, 491, 16, 22);
+      ctx.beginPath();
+      ctx.roundRect(495, 466, 38, 33, 10);
+      ctx.fill();
+      ctx.fillStyle = '#19191c';
+      ctx.beginPath();
+      ctx.roundRect(499, 467, 30, 29, 8);
+      ctx.fill();
+      ctx.fillStyle = '#c4c4c4';
+      ctx.font = 'bold 6px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('8 AT', 514, 484);
+      ctx.restore();
+      ctx.fillStyle = '#131418';
+      ctx.fillRect(485, 498, 11, 36);
+      ctx.font = 'bold 7px Arial';
+      for (const [i, label] of ['P','R','N','D'].entries()) {
+        ctx.fillStyle = label === (reverse ? 'R' : 'D') ? '#ff9751' : '#ddd';
+        ctx.fillText(label, 490, 506 + i * 8);
+      }
     }
     ctx.save();
     ctx.setTransform(canvas.width / 1000, 0, 0, canvas.height / 563, 0, 0);

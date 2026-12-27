@@ -1,5 +1,5 @@
 import { compatible, controls, axis } from './bindings.js';
-import { recover } from '../vehicle/physics.js';
+import { recover, shiftGear } from '../vehicle/physics.js';
 import { $ } from './state.js';
 
 export function connectPad(p, ui) {
@@ -25,6 +25,7 @@ export function connectPad(p, ui) {
     const old = previous;
     previous = buttons;
     const tap = i => buttons[i] && !old[i];
+    if (!p.paused && tap(2)) ui.transmission();
     if (p.home) {
       if (tap(0) || tap(9)) ui.launch();
       return;
@@ -46,6 +47,7 @@ export function connectPad(p, ui) {
       return;
     }
     p.pad = controls(pad);
+    if (p.options.manual && tap(4) !== tap(5)) shiftGear(p, tap(5) ? 1 : -1);
     if (tap(1)) recover(p, true);
     if (tap(3)) ui.camera();
     else if (tap(10)) ui.camera(true);

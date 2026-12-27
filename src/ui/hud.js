@@ -50,11 +50,18 @@ export function hud(p) {
   $('split').hidden = p.time >= p.until;
   $('split').textContent = p.notice;
   $('tip').hidden = p.started;
+  if (!p.started) $('tip').textContent = o.manual
+    ? 'W / RT　 ACELERÁ　 Q / E · LB / RB　 CAMBIOS'
+    : 'W / RT　 ACELERÁ　 M / X　 CAJA　 ESC / START　 MAPA';
+  const shifting = p.previousGear !== p.gearNow && p.gearHighlight > 0 && v >= 0;
+  const prefix = o.manual ? 'M' : 'D';
+  $('readings').classList.toggle('shifting', shifting);
   $('boost').value = p.boost;
   $('status').textContent =
     (p.boosting ? 'BOOST' : o.drive) +
     ' · ' +
-    (typeof gear === 'number' ? (o.manual ? 'M' : 'D') + gear : gear) +
+    (shifting ? prefix + p.previousGear + ' → ' + prefix + p.gearNow :
+      typeof gear === 'number' ? prefix + gear : gear) +
     ' · ' +
     ['AUTO', 'BAJA', 'MEDIA', 'ULTRA'][o.quality] +
     (p.pad?.active ? ' · JOYSTICK' : '');

@@ -18,7 +18,9 @@ Las calles, los cruces y las rutas usan la misma red. Los cordones, las demarcac
 
 ## Amarok automática, teclado y joystick
 
-La partida empieza en D1 con caja automática de ocho marchas, tracción integral y cabina panorámica. Podés jugar sin conectar ningún mando. Si se desconecta un joystick, se abre el mapa una vez y podés seguir con Esc y el teclado.
+Antes de jugar elegí **Automática · 8** (predeterminada) o **Manual · 6**. También podés alternar con **M** o **X / □** en la portada y durante la conducción. La marcha se adapta a la velocidad y se conserva el GPS.
+
+En manual usá **E** o **RB / R1** para subir y **Q** o **LB / L1** para bajar. El embrague está asistido. En automática la selectora queda en D y el tablero muestra los cambios de relación, por ejemplo D1 → D2. La marcha nueva se resalta brevemente. Las dos opciones mantienen la tracción integral y la cabina panorámica. Podés jugar sin conectar ningún mando. Si se desconecta un joystick, se abre el mapa una vez y podés seguir con Esc y el teclado.
 
 | Teclado | Acción |
 | --- | --- |
@@ -47,7 +49,7 @@ El joystick requiere que el navegador lo reconozca con el mapeo estándar de Gam
 
 En el mapa, mové el cursor con el stick izquierdo o elegí un destino con la cruceta. A / ✕ activa el GPS, X / □ viaja al destino seleccionado, Y / △ cambia la escala y LB / L1 quita la marca. También podés usar Esc y el mouse para el mapa.
 
-La vista panorámica usa una imagen con capas móviles y una selectora automática. Al mirar hacia los costados se usa la cabina 3D. La panorámica requiere una relación de pantalla entre 1,29 y 2,35.
+La vista panorámica usa una imagen con capas móviles y una palanca acorde a la caja elegida. Al mirar hacia los costados se usa la cabina 3D. La panorámica requiere una relación de pantalla entre 1,29 y 2,35.
 
 ## Desarrollo
 
