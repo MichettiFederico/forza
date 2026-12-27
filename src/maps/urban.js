@@ -1,3 +1,4 @@
+import { isRoute, shoulderInset } from './roadProfile.js';
 import { km, areas } from '../../assets/streets.js';
 import { height, gradient, locate, nearest, edges } from './network.js';
 import { drive } from '../vehicle/urbanTraffic.js';
@@ -61,8 +62,19 @@ const surfaces = [
   { nombre: 'Tierra', hasta: 7, agarre: 0.73, resistencia: 0.85, pico: 0.17 },
   { nombre: 'Vereda', hasta: 9, agarre: 0.62, resistencia: 1.2, pico: 0.2 },
 ];
+// Blend the sealed margin into loose gravel without changing the driving bounds.
+const shoulder = Array.from({ length: 17 }, (_, i) => ({
+  nombre: 'Banquina',
+  agarre: surfaces[0].agarre - 0.34 * i / 16,
+  resistencia: surfaces[0].resistencia + 0.68 * i / 16,
+  pico: surfaces[0].pico + 0.05 * i / 16,
+}));
 function contact(x, s) {
   const q = nearest(x, s);
+  if (q && isRoute(q.e)) {
+    const distance = q.d - (q.e.width - shoulderInset);
+    if (distance > 0) return shoulder[Math.min(16, Math.round(distance * 8))];
+  }
   return !q || q.d > q.e.width ? surfaces[2] : surfaces[q.e.type & 8 ? 1 : 0];
 }
 function constrain(p) {

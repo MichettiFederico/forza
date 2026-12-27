@@ -1,3 +1,4 @@
+import { roadProfile } from '../maps/roadProfile.js';
 import { groundSource, asphaltSource } from '../../assets/textures.js';
 import { pavement } from './pavement.js';
 import { landmarks } from './landmarks.js';
@@ -169,6 +170,7 @@ export function district(w, t) {
   grassDetail.wrapS = grassDetail.wrapT = T.RepeatWrapping;
   const hills = relief(w, grassDetail);
   const roadDetail = new T.TextureLoader().load(asphaltSource);
+  roadDetail.anisotropy = 4;
   roadDetail.wrapS = roadDetail.wrapT = T.RepeatWrapping;
   const atlas = new T.TextureLoader().load(new URL('./tandil.webp', import.meta.url).href);
   atlas.colorSpace = T.SRGBColorSpace;
@@ -228,7 +230,9 @@ export function district(w, t) {
       x1 = x0 + size,
       y1 = y0 + size;
     const inTile = (x, s) => x >= x0 && x < x1 && s >= y0 && s < y1;
-    const list = nearby(x0 + 128, y0 + 128, 174);
+    const list = nearby(x0 + 128, y0 + 128, 174).filter(({ a, b }) =>
+      Math.max(a.x, b.x) >= x0 - 40 && Math.min(a.x, b.x) <= x1 + 40 &&
+      Math.max(a.s, b.s) >= y0 - 40 && Math.min(a.s, b.s) <= y1 + 40);
     const areas = tileAreas.filter(
       (a) => a.left < x1 + 35 && a.right > x0 - 35 && a.bottom < y1 + 35 && a.top > y0 - 35,
     );
@@ -238,6 +242,7 @@ export function district(w, t) {
       areas.some(({ p }) => contains(p, x, s)) ||
       Math.hypot(x - 14, s + 71) < 65;
     const trees = [],
+      tufts = [],
       rocks = [],
       boxes = [],
       faces = [],
@@ -276,6 +281,49 @@ export function district(w, t) {
       if (e.len < 5) continue;
       const { dx, ds, a, width } = e,
         angle = Math.atan2(ds, dx);
+      const profile = roadProfile(e);
+      // Use the same instanced batch as lamp posts. Follow the local slope.
+      if (profile.urban || profile.route) {
+        const left = profile.start ? profile.start + 3.5 : 0;
+        const right = e.len - (profile.end ? profile.end + 3.5 : 0);
+        const n = Math.ceil((right - left) / (profile.route ? 45 : 4));
+        for (let i = 0; i < n; i++) {
+          const step = (right - left) / n, u = left + step * (i + 0.5);
+          for (const side of [-1, 1]) {
+            const offset = side * (width + (profile.route ? 1.55 : 0.13));
+            const x = a.x + dx * u + ds * offset, s = a.s + ds * u - dx * offset;
+            if (!inTile(x, s)) continue;
+            const y = height(x, s);
+            if (profile.route) {
+              if (step < 18 || nearest(x, s, list).d < width + 1) continue;
+              box(x, y + 0.4, s, 0.12, 1, 0.16, angle, 0xe6e1d5);
+              box(x, y + 0.72, s, 0.13, 0.19, 0.17, angle, 0x26272b);
+              box(x, y + 0.73, s, 0.14, 0.07, 0.1, angle, 0xfbb841);
+            } else {
+              const half = step / 2;
+              const rise = height(x + dx * half, s + ds * half) -
+                height(x - dx * half, s - ds * half);
+              boxes.push([x, y - 0.05, -s, Math.hypot(step, rise) - 0.018,
+                0.38, 0.25, angle, 0xb8afa1, Math.atan2(rise, step)]);
+            }
+          }
+        }
+      }
+      if (profile.route) {
+        // Keep the verge out of adjoining roads and use the foliage batch.
+        for (let u = 3; u < e.len - 2; u += 1.7) {
+          for (const side of [-1, 1]) {
+            const v = Math.sin(u * 0.76 + a.x + side * 12.4);
+            const offset = side * (width + 2.5 + v * v * 3.8);
+            const x = a.x + dx * u + ds * offset, s = a.s + ds * u - dx * offset;
+            if (!inTile(x, s) || nearest(x, s, list).d < width + 1.9) continue;
+            const h = 0.36 + 0.22 * v + 0.15 * Math.sin(u * 0.14);
+            tufts.push([x, height(x, s) + h * 0.48, -s, 1.75 + v, h]);
+            if (v > 0.996 && !park(x, s)) tree(x, s, 5.5 + 2.5 * Math.cos(u));
+          }
+        }
+        continue;
+      }
       const count = Math.max(1, Math.floor(e.len / 14)),
         step = e.len / count;
       for (let j = 0; j < count; j++) {
@@ -396,16 +444,16 @@ export function district(w, t) {
     ])
       geom.setAttribute(key, new T.Float32BufferAttribute(data, d));
     if (faces.length) mesh(group, geom, walls);
-    if (trees.length) {
-      grove(trees, rocks, []);
+    if (trees.length || tufts.length) {
+      grove(trees, rocks, tufts);
       group.add(scene.children.at(-1));
     }
     const tmp = new T.Object3D(),
       batch = new T.InstancedMesh(cube, solid, boxes.length);
-    boxes.forEach(([x, y, z, a, b, d, angle, col], i) => {
+    boxes.forEach(([x, y, z, a, b, d, angle, col, tilt = 0], i) => {
       tmp.position.set(x, y, z);
       tmp.scale.set(a, b, d);
-      tmp.rotation.y = angle;
+      tmp.rotation.set(0, angle, tilt);
       tmp.updateMatrix();
       batch.setMatrixAt(i, tmp.matrix);
       batch.setColorAt(i, new T.Color(col));

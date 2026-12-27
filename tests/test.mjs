@@ -300,3 +300,28 @@ for (const [w, h] of [[300, 200], [512, 300]]) {
   }
 }
 console.log('OK: GPS pins and edge bearings on both displays');
+
+import { roadProfile as markings, shoulderInset } from '../src/maps/roadProfile.js';
+{
+  const q = locate(-4300, 4286);
+  assert.equal(q.e.name, 'Ruta Nacional 226');
+  assert.equal(markings(q.e).route, true);
+  const at = d => city.contact(q.x + q.e.ds * d, q.s - q.e.dx * d);
+  const edge = q.e.width - shoulderInset;
+  const asphalt = at(edge - 0.1), margin = at(edge + 0.6), loose = at(edge + 2);
+  assert.equal(asphalt.nombre, 'Asfalto');
+  assert.equal(margin.nombre, 'Banquina');
+  assert(asphalt.agarre > margin.agarre && margin.agarre > loose.agarre);
+  assert(asphalt.resistencia < margin.resistencia && margin.resistencia < loose.resistencia);
+  for (const e of city.edges) {
+    const r = markings(e);
+    if (r.crossingA || r.crossingB) {
+      assert(!r.route && !r.dirt && e.len > r.start + r.end + 13);
+      if (r.crossingA) assert(r.start > e.a.span);
+      if (r.crossingB) assert(r.end > e.b.span);
+    }
+    if (e.type & 4) assert.notEqual(r.axis, 'yellow');
+    if (r.dirt) assert.equal(r.axis, null);
+  }
+  console.log('OK: RN 226 shoulder grip, junction clearance and lane markings');
+}

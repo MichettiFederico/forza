@@ -41,6 +41,11 @@ for (const [name, type, ...points] of ways) {
       type,
       width: [4.7, 5.5, 6.6, 3.3][type & 3],
     };
+    // Include incoming one-way streets when sizing the junction footprint.
+    for (const endpoint of [a, b]) {
+      endpoint.degree = (endpoint.degree || 0) + 1;
+      endpoint.span = Math.max(endpoint.span || 0, e.width);
+    }
     edges.push(e);
     a.links.push({ e, to: b, dir: 1 });
     if (!(type & 4)) b.links.push({ e, to: a, dir: -1 });

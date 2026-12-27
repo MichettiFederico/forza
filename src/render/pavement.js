@@ -1,3 +1,4 @@
+import { roadProfile, shoulderInset } from '../maps/roadProfile.js';
 const T = THREE;
 export function pavement({
   texture,
@@ -52,48 +53,113 @@ export function pavement({
       c.lineWidth = extra;
       c.stroke();
     }
+    const roads = list.map(e => ({ e, ...roadProfile(e) }));
     c.lineCap = 'round';
-    for (const e of list) stroke(e, e.width * 2 + 6.5, e.type & 8 ? '#a28d65' : '#b7aa97');
-    // Bake concrete joints and gutter shadows before filling the streets so
-    // intersections stay open. Distances are in metres, including dash spacing.
-    c.lineCap = 'butt';
-    c.setLineDash([0.13, 1.87]);
-    for (const e of list) {
-      if (e.type & 8) continue;
-      for (const side of [-1, 1]) stroke(e, 2.82, '#70635288', side * (e.width + 1.8));
+    for (const { e, urban, route } of roads) {
+      stroke(e, e.width * 2 + (urban ? 6.5 : 5), urban ? '#b7ad9f' : route ? '#9f8c70' : '#a39768');
     }
-    c.setLineDash([]);
-    c.lineCap = 'round';
-    for (const e of list) {
-      if (e.type & 8) continue;
-      stroke(e, e.width * 2 + 0.88, '#d4c4ad');
-      stroke(e, e.width * 2 + 0.48, '#39373a');
-    }
-    for (const e of list) stroke(e, e.width * 2, e.type & 8 ? '#ae815b' : '#535354');
-    c.lineCap = 'butt';
-    for (const e of list) {
-      if (e.type & 8) continue;
-      for (const d of [-1, 1]) {
-        stroke(e, 0.38, '#211e2155', d * (e.width - 0.2));
-        if ((e.type & 3) === 2) stroke(e, 0.16, '#dad6c497', d * (e.width - 0.55));
-      }
-      if (!(e.type & 4)) {
-        c.setLineDash([4, 5]);
-        stroke(e, 0.19, '#fac455');
+    // Lay concrete and gutters before filling pavement so side streets stay open.
+    for (const { e, urban, route } of roads) {
+      if (urban) {
+        c.lineCap = 'butt';
+        c.setLineDash([0.13, 1.37]);
+        for (const side of [-1, 1]) stroke(e, 2.86, '#5a5148aa', side * (e.width + 1.8));
         c.setLineDash([]);
+        for (const side of [-1, 1]) stroke(e, 0.12, '#61564799', side * (e.width + 1.8));
+        c.lineCap = 'round';
+        stroke(e, e.width * 2 + 0.88, '#d4c4ad');
+        stroke(e, e.width * 2 + 0.48, '#39373a');
+      } else if (route) {
+        stroke(e, e.width * 2 + 1.8, '#786c5d');
       }
-      if (e.len > 20 && e.a.links.some(({ e: other }) => other.name !== e.name)) {
-        for (let j = -e.width + 1; j < e.width; j += 1.1) {
-          const x = e.a.x + e.dx * 8 + e.ds * j,
-            s = e.a.s + e.ds * 8 - e.dx * j;
-          c.beginPath();
-          c.moveTo(x, s);
-          c.lineTo(x + e.dx * 2.7, s + e.ds * 2.7);
-          c.lineWidth = 0.61;
-          c.strokeStyle = '#eee9db';
-          c.stroke();
+    }
+    for (const { e, dirt } of roads) stroke(e, e.width * 2, dirt ? '#ae815b' : '#545456');
+    for (const { e, start, end, urban, dirt, route, axis, crossingA, crossingB } of roads) {
+      const w = e.width, finish = e.len - end;
+      if (finish <= start) continue;
+      // Local coordinates are metres along the way and to its right. Seed by
+      // endpoints, never by tile or load order, even for 600 m highway segments.
+      let seed = (Math.imul(e.a.x, 7919) ^ Math.imul(e.a.s, 104729) ^ e.b.x) >>> 0;
+      const noise = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+      c.save();
+      c.transform(e.dx, e.ds, e.ds, -e.dx, e.a.x, e.a.s);
+      c.lineCap = 'butt';
+      const band = (y, width, color, a = start, b = finish) => {
+        if (b <= a) return;
+        c.fillStyle = color;
+        c.fillRect(a, y - width / 2, b - a, width);
+      };
+      for (const side of [-1, 1]) {
+        if (urban) {
+          band(side * (w - 0.35), 0.7, '#a3988366');
+          band(side * (w - 0.09), 0.24, '#161517dc');
+          band(side * (w - 0.68), 0.13, '#242025ad');
+        }
+        if (route) band(side * (w - shoulderInset / 2), shoulderInset, '#312f2e69');
+        // Two broad wheel paths with a softer edge, including unsealed tracks.
+        for (const offset of [-0.8, 0.8]) {
+          const y = side * (1.83 + offset);
+          band(y, 1.06, dirt ? '#ffe0a126' : '#19181b1e');
+          band(y, 0.54, dirt ? '#eed09c48' : '#17161930');
         }
       }
+      if (dirt) {
+        band(0, 0.8, '#78663760');
+        c.restore();
+        continue;
+      }
+      for (let x = start + 4 + noise() * 9; x < finish - 5; x += 9 + noise() * 16) {
+        const y = (noise() - 0.5) * (2 * w - 4);
+        if (noise() < 0.46) {
+          const length = 0.85 + noise() * 3, width = 0.5 + noise() * 1.35;
+          c.fillStyle = '#211e20aa';
+          c.fillRect(x, y, length, width);
+          c.fillStyle = noise() < 0.5 ? '#434247' : '#62605d';
+          c.fillRect(x + 0.12, y + 0.12, length - 0.24, width - 0.24);
+        }
+        c.beginPath();
+        c.moveTo(x, y);
+        let drift = y;
+        for (let j = 1; j <= 12; j++) {
+          drift += (noise() - 0.5) * 0.49;
+          c.lineTo(x + j * 0.34, drift);
+        }
+        c.lineWidth = 0.095;
+        c.strokeStyle = '#17171ad0';
+        c.stroke();
+      }
+      if (urban && finish - start > 22) {
+        for (const side of [-1, 1]) {
+          const y = side * (w - 0.37), x = side < 0 ? start + 5 : finish - 6;
+          band(y, 0.57, '#242328', x, x + 1);
+          for (let k = 1; k < 5; k++) band(y, 0.45, '#888580', x + k * 0.2, x + k * 0.2 + 0.08);
+        }
+        const x = start + (finish - start) * 0.43;
+        for (const [r, color] of [[0.48, '#77736d'], [0.39, '#222124'], [0.29, '#464344']]) {
+          c.beginPath();
+          c.arc(x, -0.42, r, 0, 7);
+          c.fillStyle = color;
+          c.fill();
+        }
+      }
+      const white = '#e8e4d7e0';
+      const a = start + (crossingA ? 4.4 : 0), b = finish - (crossingB ? 4.4 : 0);
+      if (route) for (const side of [-1, 1]) band(side * (w - shoulderInset), 0.26, white);
+      if (axis === 'yellow') {
+        for (const side of [-1, 1]) band(side * 0.25, 0.21, '#ffc34cef', a, b);
+      } else if (axis === 'white') {
+        for (let x = a; x < b; x += 8) band(0, 0.23, white, x, Math.min(x + 3.5, b));
+      }
+      for (const dir of [1, -1]) {
+        if (!(dir > 0 ? crossingA : crossingB)) continue;
+        const x = dir > 0 ? start : finish - 2.8;
+        for (let j = -Math.floor((w - 1) / 1.08); j <= (w - 1) / 1.08; j++)
+          band(j * 1.08, 0.54, white, x, x + 2.8);
+        if (dir === 1 && (e.type & 4)) continue;
+        const stop = dir > 0 ? start + 3.65 : finish - 4.05;
+        band(e.type & 4 ? 0 : -dir * w / 2, (e.type & 4 ? 2 * w : w) - 0.8, white, stop, stop + 0.4);
+      }
+      c.restore();
     }
     for (const [x, s, h, dx, ds] of shadows) {
       c.fillStyle = '#0b142044';
@@ -138,16 +204,25 @@ export function pavement({
   roadMat.onBeforeCompile = (sh) => {
     sh.uniforms.detail = { value: roadDetail };
     sh.uniforms.grassDetail = { value: grassDetail };
+    sh.vertexShader = 'varying vec3 toEye;\n' + sh.vertexShader.replace(
+      '#include <project_vertex>',
+      '#include <project_vertex>\n toEye=cameraPosition-(modelMatrix*vec4(position,1.)).xyz;',
+    );
     sh.fragmentShader =
-      'uniform sampler2D detail,grassDetail;\n' +
+      'varying vec3 toEye; uniform sampler2D detail,grassDetail;\n' +
       sh.fragmentShader.replace(
         '#include <map_fragment>',
         `#include <map_fragment>
     vec2 uvRoad=vMapUv*30.;
     vec3 grain=texture2D(detail,uvRoad).rgb;
-    float g=smoothstep(.02,.09,diffuseColor.g-diffuseColor.b);
+    float g=smoothstep(.02,.10,diffuseColor.g-max(diffuseColor.b,diffuseColor.r*.82));
+    float stone=texture2D(detail,vec2(vMapUv.y,-vMapUv.x)*7.).r;
+    float asphalt=1.-smoothstep(.006,.045,abs(diffuseColor.r-diffuseColor.b));
+    grain=grain*.85+vec3(stone*.36-.095);
     vec3 natural=texture2D(grassDetail,vMapUv*18.).rgb;
-    diffuseColor.rgb*=mix(clamp(.26+grain*1.55,.53,1.43),clamp(.16+natural*1.89,.38,1.55),g);`,
+    diffuseColor.rgb*=mix(clamp(.26+grain*1.55,.53,1.43),clamp(.16+natural*1.89,.38,1.55),g);
+    float grazing=pow(1.-clamp(abs(normalize(toEye).y),0.,1.),4.);
+    diffuseColor.rgb+=vec3(.022,.025,.031)*asphalt*grazing*(.6+stone);`,
       );
   };
   return { g, roadMat };

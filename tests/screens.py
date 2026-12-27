@@ -45,4 +45,13 @@ with sync_playwright() as pw:
         page.select_option('#destination', str(place))
         page.click('#travel')
         snap(name)
+    page.keyboard.press("Escape")
+    page.click("#extent")
+    plan = page.locator("#cityPlan")
+    rect = plan.bounding_box()
+    plan.click(position={"x": (400+(-4300-1400)/36)*rect["width"]/800,
+                         "y": (250-(4286+1250)/36)*rect["height"]/500})
+    page.click("#travel")
+    snap("rn226")
+    assert "226" in page.locator("body").inner_text()
     browser.close()
