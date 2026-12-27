@@ -218,7 +218,11 @@ export function pavement({
     diffuseColor.rgb*=mix(clamp(.26+grain*1.55,.53,1.43),clamp(.16+natural*1.89,.38,1.55),g);
     float grazing=pow(1.-clamp(abs(normalize(toEye).y),0.,1.),4.);
     float sheen=clamp(.52+stone+(.5-fine)*1.7,.15,1.3);
-    diffuseColor.rgb+=vec3(.022,.025,.031)*asphalt*grazing*sheen;`,
+    // Approximate micro-normal lighting from the existing grain samples.
+    // Derivatives fade with distance to avoid shimmering on fine aggregate.
+    float reliefSlope=clamp((dFdx(fine)-dFdy(fine))*.55,-.12,.12);
+    diffuseColor.rgb*=1.+reliefSlope*nearWeight*asphalt;
+    diffuseColor.rgb+=vec3(.010,.012,.014)*asphalt*grazing*sheen;`,
       );
   };
   return { g, roadMat };
