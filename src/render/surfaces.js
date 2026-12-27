@@ -29,7 +29,9 @@ export function createSurfaces(texture, rand, bioma) {
     });
     t.wrapS = t.wrapT = T.RepeatWrapping;
     t.anisotropy = 4;
-    return new T.MeshBasicMaterial({ map: t, side: T.DoubleSide });
+    return road
+      ? new T.MeshStandardMaterial({ map: t, roughness: 0.94, metalness: 0, side: T.DoubleSide })
+      : new T.MeshBasicMaterial({ map: t, side: T.DoubleSide });
   }
 
   const asphalt = surface(true),
@@ -118,7 +120,11 @@ export function loadSurfaces(texture, asphalt, grass, filter) {
     });
     detailed.wrapS = detailed.wrapT = T.RepeatWrapping;
     detailed.anisotropy = filter() || 4;
+    // Reuse the source texture as a subtle height field: no extra geometry.
     asphalt.map = detailed;
+    asphalt.bumpMap = detailed;
+    asphalt.bumpScale = 0.012;
+    asphalt.needsUpdate = true;
     old.dispose();
   };
   roadImage.src = asphaltSource;
