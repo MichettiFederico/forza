@@ -1,19 +1,20 @@
 # Sur 40 · 26 de diciembre de 2026
 
-Base bbdf88c. Cambios de juego y pruebas en 1cd1d8bc. El mapa activo es ciudad, con salida en General Pinto, 17 destinos y modo libre. El módulo dique se conserva para pruebas de ruta.
+Base 6dea90e. Implementación 28d4df04. El modo libre sale de General Pinto y permite viajar a 17 destinos desde Esc. El escenario activo es ciudad.
 
-## Cambios
+## Relieve y conducción
 
-- Se reprodujo el fallo de inicio `t.drawMap is not a function` y se restauró la conexión de ambos mapas. El GPS comparte polígonos y calles cercanas, omite el mapa oculto en cabina y actualiza posición y orientación también al sur del origen.
-- Freno motor según régimen, acelerador y marcha. El embrague asistido recupera el par durante los últimos 80 ms del cambio. Indicadores de marcha y carga en cabina. Son ajustes simulados sin calibración de banco.
-- Murallón orientado por la ribera norte del polígono OSM, reflejos según ángulo de vista, detalles del Castillo Morisco y señal ilustrativa en el acceso serrano. Se retiró la cruz que invadía el camino. Sin incorporar recursos externos. Fuentes en JUGAR.md.
+- La foto de fondo aporta el cielo. El horizonte toma las alturas de la misma grilla de 50 m que las calles. La malla de 8 × 8 km se recentra en múltiplos de 50 m. El terreno cercano conserva su geometría de detalle.
+- Las fachadas y el arbolado lejanos siguen los ejes viales y reutilizan las texturas existentes en una pasada adicional. La distribución y las alturas de cada edificio son ilustrativas. Datos de OpenStreetMap y relieve Mapzen / NASA SRTM según assets/streets.js y JUGAR.md. No se incorporaron imágenes externas.
+- Juntas de vereda, bordes y sombras de cuneta en la textura de piso. Se evita pintar sendas en simples subdivisiones de una calle.
+- La Amarok mide irregularidades respecto del plano de apoyo en las posiciones de sus cuatro ruedas. La curvatura se evalúa en el rumbo de marcha. Se eliminó la segunda integración de cabeceo y balanceo y se limpian los resortes al viajar.
 
-## Comprobaciones locales
+## Pruebas locales
 
-- Node 24, `node repo.mjs check` aprobado. Incluye 64 rutas de archivos, navegación a 17 destinos y pruebas de retención, acople y viaje a Zarini.
-- Chromium 133 con Playwright y SwiftShader. Pasaron smoke (GPS, conducción, M2, viaje), wheel (dispositivos simulados) y screens (seis vistas). Tras ajustar el horizonte y girar la señal se repitió screens. Comparación visual contra el arranque reparado, ya que el original fallaba. Se actualizaron pruebas que buscaban carreras y mapas retirados.
-- El ejecutable del sistema estaba incompleto. Se usó CHROMIUM=/tmp/browser40/chromium. No se midieron FPS en GPU física ni se probó volante real.
+- Node 24, node repo.mjs check y git diff --check aprobados. Incluye rampas en cuatro orientaciones, cambio de pendiente transversal y longitudinal, transmisión y rutas a los 17 destinos.
+- Chromium 133, Playwright y SwiftShader. Pasaron smoke, wheel con dispositivos simulados y screens. Se compararon seis vistas a 960 × 540 con la base. La prueba intermedia detectó una referencia a la textura antes de inicializarla. Se corrigió el orden y la prueba de capturas ahora informa fallos de arranque sin esperar al timeout.
+- No se midió el rendimiento en GPU física. El modelo de suspensión no tiene calibración experimental de Volkswagen.
 
 ## Pendientes
 
-El horizonte panorámico conserva una transición de bruma uniforme desde el parque. Sustituirla por relieve lejano con nivel de detalle reducido. Revisar huellas y alturas de edificios, modelar la cima del Cristo con coordenadas verificadas y validar el perfil de la costa. No se ha certificado precisión topográfica ni equivalencia visual.
+Validar la línea del horizonte con fotografías orientadas y puntos de control. El muestreo suaviza afloramientos y la transición entre sectores y fachadas lejanas todavía puede distinguirse. Faltan huellas y alturas individuales verificadas, la cima del Cristo y un relevamiento más preciso de la costa. No se ha comprobado equivalencia fotográfica.
