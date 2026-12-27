@@ -31,6 +31,14 @@ export function facades(texture, rand) {
         c.fillStyle = rand() > 0.5 ? '#fff2bc1b' : '#23140b17';
         c.fillRect(rand() * 512, rand() * 512, rand() * 4 + 1, 1.6);
       }
+      // Subtle damp staining and accumulated dust at the base of the plaster.
+      const weathering = c.createLinearGradient(0, 0, 0, 304);
+      weathering.addColorStop(0, '#342b241b');
+      weathering.addColorStop(0.35, '#ffffff00');
+      weathering.addColorStop(0.8, '#ffffff00');
+      weathering.addColorStop(1, '#453a3033');
+      c.fillStyle = weathering;
+      c.fillRect(0, 0, 512, 304);
       const band = (y, h, col) => {
         c.fillStyle = col;
         c.fillRect(0, y, 512, h);
@@ -48,6 +56,15 @@ export function facades(texture, rand) {
         fill.addColorStop(1, '#16232c');
         c.fillStyle = fill;
         c.fillRect(x, y, w, h);
+        if (!on) {
+          c.fillStyle = '#dce8ed19';
+          c.beginPath();
+          c.moveTo(x, y + h * .12);
+          c.lineTo(x + w, y + h * .43);
+          c.lineTo(x + w, y + h * .53);
+          c.lineTo(x, y + h * .22);
+          c.fill();
+        }
         c.fillStyle = '#22191b88';
         c.fillRect(x, y, w, 10);
         if (store)
