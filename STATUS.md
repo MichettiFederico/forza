@@ -1,20 +1,19 @@
-# Sur 40 · 26 de diciembre de 2026
+# Sur 40 · Cabina de la Amarok · 26 de diciembre de 2026
 
-Base 6dea90e. Implementación 28d4df04. El modo libre sale de General Pinto y permite viajar a 17 destinos desde Esc. El escenario activo es ciudad.
+Base 44001661. Cambios de cabina en 9baa66b3. Continúa el modo libre desde General Pinto, con caja manual asistida y panorámica predeterminada en pantallas compatibles.
 
-## Relieve y conducción
+## Interior
 
-- La foto de fondo aporta el cielo. El horizonte toma las alturas de la misma grilla de 50 m que las calles. La malla de 8 × 8 km se recentra en múltiplos de 50 m. El terreno cercano conserva su geometría de detalle.
-- Las fachadas y el arbolado lejanos siguen los ejes viales y reutilizan las texturas existentes en una pasada adicional. La distribución y las alturas de cada edificio son ilustrativas. Datos de OpenStreetMap y relieve Mapzen / NASA SRTM según assets/streets.js y JUGAR.md. No se incorporaron imágenes externas.
-- Juntas de vereda, bordes y sombras de cuneta en la textura de piso. Se evita pintar sendas en simples subdivisiones de una calle.
-- La Amarok mide irregularidades respecto del plano de apoyo en las posiciones de sus cuatro ruedas. La curvatura se evalúa en el rumbo de marcha. Se eliminó la segunda integración de cabeceo y balanceo y se limpian los resortes al viajar.
+- El retrovisor central y los dos laterales de la panorámica usan la misma toma trasera con recortes diferentes. Se corrigieron el encuadre lateral y la pendiente de la cámara trasera. Las escalas y la reflexión del tablero se preparan una vez. Los pedales y el selector acompañan las entradas.
+- En 3D se ajustaron el volante, la tapa del airbag, el cosido, la textura de las superficies, el brillo del metal, la lectura de los relojes y la lente del GPS. Las levas aparecen en automática y el pedal de embrague en manual.
+- Se reutilizaron los recursos del repositorio. La [ficha argentina de Volkswagen](https://www.volkswagen.com.ar/es/modelos/nueva-amarok.html) presenta la V6 con ocho velocidades. Se conserva la variante manual de seis del juego por decisión del proyecto.
 
-## Pruebas locales
+## Verificación
 
-- Node 24, node repo.mjs check y git diff --check aprobados. Incluye rampas en cuatro orientaciones, cambio de pendiente transversal y longitudinal, transmisión y rutas a los 17 destinos.
-- Chromium 133, Playwright y SwiftShader. Pasaron smoke, wheel con dispositivos simulados y screens. Se compararon seis vistas a 960 × 540 con la base. La prueba intermedia detectó una referencia a la textura antes de inicializarla. Se corrigió el orden y la prueba de capturas ahora informa fallos de arranque sin esperar al timeout.
-- No se midió el rendimiento en GPU física. El modelo de suspensión no tiene calibración experimental de Volkswagen.
+- Node 24 y git diff --check. Pruebas deterministas de física, caja, suspensión y navegación.
+- Chromium 133 con SwiftShader y Playwright. Smoke y wheel con controles simulados. La nueva prueba cabin compara panorámica y 3D en General Pinto, la pendiente de Zarini y un giro durante el cambio de primera a segunda a 1366 × 768. Se repitió tras ajustar el recorte de los rayos y la posición de la ayuda.
+- La comparación usa capturas del juego. No se midió la fidelidad frente a fotos calibradas ni el rendimiento en una GPU física.
 
 ## Pendientes
 
-Validar la línea del horizonte con fotografías orientadas y puntos de control. El muestreo suaviza afloramientos y la transición entre sectores y fachadas lejanas todavía puede distinguirse. Faltan huellas y alturas individuales verificadas, la cima del Cristo y un relevamiento más preciso de la costa. No se ha comprobado equivalencia fotográfica.
+La panorámica compone una imagen con piezas móviles. Al mirar alrededor cambia a la geometría 3D, con diferencias de encuadre. Los espejos comparten un punto de vista y los reflejos del vidrio son aproximados. Quedan pendientes la calibración fotográfica desde el asiento y las pruebas de rendimiento en equipos modestos. El trabajo geográfico previo está en 28d4df04.
