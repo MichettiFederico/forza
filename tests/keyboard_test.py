@@ -13,7 +13,7 @@ with sync_playwright() as pw:
     p.goto(sys.argv[1])
     p.keyboard.press('Enter')
     p.wait_for_selector('#panorama')
-    assert 'D1' in p.inner_text('#status')
+    assert 'M1' in p.inner_text('#status')
     p.keyboard.down('w')
     p.wait_for_function("Number(document.querySelector('#speed').textContent)>5")
     p.keyboard.press('Escape')
@@ -28,5 +28,5 @@ with sync_playwright() as pw:
     p.keyboard.press('v')
     p.wait_for_selector('#panorama')
     assert not p.is_visible('#menu') and not errors, errors
-    print('OK: Enter, automatic panorama, W, map, reverse, camera without Gamepad API')
+    print('OK: Enter, manual panorama, W, map, reverse, camera without Gamepad API')
     b.close()

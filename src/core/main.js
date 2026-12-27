@@ -1,9 +1,9 @@
 import { convoy } from '../render/convoy.js';
 import { applyQuality } from './quality.js';
-import { connectPad } from './wheel.js';
+import { connectPad } from './wheel.js?manual=1';
 import { createState, $ } from './state.js';
 import { run } from './loop.js';
-import { input } from './input.js';
+import { input } from './input.js?manual=1';
 import { mix } from './audio.js';
 import { updateCamera } from './camera.js';
 import { resolveMap } from '../maps/registry.js';
@@ -12,7 +12,7 @@ import { createWorld } from '../render/world.js';
 import { truck } from '../render/truck.js';
 import { effects } from '../render/effects.js';
 import { hud } from '../ui/hud.js';
-import { menu } from '../ui/menu.js';
+import { menu } from '../ui/menu.js?manual=1';
 const p = createState();
 let renderer, world, model, render, traffic;
 function resize() {

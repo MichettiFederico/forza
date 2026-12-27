@@ -26,7 +26,7 @@ with sync_playwright() as pw:
         page.wait_for_selector('#panorama')
         assert not page.is_visible('#home') and not page.is_visible('#menu')
         assert 'GENERAL PINTO' in page.inner_text('#stage')
-        assert 'D1' in page.inner_text('#status') and not errors, errors
+        assert 'M1' in page.inner_text('#status') and not errors, errors
         print('OK:', 'early tap' if touch else 'click', 'to General Pinto', flush=True)
         page.close()
     browser.close()

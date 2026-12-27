@@ -4,13 +4,13 @@ Con Node 24 ejecutá `node repo.mjs check`. GitHub Actions ejecuta esta verifica
 
 Para Chromium instalá Playwright con `python -m pip install playwright` y `python -m playwright install chromium`. La variable CHROMIUM permite elegir un ejecutable. Ejecutá `python tests/run.py` para transmission, start, keyboard, smoke, wheel y screens, o agregá el nombre de una prueba individual. Salvo start y keyboard, usan la API de joystick simulada en tests/pad.py y arrancan con preferencias antiguas para verificar la nueva configuración.
 
-- transmission comprueba el selector, la marcha dibujada en la cabina, Q/E, el joystick simulado y el paso automático de D1 a D2.
-- start comprueba el clic en Jugar y un toque antes de completar la descarga de los módulos. Verifica que se llegue a General Pinto en D1.
+- transmission comprueba la ausencia del selector, la secuencia M1 → N → M2 en la cabina, Q/E y LB/RB con joystick simulado.
+- start comprueba el clic en Jugar y un toque antes de completar la descarga de los módulos. Verifica que se llegue a General Pinto en M1.
 - keyboard comprueba inicio, aceleración, mapa, reversa y cámara sin Gamepad API.
-- smoke comprueba arranque, caja automática, mapa, viaje, aceleración y recuperación con teclado al desconectar el joystick.
+- smoke comprueba arranque, caja manual, mapa, viaje, aceleración y recuperación con teclado al desconectar el joystick.
 - wheel conserva el nombre histórico. Verifica que el juego ignore un volante, acepta un joystick, marca y borra un destino y entra en reversa.
 - screens genera siete capturas con reloj fijo, incluida la RN 226. Compará artifacts/ con la misma GPU y navegador.
-- cabin verifica la automática panorámica, la pendiente, el giro y la vista lateral 3D.
+- cabin verifica la manual panorámica, la pendiente, el giro y la vista lateral 3D.
 - waypoint comprueba dos marcas del GPS en la panorámica y su eliminación desde el mapa.
 
 Las capturas y los controles simulados no miden FPS ni sustituyen una prueba con un joystick físico.

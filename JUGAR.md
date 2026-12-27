@@ -16,16 +16,17 @@ Referencias para el [Castillo Morisco del Parque Independencia](https://www.siti
 
 Las calles, los cruces y las rutas usan la misma red. Los cordones, las demarcaciones, los parches, los postes reflectantes y las banquinas son aproximaciones generadas en el juego. Al pasar la línea blanca de una ruta disminuye el agarre y aumenta la resistencia de forma gradual.
 
-## Amarok automática, teclado y joystick
+## Amarok manual, teclado y joystick
 
-Antes de jugar elegí **Automática · 8** (predeterminada) o **Manual · 6**. También podés alternar con **M** o **X / □** en la portada y durante la conducción. La marcha se adapta a la velocidad y se conserva el GPS.
+La partida empieza en primera con caja manual de seis marchas, embrague asistido y cabina panorámica. Cuando pasás un cambio se mueve la palanca en H y se acciona el pedal de embrague. El tablero muestra N durante el paso por punto muerto y resalta la marcha nueva. El indicador superior muestra la transición, por ejemplo M1 → M2. La caja bloquea los rebajes que excederían el régimen permitido.
 
-En manual usá **E** o **RB / R1** para subir y **Q** o **LB / L1** para bajar. El embrague está asistido. En automática la selectora queda en D y el tablero muestra los cambios de relación, por ejemplo D1 → D2. La marcha nueva se resalta brevemente. Las dos opciones mantienen la tracción integral y la cabina panorámica. Podés jugar sin conectar ningún mando. Si se desconecta un joystick, se abre el mapa una vez y podés seguir con Esc y el teclado.
+Podés jugar sin conectar ningún mando. Si se desconecta un joystick, se abre el mapa una vez y podés seguir con Esc y el teclado.
 
 | Teclado | Acción |
 | --- | --- |
 | Enter | Iniciar |
 | W / ↑ | Acelerar |
+| E / Q | Subir / bajar marcha |
 | S / ↓ | Frenar y mantener para retroceder |
 | A y D / ← y → | Doblar |
 | Espacio | Freno de mano |
@@ -39,6 +40,8 @@ El joystick requiere que el navegador lo reconozca con el mapeo estándar de Gam
 | --- | --- |
 | Stick izquierdo | Dirección |
 | RT / R2 | Acelerar |
+| RB / R1 | Subir marcha |
+| LB / L1 | Bajar marcha |
 | LT / L2 | Frenar y mantener después de detenerse para retroceder |
 | A / ✕ | Freno de mano durante la conducción |
 | B / ○ | Reubicar la camioneta |
@@ -49,7 +52,7 @@ El joystick requiere que el navegador lo reconozca con el mapeo estándar de Gam
 
 En el mapa, mové el cursor con el stick izquierdo o elegí un destino con la cruceta. A / ✕ activa el GPS, X / □ viaja al destino seleccionado, Y / △ cambia la escala y LB / L1 quita la marca. También podés usar Esc y el mouse para el mapa.
 
-La vista panorámica usa una imagen con capas móviles y una palanca acorde a la caja elegida. Al mirar hacia los costados se usa la cabina 3D. La panorámica requiere una relación de pantalla entre 1,29 y 2,35.
+La vista panorámica usa una imagen con capas móviles y la palanca manual animada. Al mirar hacia los costados se usa la cabina 3D. La panorámica requiere una relación de pantalla entre 1,29 y 2,35.
 
 ## Desarrollo
 

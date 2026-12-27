@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     tap(p, 0)
     print(p.inner_text('body')[:240], flush=True)
     p.wait_for_selector('#panorama')
-    assert 'D1' in p.inner_text('#status')
+    assert 'M1' in p.inner_text('#status')
     tap(p, 9)
     assert p.is_visible('#cityPlan') and not p.locator('#devices,[data-option]').count()
     tap(p, 15)
@@ -36,5 +36,5 @@ with sync_playwright() as pw:
     p.wait_for_function("Number(document.querySelector('#speed').textContent)>8")
     p.keyboard.up('w')
     assert not errors, errors[:2]
-    print('OK: pad start, automatic cockpit, plan, Dique, drive, disconnect, keyboard recovery')
+    print('OK: pad start, manual cockpit, plan, Dique, drive, disconnect, keyboard recovery')
     b.close()

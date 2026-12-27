@@ -15,9 +15,7 @@ export function input(p, ui) {
   window.onkeydown = e => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const key = e.code;
-    if (key === 'KeyM' && !p.paused && !e.repeat) return ui.transmission();
     if (p.home) {
-      if (e.target.type === 'radio' && key !== 'Enter') return;
       if (!e.repeat && ['Enter', 'NumpadEnter', 'Space', 'KeyW', 'ArrowUp'].includes(key)) {
         e.preventDefault();
         ui.launch();

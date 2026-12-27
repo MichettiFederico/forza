@@ -18,11 +18,11 @@ La intensidad está limitada para evitar movimientos exagerados y preservar la l
 
 ## Panorámica y cabina 3D
 
-La panorámica reutiliza manual.webp como base y compone el volante, los pedales y la palanca de la caja elegida. Las escalas se dibujan una vez en dos lienzos auxiliares. El reflejo del tablero se prepara una vez y el brillo del vidrio cambia con la orientación. La lectura de velocidad, el mapa y la posición de los controles se actualizan durante la conducción.
+La panorámica reutiliza manual.webp como base y compone el volante, los pedales y la palanca manual. Las escalas se dibujan una vez en dos lienzos auxiliares. El reflejo del tablero se prepara una vez y el brillo del vidrio cambia con la orientación. La lectura de velocidad, el mapa y la posición de los controles se actualizan durante la conducción.
 
 Los tres espejos panorámicos comparten una cámara trasera para limitar el coste. Cada uno muestra un recorte distinto de la misma toma. No hay tres puntos de vista independientes. La cámara toma la altura y pendiente detrás del vehículo y se actualiza tras un viaje rápido.
 
-En la vista 3D se usan materiales con microtextura, una cubierta de volante biselada y una lente sobre el navegador. El embrague y las levas se alternan según la caja. La manual usa seis marchas y embrague asistido. La automática tiene ocho relaciones. Las dos vistas comparten el estado de transmisión.
+En la vista 3D se usan materiales con microtextura, una cubierta de volante biselada y una lente sobre el navegador. En el juego se usa exclusivamente la manual de seis marchas. El pedal de embrague y la palanca de ambas vistas comparten la misma fase de cambio.
 
 ## Referencia Highline MY25
 
@@ -30,4 +30,4 @@ La [ficha técnica argentina de Volkswagen](https://www.volkswagen.com.ar/idhub/
 
 El indicador calcula una separación temporal aproximada en segundos a partir del tráfico del juego. Descarta vehículos en dirección opuesta y fuera del corredor frontal. Muestra guiones cuando falta una medición. No reproduce los algoritmos de fábrica ni implementa todas las funciones del Safer Tag.
 
-En automática se usa una selectora 3D con inserto metálico y levas. En manual se mantienen la palanca en H y el pedal de embrague asistido. El navegador y el indicador usan el mismo estado en las dos vistas.
+En la cabina se mantienen la palanca en H y el pedal de embrague asistido. El navegador y el indicador usan el mismo estado en las dos vistas.

@@ -39,7 +39,7 @@ with sync_playwright() as pw:
     page.wait_for_function("document.querySelector('#home').offsetWidth===0 || document.querySelector('#desc').textContent.includes('Error al iniciar')")
     if page.locator('#home').is_visible():
         raise RuntimeError(page.inner_text('#desc'))
-    snap('automatica')
+    snap('manual')
     tap(page, 9)
     page.select_option('#destination','3')
     page.click('#travel')

@@ -20,7 +20,7 @@ if (query === 'check') {
     if (size > 100000 && read(file).includes(';base64,')) throw Error('Extraer imágenes de '+file);
     const deps = file.endsWith('.html') ? /(?:src=["']|url\(["']?)([\w./-]+)/g :
       /(?:\bfrom\s*|\bimport\s*|new URL\(\s*)['"](\.\.?\/[^'"]+)['"]/g;
-    for (const [, dep] of read(file).matchAll(deps)) visit(join(dirname(file), dep));
+    for (const [, dep] of read(file).matchAll(deps)) visit(join(dirname(file), dep.split(/[?#]/)[0]));
   }
   visit('index.html');
   for (const [, files] of rows) for (const file of files.split(/\s+/)) visit(file);

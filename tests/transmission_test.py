@@ -1,4 +1,4 @@
-"""Exercise both gearboxes and read the actual panoramic instrument labels."""
+"""Exercise manual shifts and read the actual panoramic instrument labels."""
 from playwright.sync_api import sync_playwright
 from pad import install, tap
 from pathlib import Path
@@ -13,6 +13,9 @@ with sync_playwright() as pw:
     p.on('pageerror', lambda e: errors.append(str(e)))
     install(p)
     p.add_init_script("""{
+      const raf = window.requestAnimationFrame.bind(window);
+      window.ms = 100;
+      window.requestAnimationFrame = cb => raf(() => cb(window.ms));
       const text = CanvasRenderingContext2D.prototype.fillText;
       window.seen = new Set();
       CanvasRenderingContext2D.prototype.fillText = function(label, x, y, ...rest) {
@@ -23,8 +26,9 @@ with sync_playwright() as pw:
     p.goto(sys.argv[1])
     out = Path('artifacts')
     out.mkdir(exist_ok=True)
-    assert p.is_checked('#autoBox')
-    p.locator('label:has(#manualBox)').click()
+    assert not p.locator('#autoBox,#manualBox').count()
+    p.keyboard.press('m')
+    tap(p, 2)
     p.screenshot(path=out/'portada-caja.png')
     p.click('#play')
     def check(label):
@@ -34,20 +38,30 @@ with sync_playwright() as pw:
         p.evaluate('seen.clear()')
     check('M1')
     p.screenshot(path=out/'caja-manual.png')
+    def advance(ms):
+        p.evaluate('dt=>window.ms+=dt', ms)
+        p.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))')
     p.keyboard.press('e')
+    advance(120)
+    assert p.evaluate("seen.has('N')")
+    assert 'M1 → M2' in p.inner_text('#status')
+    p.screenshot(path=out/'caja-cambio.png')
+    advance(140)
     check('M2')
+    p.screenshot(path=out/'caja-segunda.png')
     p.keyboard.press('q')
+    advance(140)
+    advance(140)
     check('M1')
     tap(p, 5)
+    advance(140)
+    advance(140)
     check('M2')
-    tap(p, 2)
-    check('D1')
-    p.screenshot(path=out/'caja-auto.png')
-    p.keyboard.down('w')
-    check('D2')
-    p.keyboard.up('w')
-    p.screenshot(path=out/'caja-cambio.png')
     p.keyboard.press('m')
-    p.wait_for_function("document.querySelector('#status').textContent.includes('M')")
-    assert p.is_visible('#panorama') and not errors, errors
+    tap(p, 2)
+    check('M2')
+    tap(p, 4)
+    advance(140)
+    advance(140)
+    check('M1')
     b.close()

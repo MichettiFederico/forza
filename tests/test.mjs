@@ -168,7 +168,7 @@ console.log('OK: Ultra, analog axes, traffic, contacts');
   const p = createState();
   p.track = resolveMap(maps[0]);
   reset(p);
-  assert.equal(p.options.manual, false);
+  assert.equal(p.options.manual, true);
   assert.equal(p.options.panorama, true);
   p.options.manual = true;
   assert.equal(p.options.view, 3, 'cockpit view remains the default interior');
@@ -332,7 +332,7 @@ import { roadProfile as markings, shoulderInset } from '../src/maps/roadProfile.
   reset(p);
   p.pad = { active: true, turn: 0, gas: 1, brake: 0 };
   for (let i = 0; i < 360; i++) step(p, 1 / 120);
-  assert(p.gearNow >= 2 && !p.options.manual, 'RT upshifts without any manual command');
+  assert.equal(p.gearNow, 1, 'RT cannot change gears by itself');
   p.pad.gas = 0;
   p.pad.brake = 1;
   for (let i = 0; i < 500 && p.v > 0; i++) step(p, 1 / 120);
@@ -341,33 +341,21 @@ import { roadProfile as markings, shoulderInset } from '../src/maps/roadProfile.
   assert.equal(p.v, 0, 'LT holds at zero before reverse');
   for (let i = 0; i < 60; i++) step(p, 1 / 120);
   assert(p.v < 0, 'LT selects reverse after the hold');
-  console.log('OK: automatic upshift, brake to stop and held LT reverse');
+  console.log('OK: manual hold, brake to stop and held LT reverse');
 }
 
-import { setTransmission } from '../src/vehicle/physics.js';
 {
   const p = createState();
   p.track = resolveMap(city);
   reset(p);
-  p.v = 53;
-  p.gearNow = 8;
-  p.route = { label: 'Dique' };
-  const route = p.route;
-  setTransmission(p, true);
-  assert.equal(p.gearNow, 6);
-  assert.equal(p.previousGear, 6);
-  assert.equal(p.v, 53);
-  assert.equal(p.route, route);
-  setTransmission(p, false);
-  assert.equal(p.gearNow, 8);
-  reset(p);
   p.v = 9.2;
   p.started = true;
+  shiftGear(p, 1);
   step(p, 1 / 120);
   assert.equal(p.previousGear, 1);
   assert.equal(p.gearNow, 2);
   assert(p.gearHighlight > 0);
-  for (let i = 0; i < 120; i++) step(p, 1 / 120);
+  for (let i = 0; i < 150; i++) step(p, 1 / 120);
   assert.equal(p.gearHighlight, 0);
-  console.log('OK: moving gearbox switch, retained GPS, automatic D1 to D2 highlight');
+  console.log('OK: manual M1 to M2 highlight');
 }

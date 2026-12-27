@@ -25,7 +25,6 @@ export function connectPad(p, ui) {
     const old = previous;
     previous = buttons;
     const tap = i => buttons[i] && !old[i];
-    if (!p.paused && tap(2)) ui.transmission();
     if (p.home) {
       if (tap(0) || tap(9)) ui.launch();
       return;

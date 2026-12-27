@@ -16,7 +16,7 @@ export function createState() {
   const options = {
     quality: 3,
     drive: 'AWD',
-    manual: false,
+    manual: true,
     panorama: true,
     abs: true,
     tcs: true,

@@ -93,13 +93,7 @@ select{background:#172f43;color:white;padding:.3em}
 #home #play:disabled{cursor:wait}
 #home #desc{max-width:min(80vw,34em);cursor:pointer}
 @media(max-width:600px){#home h2{font-size:19vw}#home em{display:none}#forecast{max-width:84vw}}
-#transmission{display:flex;gap:3px;width:min(300px,80vw);background:#071624db;padding:4px;border:1px solid #ffffff50}
-#transmission label{flex:1;position:relative;cursor:pointer}
-#transmission input{position:absolute;opacity:0}
-#transmission span{display:block;text-align:center;padding:12px 0;font-size:clamp(11px,.9vw,15px);letter-spacing:.02em}
-#transmission input:checked+span{background:#f5f7fa;color:#071624}
-#transmission input:focus-visible+span{outline:2px solid var(--lime)}
-#readings.shifting{color:var(--lime);box-shadow:inset 3px 0 var(--lime)}
+#readings.shifting{color:var(--lime);background:#06121ef2;box-shadow:inset 3px 0 var(--lime)}
 @media(max-height:420px){#home .edition,#home .tag{display:none}#home #play{margin:.5em 0}}
 </style>
 <div id="sky"></div><canvas id="screen3"></canvas><div id="cab" hidden><canvas id="panorama"></canvas><canvas id="drops" width="1200" height="675"></canvas></div><div id="shade"></div>
@@ -113,12 +107,8 @@ select{background:#172f43;color:white;padding:.3em}
 <div><span class="tag">SUR 40　 /　 ARGENTINA</span>
 <h2>SUR <b>40</b></h2>
 <div id="forecast"></div>
-<div id="transmission" role="radiogroup" aria-label="Caja de cambios">
-<label><input type="radio" name="box" id="autoBox" checked autocomplete="off"><span>Automática · 8</span></label>
-<label><input type="radio" name="box" id="manualBox" autocomplete="off"><span>Manual · 6</span></label>
-</div>
 <button type="button" id="play">JUGAR <span aria-hidden="true">›</span></button>
-<p id="desc" role="status">Enter o A / ✕ para jugar · M o X / □ para cambiar de caja</p></div>
+<p id="desc" role="status">Manual de 6 marchas · Enter o A / ✕ para jugar</p></div>
 <em>WASD O FLECHAS　 ·　 V　 CÁMARA　 ·　 ESC　 MAPA</em>
 <div class="edition">AMAROK <b>V6</b>　 /　 0.12</div></div>
 <dialog id="menu" aria-label="Mapa de Tandil">
@@ -140,7 +130,7 @@ select{background:#172f43;color:white;padding:.3em}
     play.onclick = queue;
     desc.onclick = () => play.click();
     const earlyEnter = event => {
-      if (event.key === 'Enter' || (event.code === 'Space' && event.target.type !== 'radio')) {
+      if (event.key === 'Enter' || (event.code === 'Space')) {
         event.preventDefault();
         play.click();
       }
@@ -158,4 +148,4 @@ select{background:#172f43;color:white;padding:.3em}
     }, true);
   }
 </script>
-<script src="three.min.js"></script><script type="module" src="src/core/main.js?inicio=3"></script></html>
+<script src="three.min.js"></script><script type="module" src="src/core/main.js?inicio=4"></script></html>
