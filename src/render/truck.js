@@ -27,20 +27,31 @@ export function truck(w) {
       g.addColorStop(y, col);
     c.fillStyle = g;
     c.fillRect(0, 0, 512, 256);
+    // Broken bands of skylight and shaded facades create moving reflections.
+    for (const [x,y,width,height,tint] of [
+      [16,62,94,10,'#ffffffbc'],[147,80,32,20,'#fff6ebac'],
+      [286,48,108,12,'#f3fbffb8'],[190,109,64,27,'#1a2330'],
+      [371,97,55,38,'#161e2a'],[25,153,154,8,'#bec2c7'],
+    ]) {
+      c.fillStyle=tint;
+      c.fillRect(x,y,width,height);
+    }
     c.fillStyle = '#11202a';
     for (let i = 0; i < 350; i++) c.fillRect(rand() * 512, 125 - rand() * 15, rand() * 6, 19);
   });
   env.mapping = T.EquirectangularReflectionMapping;
   env.colorSpace = T.SRGBColorSpace;
   const paint = (color, reflectivity) =>
-    new T.MeshStandardMaterial({
+    new T.MeshPhysicalMaterial({
+      clearcoat: reflectivity < .5 ? .94 : .18,
+      clearcoatRoughness: .115,
       color,
       envMap: env,
-      envMapIntensity: 0.65 + reflectivity,
+      envMapIntensity: 0.83 + reflectivity,
       roughness: 0.205,
       metalness: Math.min(0.9, reflectivity * 2.4),
     });
-  const blue = paint(0x124684, 0.265),
+  const blue = paint(0x0c417c, 0.265),
     chrome = paint(0xa8b6bf, 0.56),
     black = mat(0x101116),
     rubber = mat(0x19191b),
@@ -163,6 +174,7 @@ export function truck(w) {
         side*x,0.48,2.672).rotation.x=PI/2;
   box(0, 0.622, 2.643, 1.43, 0.012, 0.01, trim);
   box(0, 1.165, 2.643, 1.52, 0.018, 0.017, trim);
+  pressBody(body);
   combineParts(body);
   wheels.forEach(combineParts);
   const shadow = texture(128, 128, (c) => {
@@ -329,4 +341,96 @@ export function truck(w) {
     opponent,
     position,
   };
+}
+
+// Form the cab and wrap the nose as a unit, including glazing and trim.
+// Work in body space once at assembly. Never mutate shared primitives.
+function pressBody(body) {
+  const T = THREE, p = new T.Vector3(), n = new T.Vector3();
+  for (const piece of body.children) {
+    if (!piece.isMesh) continue;
+    piece.updateMatrix();
+    const g = piece.geometry.clone().applyMatrix4(piece.matrix);
+    crossSections(g);
+    piece.position.set(0,0,0);
+    piece.rotation.set(0,0,0);
+    piece.scale.setScalar(1);
+    piece.geometry = g;
+    const {position, normal} = g.attributes;
+    for (let i=0;i<position.count;i++) {
+      p.fromBufferAttribute(position,i);
+      n.fromBufferAttribute(normal,i);
+      const {x,y,z} = p;
+      const rise = Math.max(0,y-1.19);
+      // Inward lean of pillars and a crown across the roof.
+      const taper = 1-.18*rise;
+      const crown = Math.min(1,rise/.5);
+      const corner = Math.max(0,Math.abs(z)-2.13);
+      const width = Math.max(0,Math.abs(x)-.27);
+      const wrap = z<0 ? .54 : .21;
+      const dx = 2*wrap*corner*width*Math.sign(x*z);
+      const dz = 1-wrap*width*width;
+      position.setXYZ(i,x*taper,y-.055*x*x*crown,
+        z-Math.sign(z)*wrap*corner*width*width);
+      // Inverse transpose of the local deformation keeps beveled normals smooth.
+      const ny = rise>0 && rise<.5 ? 1-.11*x*x : 1;
+      const tilt = rise>0 ? -.18*x : 0;
+      const slope = -.11*x*crown;
+      const nz = n.z/dz, nx = n.x+dx*nz;
+      const det = taper*ny-tilt*slope;
+      n.set((ny*nx-slope*n.y)/det,(taper*n.y-tilt*nx)/det,nz).normalize();
+      normal.setXYZ(i,n.x,n.y,n.z);
+    }
+    g.computeBoundingSphere();
+  }
+}
+
+// Insert shared cross-sections where a long, flat face spans the curvature.
+// Cuts at fixed X also align adjoining bumper, chrome and glass edges.
+function crossSections(g) {
+  g.computeBoundingBox();
+  const {min,max}=g.boundingBox;
+  if (max.y < .65 && min.z > -2.5 && max.z < 2.5) return;
+  if (max.x-min.x<.39 || (min.z> -2.13 && max.z<2.13 && max.y<1.19)) return;
+  const data=[g.attributes.position,g.attributes.normal,g.attributes.uv].filter(Boolean);
+  const streams=data.map(a=>Array.from(a.array)),indices=[],cache=new Map();
+  const x=i=>streams[0][3*i];
+  function cut(a,b,plane) {
+    if(x(a)>x(b)) return cut(b,a,plane);
+    const key=a+':'+b+':'+plane;
+    if(cache.has(key)) return cache.get(key);
+    const t=(plane-x(a))/(x(b)-x(a)),i=streams[0].length/3;
+    streams.forEach((s,j)=>{
+      const stride=data[j].itemSize;
+      for(let k=0;k<stride;k++) s.push((1-t)*s[stride*a+k]+t*s[stride*b+k]);
+    });
+    cache.set(key,i);
+    return i;
+  }
+  function fan(poly) {
+    for(let i=2;i<poly.length;i++) indices.push(poly[0],poly[i-1],poly[i]);
+  }
+  const id=i=>g.index?g.index.getX(i):i;
+  for(let i=0;i<(g.index?.count??data[0].count);i+=3) {
+    let poly=[id(i),id(i+1),id(i+2)];
+    const lo=Math.min(...poly.map(x)),hi=Math.max(...poly.map(x));
+    for(let k=Math.floor(lo*7)+1;k<hi*7;k++) {
+      const plane=k/7,left=[],right=[];
+      for(let j=0;j<poly.length;j++){
+        const a=poly[j],b=poly[(j+1)%poly.length];
+        if(x(a)<=plane) left.push(a);
+        if(x(a)>=plane) right.push(a);
+        if((x(a)-plane)*(x(b)-plane)<0){
+          const m=cut(a,b,plane);
+          left.push(m);right.push(m);
+        }
+      }
+      fan(left);poly=right;
+    }
+    fan(poly);
+  }
+  ['position','normal','uv'].slice(0,data.length).forEach((key,i)=>g.setAttribute(key,
+    new THREE.Float32BufferAttribute(streams[i],data[i].itemSize)));
+  g.setIndex(indices);
+  g.boundingBox=null;
 }

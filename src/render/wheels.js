@@ -6,6 +6,19 @@ export function wheelSets({ box, mesh, body, car, black, blue, chrome, rubber, b
   const alloy = new T.MeshStandardMaterial({
     color: 0xe3e6e7, envMap: chrome.envMap, metalness: 0.64, roughness: 0.28,
   });
+  const graphite = new T.MeshStandardMaterial({
+    color:0x363b43,metalness:.72,roughness:.31,envMap:chrome.envMap,
+  });
+  // Machined Y-spoke face over a wider recessed gunmetal casting.
+  function fork(d, inset) {
+    const w=inset ? .004 : 0;
+    const points=[[.061,-.019-w],[.124,-.01-w],[.208,.026-w],[.225,.031-w],
+      [.224,.049+w],[.19,.04+w],[.115,.014+w],[.069,.015+w]];
+    const shape=new T.Shape(points.map(([r,t])=>new T.Vector2(r,t*d)));
+    return new T.ExtrudeGeometry(shape,{depth:inset ? .021 : .005,
+      bevelSize:.0015,bevelThickness:.0015,bevelSegments:1});
+  }
+  const faces=[-1,1].flatMap(d=>[fork(d,true),fork(d,false)]);
   const hub = new T.MeshBasicMaterial({ map: badge });
   for (const s of [-1, 1]) {
     box(0.923 * s, 1.225, 1.69, 0.07, 0.08, 1.82, blue, 0.034);
@@ -28,7 +41,16 @@ export function wheelSets({ box, mesh, body, car, black, blue, chrome, rubber, b
         mesh(wheel,new T.CylinderGeometry(r,r,depth,40),m,s*x).rotation.z = PI/2;
       };
       disc(rimRadius+0.009,0.218,0,black);
-      disc(0.179,0.012,0.105,chrome);
+      disc(.182,.012,.105,graphite);
+      for(const r of [.148,.167,.178])
+        mesh(wheel,new T.TorusGeometry(r,.0015,4,40),alloy,s*.112).rotation.y=PI/2;
+      for(let k=0;k<48;k++){
+        const a=2*PI*k/48;
+        for(const d of [-1,1]){
+          const tread=box(s*d*.063,.378*cos(a),.378*sin(a),.04,.006,.036,rubber,0,wheel);
+          tread.rotation.set(a,d*.23,0);
+        }
+      }
       disc(0.141,0.01,0.113,rubber);
       disc(0.076,0.035,0.115,alloy);
       for (const [r,t,x,m] of [[rimRadius,0.009,0.116,alloy],[0.251,0.003,0.12,black],
@@ -36,11 +58,10 @@ export function wheelSets({ box, mesh, body, car, black, blue, chrome, rubber, b
         mesh(wheel,new T.TorusGeometry(r,t,6,48),m,s*x).rotation.y = PI/2;
       for (let i=0;i<5;i++) {
         const angle = i*2*PI/5;
-        for (const d of [-1,1]) {
-          const a=angle+d*0.15;
-          const spoke = box(s*0.121,0.147*cos(a),0.147*sin(a),0.022,0.172,0.029,alloy,0,wheel);
-          spoke.rotation.x = angle+d*0.273;
-        }
+        faces.forEach((geo,j)=>{
+          const face=mesh(wheel,geo,j%2?alloy:graphite,s*(j%2 ? .134 : .112));
+          face.rotation.set(angle+PI/2,s*PI/2,PI/2,'XYZ');
+        });
         const lug = angle+PI/5;
         discBolt(0.059*cos(lug),0.059*sin(lug));
       }

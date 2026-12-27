@@ -34,7 +34,7 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
   const reflector = new T.MeshStandardMaterial({
     color: 0x93101c, roughness: 0.18, metalness: 0.28, envMap: chrome.envMap,
   });
-  const glass = flat(0x7796b2);
+  const glass = new T.MeshStandardMaterial({color:0x344759,metalness:.57,roughness:.09,envMap:chrome.envMap});
   // Shoulders, upper grille, trapezoidal air intake and the silver undertray.
   box(0, 0.745, -2.466, 1.918, 0.724, 0.344, blue, 0.102);
   box(0, 1.112, -2.509, 1.81, 0.098, 0.184, blue, 0.048);
@@ -114,7 +114,10 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     for (const x of [0.707,0.842]) {
       part(x,1.014,-2.662,0.121,0.092,0.016,chrome,0.007);
       part(x,1.014,-2.672,0.103,0.079,0.012,glass,0.005);
-      part(x,1.013,-2.68,0.067,0.044,0.009,white,0.004);
+      mesh(body,new T.TorusGeometry(.034,.0045,6,24),chrome,x*side,1.014,-2.68);
+      mesh(body,new T.SphereGeometry(.03,20,12),glass,x*side,1.014,-2.682).scale.z=.45;
+      part(x,1.017,-2.696,.038,.009,.004,white);
+      part(x,1.032,-2.693,.016,.003,.004,white);
     }
     part(0.766,1.085,-2.679,0.313,0.018,0.012,white);
     part(0.876,0.951,-2.677,0.076,0.018,0.012,white).rotation.z=side*0.32;
@@ -148,10 +151,10 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     part(0.736,0.88,2.634,0.011,0.48,0.01,black);
     // Shut lines, sculpted handles, lower highlight and side steps.
     for (const z of [-1.111,-0.278,0.694,0.793])
-      part(0.968,0.814,z,0.006,0.697,0.01,black);
+      part(0.969,0.814,z,0.006,0.697,0.01,black);
     for (const z of [-0.439,0.523]) {
-      part(0.971,1.059,z,0.012,0.062,0.177,graphite,0.006);
-      part(0.986,1.067,z,0.04,0.036,0.192,chrome,0.017);
+      part(0.978,1.059,z,0.012,0.062,0.177,graphite,0.006);
+      part(0.994,1.067,z,0.04,0.036,0.192,chrome,0.017);
     }
     part(0.967,0.563,-0.081,0.012,0.038,1.982,graphite);
     part(0.976,0.574,-0.081,0.008,0.009,1.923,chrome);
@@ -162,4 +165,60 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     for (const y of [1.029,1.054]) part(0.981,y,-1.332,0.01,0.008,0.15,chrome);
     rail([side*0.961,1.149,0.829],[side*0.961,1.149,2.491],0.009,chrome);
   }
+  // Longitudinal stampings. Recess the shut lines between individual door skins.
+  for (const side of [-1,1]) {
+    function stamping(stations, section, material) {
+      const coords=[], uv=[], idx=[], stride=section.length;
+      for (let i=0;i<stations.length;i++) {
+        const [z,weight] = stations[i];
+        for (let k=0;k<stride;k++) {
+          const [x,y] = section[k];
+          coords.push(side*(.961+weight*(x-.961)),y,z);
+          uv.push(i/(stations.length-1),k/(stride-1));
+          const a=i*stride+k;
+          if (i && k) {
+            const j=a-stride-1;
+            if(side>0) idx.push(j,j+1,a,j,a,a-1);
+            else idx.push(j,a,j+1,j,a-1,a);
+          }
+        }
+      }
+      const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.Float32BufferAttribute(coords,3));
+      g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      mesh(body,g,material);
+    }
+    const shoulder=[[.958,1.005],[.968,1.035],[.977,1.094],[.979,1.115],
+      [.978,1.122],[.971,1.134],[.951,1.162],[.93,1.183],[.906,1.19]];
+    for (const [start,end] of [[-2.26,-1.111],[-1.111,-.278],[-.278,.694],[.793,2.35]]) {
+      const l=start<-2?.23:.008,r=end>2?.18:.008;
+      stamping([[start+.002,0],[start+l,1],[end-r,1],[end-.002,0]],shoulder,blue);
+      if(start>=-1.111 && end<.75)
+        stamping([[start+.004,0],[start+.025,.75],[start+.062,1],[end-.055,1],[end-.021,.75],[end-.004,0]],
+          [[.961,.491],[.969,.52],[.98,.581],[.98,.596],[.975,.613],[.965,.643]],blue);
+    }
+    // Edge of the hood and blade wipers with separate pivot arms.
+    rail([side*.824,1.159,-2.48],[side*.857,1.212,-1.746],.005,black);
+    rail([side*.41-.31,1.277,-1.702],[side*.41+.32,1.295,-1.679],.009,black);
+    rail([side*.41+.235,1.24,-1.765],[side*.41,1.283,-1.701],.011,graphite);
+    for (const z of [-.64,.41])
+      for(let k=0;k<12;k++) box(side*1.008,.425,z+.031*k-.185,.061,.006,.012,graphite);
+    // Raised running light within a dark recess and wraparound lens ribs.
+    for(let k=0;k<6;k++) box(side*.973,.77+k*.05,2.51,.006,.012,.093,ruby);
+    for(let k=0;k<5;k++) box(side*.847,.838+k*.03,2.678,.091,.005,.005,reflector);
+    box(side*.863,.348,2.238,.115,.062,.55,black,.027);
+  }
+  // Petrol flap and pressed centre of tailgate.
+  mesh(body,new T.TorusGeometry(.085,.004,6,40),graphite,-.978,1.045,2.148).rotation.y=Math.PI/2;
+  mesh(body,new T.CylinderGeometry(.082,.082,.009,40),blue,-.978,1.045,2.148).rotation.z=Math.PI/2;
+  for(const side of [-1,1]){
+    rail([side*.682,.753,2.638],[side*.619,.808,2.639],.006,blue);
+    rail([side*.619,.808,2.639],[side*.19,.808,2.639],.006,blue);
+  }
+  box(0,1.128,2.63,1.434,.034,.025,blue,.012);
+  box(0,.324,2.554,.42,.111,.199,black,.034);
+  box(0,.279,2.681,.091,.085,.182,graphite,.008);
+  box(0,.279,2.774,.068,.061,.004,black);
 }
