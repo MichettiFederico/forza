@@ -70,6 +70,7 @@ export function effects(w, vehicleModel, renderer, p) {
   }
 
   let renderCabin;
+  let cabinFailed = false;
   function interior(speed, rpm) {
     const {
       options: { view },
@@ -83,8 +84,26 @@ export function effects(w, vehicleModel, renderer, p) {
     playerSpray(car, v, false);
     rivalSpray(opponent, foeSpeed, true);
     if (inside || p.inspect || view === 0 || renderCabin) {
-      if (!renderCabin) renderCabin = createCabin(w, vehicleModel, renderer, p, glassLayer, wipe);
-      renderCabin(speed, rpm);
+      if (!cabinFailed) {
+        try {
+          if (!renderCabin) renderCabin = createCabin(w, vehicleModel, renderer, p, glassLayer, wipe);
+          renderCabin(speed, rpm);
+          return;
+        } catch (error) {
+          // A cockpit-only failure must never stop the main animation loop or
+          // leave the player looking at an empty canvas. Fall back to the
+          // complete exterior scene and expose the actual error for diagnosis.
+          cabinFailed = true;
+          renderCabin = null;
+          console.error('Error al renderizar la cabina:', error);
+          $('camNotice').textContent = 'Vista interior no disponible: ' + (error?.message || error);
+          $('camNotice').hidden = false;
+        }
+      }
+      cockpit.hidden = true;
+      car.visible = true;
+      document.body.classList.remove('driving');
+      renderer.render(scene, cam);
     } else renderer.render(scene, cam);
   }
   // Two batched plumes, attached to the wake of each rear axle.
