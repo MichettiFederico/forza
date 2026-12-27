@@ -312,6 +312,7 @@ export function district(w, t) {
       for (const car of parking(e)) {
         if (!inTile(car.x, car.s)) continue;
         parked.push(car);
+        casters.push(['car',car.x,car.s,car.hatch?1.52:1.42,car.dx,car.ds]);
         for (const k of [-1.25, 0, 1.25]) shade.push([car.x + dx*k, car.s + ds*k, 1.65]);
       }
       // Use the same instanced batch as lamp posts. Follow the local slope.

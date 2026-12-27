@@ -29,6 +29,10 @@ for(const batch of batches){
     assert(attr.array.every(Number.isFinite));
   }
   assert(g.index.array.every(i=>i<g.attributes.position.count));
+  assert.equal(g.attributes.detail.itemSize,2);
+  assert(g.attributes.detail.array.every(v=>v>=0 && v<=1));
+  for(let i=0;i<g.attributes.normal.count;i++)
+    assert(new T.Vector3().fromBufferAttribute(g.attributes.normal,i).lengthSq()>.99);
   g.computeBoundingBox();
   const halfLength=batch.name==='Hatchbacks'?2.02:2.20;
   for(const end of [g.boundingBox.min,g.boundingBox.max]) {

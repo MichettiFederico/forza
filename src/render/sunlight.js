@@ -42,6 +42,18 @@ export function streetLight(texture) {
         c.moveTo(e-u,n-v);c.lineTo(e+u,n+v);
         c.lineTo(e+u-reach,n+v-reach);c.lineTo(e-u-reach,n-v-reach);
         c.closePath();c.fill();
+      } else if(kind==='car'){
+        // Project the beltline and smaller roof separately along the sun vector.
+        c.save();
+        c.translate(e,n);
+        c.transform(u,v,v,-u,0,0);
+        const length=h>1.5?1.97:2.14;
+        for(const [z,back,front,w] of [[.34,-length,length,.84],[.8,-length+.08,length-.18,.81],
+          [h,h>1.5?-1.46:-.86,.43,.65]]) {
+          const x=-1.2*z*(u+v),y=1.2*z*(u-v);
+          c.fillRect(back+x,y-w,front-back,2*w);
+        }
+        c.restore();
       } else if(kind==='tree'){
         const length=h*.72,width=h*.43;
         c.save();
