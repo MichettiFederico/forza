@@ -1,3 +1,4 @@
+import { resolveContact } from '../vehicle/contact.js';
 import { resolveParking } from './parking.js';
 import { isRoute, shoulderInset } from './roadProfile.js';
 import { km, areas } from '../../assets/streets.js';
@@ -56,6 +57,7 @@ export function place(p, x, s, align = false) {
   p.started = false;
   p.keys = {};
   p.traffic = [];
+  p.vehicleImpact = null;
   p.route = null;
   p.rpm = 820;
 }
@@ -92,12 +94,15 @@ function wheelRelief(x, s) {
   return reliefAt(q.e, q.u, (x - q.x) * q.e.ds - (s - q.s) * q.e.dx);
 }
 function constrain(p) {
-  const q = nearest(p.x, p.s);
+  for(const car of p.traffic) resolveContact(p,car);
+  const roads=nearby(p.x,p.s,22);
+  // A parked vehicle may belong to the other edge at a junction.
+  for(const edge of roads) resolveParking(p,edge);
+  const q = nearest(p.x, p.s,roads);
   if (!q) {
     place(p, p.x, p.s);
     return;
   }
-  resolveParking(p, q.e);
   p.street = q.e.name || 'Camino sin nombre';
   if (p.route && p.trafficTime > (p.recheck || 0)) {
     p.recheck = p.trafficTime + 1;

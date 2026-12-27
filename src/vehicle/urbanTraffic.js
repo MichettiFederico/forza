@@ -17,7 +17,7 @@ export function drive(p, dt) {
       const dx = other.x - c.x,
         ds = other.s - c.s,
         along = (dx * e.dx + ds * e.ds) * dir;
-      if (along > 0 && along < 12 && Math.abs(dx * e.ds - ds * e.dx) < 2.5) c.braking = true;
+      if (along > 0 && along < 12 && Math.abs(dx * e.ds - ds * e.dx) < 2.01) c.braking = true;
     }
     c.speed += clamp((c.braking ? 0 : 10) - c.speed, -8 * dt, 2 * dt);
     c.u += dt * c.speed * dir;
@@ -44,12 +44,6 @@ export function drive(p, dt) {
     c.x = e.a.x + c.u * e.dx + dir * e.ds * 1.85;
     c.s = e.a.s + c.u * e.ds - dir * e.dx * 1.85;
     c.yaw = Math.atan2(dir * e.dx, dir * e.ds);
-    if (p.started && Math.hypot(c.x - p.x, c.s - p.s) < 3.3 && !p.hit) {
-      p.v *= -0.18;
-      p.hit = 0.35;
-      p.collisions++;
-      c.speed = 0;
-    }
   }
   if (
     cars.length < 12 &&
@@ -64,7 +58,7 @@ export function drive(p, dt) {
         d = Math.hypot(x - p.x, s - p.s);
       if (d < 45 || d > 205 || e.len < 20 || cars.some((c) => Math.hypot(x - c.x, s - c.s) < 16))
         continue;
-      cars.push({ e, x, s, u, dir: 1, yaw: Math.atan2(e.dx, e.ds), angle: 0, speed: 9 });
+      cars.push({ e, x:x+e.ds*1.85, s:s-e.dx*1.85, u, dir: 1, yaw: Math.atan2(e.dx, e.ds), angle: 0, speed: 9 });
       break;
     }
   }

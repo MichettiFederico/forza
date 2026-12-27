@@ -1,3 +1,4 @@
+import { resolveContact } from '../vehicle/contact.js';
 import { roadProfile } from './roadProfile.js';
 
 const cache = new WeakMap();
@@ -22,34 +23,6 @@ export function parking(e) {
   return cars;
 }
 
-// Minimum separation for two oriented rectangles. Only remove inward velocity.
 export function resolveParking(p, e) {
-  for (const c of parking(e)) {
-    const x = p.x - c.x, s = p.s - c.s;
-    if (x * x + s * s > 30) continue;
-    const dx = Math.sin(p.yaw), ds = Math.cos(p.yaw);
-    let depth = Infinity, nx, ns;
-    for (const [a, b] of [[dx, ds], [ds, -dx], [c.dx, c.ds], [c.ds, -c.dx]]) {
-      const span = (u, v, l, w) => l * Math.abs(a * u + b * v) + w * Math.abs(a * v - b * u);
-      const projection = a * x + b * s;
-      const overlap = span(dx, ds, 2.62, .97) + span(c.dx, c.ds, c.hatch ? 2 : 2.18, .89) - Math.abs(projection);
-      if (overlap < depth) {
-        depth = overlap;
-        nx = projection < 0 ? -a : a;
-        ns = projection < 0 ? -b : b;
-      }
-    }
-    if (depth <= 0) continue;
-    p.x += nx * depth;
-    p.s += ns * depth;
-    const forward = nx * dx + ns * ds, right = nx * ds - ns * dx;
-    const impact = -(forward * p.v + right * p.lateral);
-    if (impact <= 0) continue;
-    p.v += forward * impact * 1.08;
-    p.lateral += right * impact * 1.08;
-    if (impact > 1 && !p.hit) {
-      p.hit = .3;
-      p.collisions++;
-    }
-  }
+  for(const c of parking(e)) resolveContact(p,c,true);
 }

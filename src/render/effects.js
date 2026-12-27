@@ -176,17 +176,22 @@ export function effects(w, vehicleModel, renderer, p) {
   lines.frustumCulled = false;
   scene.add(lines);
   return () => {
-    lines.visible = p.hit > 0;
+    const impact=p.track.urban ? p.vehicleImpact : null;
+    const age=impact ? p.time-impact.time : Infinity;
+    lines.visible = p.hit>0 && (!p.track.urban || (age>=0 && age<.19 && impact.speed>6));
     if (lines.visible) {
-      const t = 0.35 - p.hit;
+      const t = impact ? age : Math.max(0,.35-p.hit);
+      const x=impact ? impact.x : p.x-Math.sign(p.x-road(p.foe)-p.track.spawns.rival.offset);
+      const s=impact ? impact.s : p.s;
+      const y=impact ? p.track.height(x,s) : hill(s);
       for (let i = 0; i < 24; i++)
         for (let j = 0; j < 2; j++) {
           const d = t + j * 0.018;
           trail.set(
             [
-              p.x - Math.sign(p.x - road(p.foe) - p.track.spawns.rival.offset) + d * sin(i) * 3,
-              hill(p.s) + 0.44 + d * (i % 5) - 7 * d * d,
-              -p.s + d * ((i % 8) + 1),
+              x + d * (sin(i)*3+(impact?.nx||0)*2),
+              y + 0.44 + d * (i % 5) - 7 * d * d,
+              -s + d * (impact ? cos(i)*3-impact.ns*2 : (i % 8)+1),
             ],
             6 * i + j * 3,
           );
