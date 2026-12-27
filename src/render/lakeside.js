@@ -48,9 +48,12 @@ export function lakeside({ track, scene, cam, mesh, rand, strip, grass, batch, c
  float f=sin(p.x*4.6-p.y*23.+time*2.7+3.*wind)*.45;
  float wave=(w+f)*.029/(1.+.009*dist)+.037*sin(6.*r-time*5.)*exp(-.16*r);
  vec3 dir=normalize(vec3(eye.x+.8*wave,-eye.y+wave,eye.z));
- vec3 col=mix(vec3(.11,.34,.37),horizon(dir),.32+.63*pow(1.+eye.y,4.));
+ // Schlick-style Fresnel: darker water when looking down, stronger sky reflection at grazing angles.
+ float fresnel=.025+.975*pow(1.-clamp(-eye.y,0.,1.),5.);
+ vec3 waterTint=mix(vec3(.085,.23,.22),vec3(.15,.32,.30),.5+.5*wind);
+ vec3 col=mix(waterTint,horizon(dir),.18+.77*fresnel);
  float shine=pow(max(dot(dir,normalize(vec3(.43,.29,-.9))),0.),70.);
- col+=vec3(1.,.74,.42)*shine*max(0.,wave*18.);
+ col+=vec3(1.,.84,.63)*shine*max(0.,wave*12.)*(1.-smoothstep(90.,260.,dist));
  col+=vec3(.65)*(1.-smoothstep(0.,5.,r+wind+.6*w));
  gl_FragColor=vec4(mix(col,vec3(.47,.56,.64),smoothstep(175.,362.,dist)),1.);}`),
   );
