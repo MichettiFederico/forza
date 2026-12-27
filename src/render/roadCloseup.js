@@ -66,6 +66,11 @@ function draw(c, e) {
     rect(start, y - side * .31, finish - start, .055, '#141416df');
     rect(start, y + side * .22, finish - start, .14, '#171719ab');
     for (let u = from; u < to; u += 3.6) rect(u, y, .055, .6, '#181719b5');
+    // Concrete sidewalk joints and a subtle curb highlight, away from crossings.
+    const walk = side * (e.width + 1.55);
+    for (let u = from; u < to; u += 1.5)
+      rect(u, walk, .035, 2.1, '#625d5548');
+    rect(from, side * (e.width + .12), to - from, .065, '#e0d5be88');
     if (finish - start > 22) {
       const u = side < 0 ? start + 5 : finish - 6;
       rect(u, y, 1, .56, '#1a1919');
