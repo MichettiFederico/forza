@@ -1,7 +1,8 @@
-import { dique } from './dique.js';
+import { city } from './urban.js';
 
-// A single fixed location keeps the start screen focused on the driving modes.
-export const maps = [dique];
+// One continuous Tandil world: the street network already connects the city,
+// parks, hills, university, Dique del Fuerte and the surrounding destinations.
+export const maps = [city];
 
 export function resolveMap(m) {
   const { ruta: road, terreno: hill, checkpoints: cp, superficies: surfaces } = m;
