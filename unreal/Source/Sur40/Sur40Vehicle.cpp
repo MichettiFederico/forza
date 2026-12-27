@@ -1,4 +1,6 @@
 #include "Sur40Vehicle.h"
+#include "AmarokPowertrain.h"
+#include "AmarokWheel.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -6,6 +8,15 @@
 
 ASur40Vehicle::ASur40Vehicle() {
  PrimaryActorTick.bCanEverTick = true;
+ if (auto* Move = Cast<UChaosWheeledVehicleMovementComponent>(GetVehicleMovementComponent())) {
+  AmarokPowertrain::Configure(*Move);
+  Move->WheelSetups.SetNum(4);
+  const FName Bones[] = {TEXT("wheel_fl"),TEXT("wheel_fr"),TEXT("wheel_rl"),TEXT("wheel_rr")};
+  for (int32 I=0; I<4; ++I) {
+   Move->WheelSetups[I].BoneName = Bones[I];
+   Move->WheelSetups[I].WheelClass = I<2 ? UAmarokFrontWheel::StaticClass() : UAmarokRearWheel::StaticClass();
+  }
+ }
  ChaseArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("ChaseArm"));
  ChaseArm->SetupAttachment(GetRootComponent());
  ChaseArm->TargetArmLength = 650.f;
