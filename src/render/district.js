@@ -1,3 +1,5 @@
+import { shoreline } from './shore.js';
+import { streetLight } from './sunlight.js';
 import { atmosphere } from './atmosphere.js';
 import { frontage } from './frontage.js';
 import { parking } from '../maps/parking.js';
@@ -198,6 +200,7 @@ export function district(w, t) {
   grassDetail.wrapS = grassDetail.wrapT = T.RepeatWrapping;
   const hills = relief(w, grassDetail);
   const closeup = roadCloseup(texture);
+  const light = streetLight(texture);
   const roadDetail = new T.TextureLoader().load(asphaltSource);
   roadDetail.anisotropy = 4;
   roadDetail.wrapS = roadDetail.wrapT = T.RepeatWrapping;
@@ -268,6 +271,16 @@ export function district(w, t) {
       Math.hypot(x + 65, s + 1333) < 130 ||
       areas.some(({ p }) => contains(p, x, s)) ||
       Math.hypot(x - 14, s + 71) < 65;
+    const reservoir=areas.find(({p})=>p[0]===1&&p.includes(739)&&p.includes(-1670))?.p;
+    const bank=reservoir && shoreline(reservoir,x0,y0,size);
+    function clearance(x,s) {
+      const road=nearest(x,s,list);
+      return road?road.d-road.e.width:Infinity;
+    }
+    function surfaceY(x,s) {
+      const y=height(x,s);
+      return bank?bank(x,s,y,clearance):y;
+    }
     const parked = [];
     const trees = [],
       tufts = [],
@@ -278,7 +291,7 @@ export function district(w, t) {
       colors = [],
       marks = [],
       shade = [],
-      shadows = [];
+      casters = [];
     const box = (x, y, s, width, h, d, angle, color) =>
       boxes.push([x, y, -s, width, h, d, angle, color]);
     const details = [];
@@ -287,9 +300,9 @@ export function district(w, t) {
     let seed = (X * 7841 + Y * 3111 + 1000000) >>> 0;
     const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
     function tree(x, s, h) {
-      trees.push([x, height(x, s) + 0.5 * h, -s, h, h]);
+      trees.push([x, surfaceY(x, s) + 0.5 * h, -s, h, h]);
       shade.push([x, s, h * 0.42]);
-      shadows.push([x, s, h]);
+      casters.push(['tree',x,s,h]);
     }
     for (const e of list) {
       if (e.len < 5) continue;
@@ -364,6 +377,7 @@ export function district(w, t) {
             const x = ax + nx * (width + 1),
               s = as + ns * (width + 1),
               y = height(x, s);
+            casters.push(['lamp',x,s,7.4,-1.36*nx,-1.36*ns]);
             box(x, y + 3.7, s, 0.105, 7.5, 0.105, angle, 0x47505a);
             box(x - nx * 0.6, y + 7.4, s - ns * 0.6, 0.32, 0.15, 1.55, angle, 0xc6c8c1);
           }
@@ -408,7 +422,7 @@ export function district(w, t) {
             facade(cx + dx * k * len * 0.502, y, cs + ds * k * len * 0.502, k * ds, -k * dx, 10, h, id);
           facade(cx + nx * 5, y, cs + ns * 5, -dx * side, -ds * side, len, h, id);
           shade.push([bx, bs, 7]);
-          if (nx + ns > 0) shadows.push([bx, bs, h, (dx * len) / 2, (ds * len) / 2]);
+          if (nx + ns > 0) casters.push(['wall',bx,bs,h-.5,dx*len/2,ds*len/2]);
         }
       }
       if (inTile(a.x, a.s) && e.name && a.links.length >= 2 && e.len > 18) {
@@ -434,7 +448,7 @@ export function district(w, t) {
       if (park(x, s) || rand() < 0.11) tree(x, s, 7 + rand() * 10);
     }
     // Bankside grasses use the existing grove batch. Skip paved surfaces.
-    const reservoir=areas.find(({p})=>p[0]===1&&p.includes(739)&&p.includes(-1670))?.p;
+    const reeds=[];
     if(reservoir) for(let i=5;i<reservoir.length;i+=2) {
       const j=i+2<reservoir.length?i+2:1;
       const dx=reservoir[j]-reservoir[i], ds=reservoir[j+1]-reservoir[i+1];
@@ -452,7 +466,7 @@ export function district(w, t) {
         const road=nearest(x,s,list);
         if(road?.e && road.d<road.e.width+2.7) continue;
         const h=.62+.19*drift+.14*Math.cos(7*x);
-        tufts.push([x,height(x,s)+.41*h,-s,h*(1.17+.36*drift),h]);
+        reeds.push([x,s,h*(1.17+.36*drift),h]);
         shade.push([x,s,h*1.14]);
       }
     }
@@ -465,7 +479,7 @@ export function district(w, t) {
       areas,
       list,
       shade, parked,
-      shadows,
+      light,
       rand,
       roadDetail, closeup,
       grassDetail,
@@ -491,7 +505,19 @@ export function district(w, t) {
           elevation=T.MathUtils.lerp(height(a,s),height(a+8,s),(x-a)/8);
         }
       }
+      if(bank&&!lake)elevation=bank(x,s,elevation,clearance);
       pos.setY(i,lake ? -4.6 : elevation);
+    }
+    // Seat stems on the two actual triangles of the cell, including on
+    // steep banks where interpolating the original DEM would leave gaps.
+    for(const [x,s,width,h] of reeds) {
+      const u=(x-x0)*resolution/size,v=(y1-s)*resolution/size;
+      const i=Math.min(resolution-1,Math.floor(u)),j=Math.min(resolution-1,Math.floor(v));
+      const a=u-i,b=v-j,k=j*(resolution+1)+i;
+      const y00=pos.getY(k),y10=pos.getY(k+1);
+      const y01=pos.getY(k+resolution+1),y11=pos.getY(k+resolution+2);
+      const ground=a+b<=1 ? y00*(1-a-b)+a*y10+b*y01 : y11*(a+b-1)+(1-a)*y01+(1-b)*y10;
+      if(ground>-3.37)tufts.push([x,ground+.37*h,-s,width,h]);
     }
     mesh(group, terrain, roadMat, x0 + 128, 0, -y0 - 128);
     const geom = new T.BufferGeometry();
@@ -539,7 +565,7 @@ export function district(w, t) {
       owned.push(sign, m, plane);
     }
     return {
-      group, details,
+      group, details, casters,
       release() {
         group.removeFromParent();
         for (const o of group.children) if (o.geometry?.attributes.offsetX) o.geometry.dispose();
@@ -556,6 +582,7 @@ export function district(w, t) {
   scene.add(trim);
   let lastEast, lastNorth;
   function updateDetails(p) {
+    light.update(p.x,p.s,blocks.values());
     const east = Math.round(p.x/8)*8, north = Math.round(p.s/8)*8;
     if(east===lastEast && north===lastNorth) return;
     lastEast=east;
@@ -621,6 +648,7 @@ export function district(w, t) {
       releaseSkyline();
       atlas.dispose();
       grassDetail.dispose();
+      light.dispose();
       closeup.map.dispose();
       closeup.grit.dispose();
       roadDetail.dispose();

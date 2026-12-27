@@ -1,3 +1,4 @@
+import { reservoirReflection } from './reservoirReflection.js';
 import { ripples } from './ripples.js';
 import { atmosphere } from './atmosphere.js';
 import { height } from '../maps/network.js';
@@ -179,8 +180,11 @@ export function landmarks(w, track, panorama) {
     uniforms: { time, waves:{value:waves}, lake: { value: panorama } },
     side: T.DoubleSide,
     vertexShader:
-      'varying vec3 point;void main(){point=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
+      'varying vec4 bankCoord;uniform mat4 bankMatrix;varying vec3 point;void main(){bankCoord=bankMatrix*vec4(position,1.);point=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
     fragmentShader: `uniform float time;uniform sampler2D lake,waves;
+ uniform sampler2D bankImage;
+ uniform float bankWeight;
+ varying vec4 bankCoord;
  varying vec3 point;
  ${atmosphere}
  void main(){
@@ -205,6 +209,14 @@ export function landmarks(w, track, panorama) {
    float u=fract(.515+atan(refl.x,-refl.z)*.15915494);
    vec3 shore=texture2D(lake,vec2(u,.165+.92*clamp(refl.y,0.,.16))).rgb;
    sky=mix(shore*vec3(.61,.73,.87)+vec3(.09,.137,.175),sky,smoothstep(.04,.17,refl.y));
+   if(bankWeight>.0 && bankCoord.w>.01) {
+     vec2 uv=.5+.5*bankCoord.xy/bankCoord.w+slope*vec2(.22,.43);
+     vec2 border=min(uv,1.-uv);
+     float edge=smoothstep(.0,.055,min(border.x,border.y));
+     vec4 reflection=texture2D(bankImage,clamp(uv,.002,.998));
+     vec3 mapped=sqrt(max(vec3(.0),reflection.rgb/max(.01,reflection.a)));
+     sky=mix(sky,mapped,edge*reflection.a*.87);
+   }
    float fresnel=.035+.965*pow(1.-clamp(dot(-eye,normal),0.,1.),5.);
    vec3 deep=mix(vec3(.067,.184,.211),vec3(.117,.243,.261),.5+.5*wind);
    vec3 col=mix(deep,sky,.18+.57*fresnel);
@@ -220,6 +232,7 @@ export function landmarks(w, track, panorama) {
     new T.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, -3.3, 0),
     surface,
   );
+  const reflection=reservoirReflection(lake,-3.3);
   const seeds = new T.BufferGeometry();
   seeds.setAttribute('position', new T.Float32BufferAttribute(Array.from({ length: 6000 }, w.rand), 3));
   const plume = new T.Points(
@@ -297,11 +310,13 @@ export function landmarks(w, track, panorama) {
   for(const {bank} of banks.values()) bank.finish();
 
   function animate(p) {
+    reflection.update(p);
     time.value = p.trafficTime || 0;
     for (const root of groups)
       root.visible = Math.hypot(root.position.x - p.x, root.position.z + p.s) < 450;
   }
   animate.dispose=()=>{
+    reflection.dispose();
     waves.dispose();
     for(const group of groups){
       group.removeFromParent();

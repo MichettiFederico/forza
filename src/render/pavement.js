@@ -10,7 +10,7 @@ export function pavement({
   areas,
   list,
   shade, parked=[],
-  shadows,
+  light,
   rand,
   roadDetail, closeup,
   grassDetail,
@@ -23,7 +23,17 @@ export function pavement({
     for (const { p } of areas) {
       c.beginPath();
       for (let j = 1; j < p.length; j += 2) c.lineTo(p[j], p[j + 1]);
-      c.fillStyle = p[0] === 1 ? '#427b89' : '#698548';
+      const bank=p[0]===1&&p.includes(739)&&p.includes(-1670);
+      if(bank) {
+        c.closePath();
+        c.lineJoin='round';
+        for(const [width,color] of [[14,'#75654755'],[8,'#836a50bc'],[4,'#665544']]){
+          c.lineWidth=width;
+          c.strokeStyle=color;
+          c.stroke();
+        }
+      }
+      c.fillStyle = bank?'#5b5147':p[0]===1?'#427b89':'#698548';
       c.fill();
     }
     c.save();
@@ -145,36 +155,6 @@ export function pavement({
       }
       c.restore();
     }
-    for (const [x, s, h, dx, ds] of shadows) {
-      c.fillStyle = '#0b142044';
-      if (dx !== undefined) {
-        c.beginPath();
-        c.moveTo(x - dx, s - ds);
-        c.lineTo(x + dx, s + ds);
-        c.lineTo(x + dx - h * 0.69, s + ds - h * 0.52);
-        c.lineTo(x - dx - h * 0.69, s - ds - h * 0.52);
-        c.fill();
-      } else {
-        c.beginPath();
-        c.moveTo(x, s);
-        c.lineTo(x - h * 0.68, s - h * 0.53);
-        c.lineWidth = 0.27;
-        c.strokeStyle = '#10111850';
-        c.stroke();
-        for (let i = 0; i < 28; i++) {
-          c.fillStyle = '#0d132219';
-          c.beginPath();
-          c.arc(
-            x - h * (0.45 + rand() * 0.45),
-            s - h * (0.27 + rand() * 0.46),
-            h * (0.035 + 0.12 * rand()),
-            0,
-            7,
-          );
-          c.fill();
-        }
-      }
-    }
     // Ground the cars with a contact core and a broad, softer penumbra.
     for(const {x,s,dx,ds,hatch} of parked) {
       c.save();
@@ -197,6 +177,8 @@ export function pavement({
   g.anisotropy = 4;
   const roadMat = new T.MeshBasicMaterial({ map: g });
   roadMat.onBeforeCompile = (sh) => {
+    sh.uniforms.sunMap={value:light.mask};
+    sh.uniforms.sunCenter={value:light.center};
     sh.uniforms.grit = { value: closeup.grit };
     sh.uniforms.driver = { value: closeup.player };
     sh.uniforms.nearMap = { value: closeup.map };
@@ -208,7 +190,7 @@ export function pavement({
       '#include <project_vertex>\n toEye=cameraPosition-(modelMatrix*vec4(position,1.)).xyz;',
     );
     sh.fragmentShader =
-      'varying vec3 toEye; uniform sampler2D detail,grassDetail,nearMap,grit; uniform vec2 nearCenter,driver;\n' +
+      'varying vec3 toEye; uniform sampler2D detail,grassDetail,nearMap,grit,sunMap; uniform vec2 nearCenter,driver,sunCenter;\n' +
       sh.fragmentShader.replace(
         '#include <map_fragment>',
         `#include <map_fragment>
@@ -233,7 +215,15 @@ export function pavement({
     // Derivatives fade with distance to avoid shimmering on fine aggregate.
     float reliefSlope=clamp((dFdx(fine)-dFdy(fine))*.55,-.12,.12);
     diffuseColor.rgb*=1.+reliefSlope*nearWeight*asphalt;
-    diffuseColor.rgb+=vec3(.010,.012,.014)*asphalt*grazing*sheen;`,
+    diffuseColor.rgb+=vec3(.010,.012,.014)*asphalt*grazing*sheen;
+    vec2 delta=world-sunCenter;
+    vec2 q=delta/96.+.5;
+    vec2 dx=vec2(.00081,.00036);
+    vec2 dy=vec2(-dx.y,dx.x);
+    float shade=.25*(texture2D(sunMap,q+dx).r+texture2D(sunMap,q-dx).r+
+                     texture2D(sunMap,q+dy).r+texture2D(sunMap,q-dy).r);
+    shade*=1.-smoothstep(27.,40.,length(world-driver));
+    diffuseColor.rgb*=mix(vec3(1.),vec3(.39,.48,.62),shade);`,
       );
   };
   return { g, roadMat };
