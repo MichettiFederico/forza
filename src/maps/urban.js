@@ -1,3 +1,4 @@
+import { resolveParking } from './parking.js';
 import { isRoute, shoulderInset } from './roadProfile.js';
 import { km, areas } from '../../assets/streets.js';
 import { reliefAt } from './wear.js';
@@ -96,6 +97,7 @@ function constrain(p) {
     place(p, p.x, p.s);
     return;
   }
+  resolveParking(p, q.e);
   p.street = q.e.name || 'Camino sin nombre';
   if (p.route && p.trafficTime > (p.recheck || 0)) {
     p.recheck = p.trafficTime + 1;

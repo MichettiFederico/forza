@@ -10,6 +10,7 @@
 | sonido motor escape | src/core/audio.js |
 | carrera rival | src/vehicle/rival.js src/core/loop.js |
 | tráfico tránsito | src/vehicle/traffic.js src/vehicle/urbanTraffic.js src/render/convoy.js |
+| estacionamiento autos | src/maps/parking.js src/render/parked.js src/render/district.js |
 | mapas valle sierras | src/maps/registry.js src/maps/valle.js src/maps/tandil.js |
 | dique lago | src/maps/dique.js src/render/lakeside.js |
 | ciudad Tandil calles rutas | src/maps/urban.js src/maps/network.js src/maps/roadProfile.js src/render/district.js src/render/pavement.js |

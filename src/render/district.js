@@ -1,3 +1,5 @@
+import { parking } from '../maps/parking.js';
+import { parkedMesh } from './parked.js';
 import { roadCloseup } from './roadCloseup.js';
 import { roadProfile } from '../maps/roadProfile.js';
 import { groundSource, asphaltSource } from '../../assets/textures.js';
@@ -179,6 +181,7 @@ export function district(w, t) {
   atlas.anisotropy = 4;
   const releaseSkyline = skyline(scene, t, w.foliage, atlas);
   const walls = new T.MeshBasicMaterial({ map: atlas, vertexColors: true, side: T.DoubleSide });
+  const paint = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
   const solid = new T.MeshLambertMaterial({ color: 0xffffff });
   const panorama = new T.TextureLoader().load(new URL('./lago.webp', import.meta.url).href);
   panorama.wrapS = T.MirroredRepeatWrapping;
@@ -243,6 +246,7 @@ export function district(w, t) {
       Math.hypot(x + 65, s + 1333) < 130 ||
       areas.some(({ p }) => contains(p, x, s)) ||
       Math.hypot(x - 14, s + 71) < 65;
+    const parked = [];
     const trees = [],
       tufts = [],
       rocks = [],
@@ -284,6 +288,11 @@ export function district(w, t) {
       const { dx, ds, a, width } = e,
         angle = Math.atan2(ds, dx);
       const profile = roadProfile(e);
+      for (const car of parking(e)) {
+        if (!inTile(car.x, car.s)) continue;
+        parked.push(car);
+        for (const k of [-1.25, 0, 1.25]) shade.push([car.x + dx*k, car.s + ds*k, 1.65]);
+      }
       // Use the same instanced batch as lamp posts. Follow the local slope.
       if (profile.urban || profile.route) {
         const left = profile.start ? profile.start + 3.5 : 0;
@@ -462,6 +471,11 @@ export function district(w, t) {
     });
     if (boxes.length) group.add(batch);
     const owned = [g, roadMat, terrain, geom, batch];
+    if (parked.length) {
+      const cars = parkedMesh(parked, height, paint);
+      group.add(cars);
+      owned.push(cars.geometry);
+    }
     for (const [x, s, label, angle] of marks.slice(0, 9)) {
       const h = height(x, s);
       const sign = texture(384, 74, (c) => {
@@ -522,6 +536,7 @@ export function district(w, t) {
       roadDetail.dispose();
       walls.dispose();
       solid.dispose();
+      paint.dispose();
       panorama.dispose();
     },
   };

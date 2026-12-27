@@ -396,3 +396,27 @@ import { wear, reliefAt } from '../src/maps/wear.js';
   assert(Math.abs(reliefAt(dirt, 12, 1)) <= .02);
   console.log('OK: stable road repairs, individual tyre contact and unchanged grade');
 }
+
+import { parking, resolveParking } from '../src/maps/parking.js';
+{
+  const street = locate(0, 0).e;
+  assert(parking(street).length > 0);
+  assert.deepEqual(parking(street), parking({ ...street }));
+  assert.equal(parking(locate(-4300, 4286).e).length, 0);
+  for (const car of parking(street)) {
+    assert(car.u >= markings(street).start + 10 && car.u <= street.len - markings(street).end - 10);
+    const p = { x: car.x - car.dx*4.4, s: car.s - car.ds*4.4, yaw: Math.atan2(car.dx, car.ds),
+      v: 6, lateral: 0, hit: 0, collisions: 0 };
+    if (car === parking(street)[0]) {
+      resolveParking(p, street);
+      assert(p.v < 0 && p.collisions === 1);
+    }
+    const side = { ...p, x: car.x + 1.8*car.ds, s: car.s - 1.8*car.dx, v: 4, lateral: -2 };
+    resolveParking(side, street);
+    assert(side.lateral > 0 && Math.abs(side.v - 4) < 1e-8);
+    const lane = { ...p, x: car.x + 3*car.ds, s: car.s - 3*car.dx, v: 9 };
+    resolveParking(lane, street);
+    assert.equal(lane.v, 9);
+  }
+  console.log('OK: parking clearance, repeatable placement and collisions');
+}
