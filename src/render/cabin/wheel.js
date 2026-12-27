@@ -16,7 +16,7 @@ export function wheel({
   graphite,
   piano,
   flat,
-  badge,
+  texture,
 }) {
   // Steering column and multifunction wheel, hand grips, double stitching.
   column.position.set(0, -147, -295);
@@ -41,7 +41,7 @@ export function wheel({
     bar([81.5 * cos(a), 81.5 * sin(a), 7.6],
       [83.1 * cos(a + 0.022), 83.1 * sin(a + 0.022), 8.8], 0.28, thread, rim);
   }
-  const keyLine = flat(0xe2e0d9);
+
   for (const side of [-1, 1]) {
     const grip = mesh(rim, new T.SphereGeometry(1, 18, 14), leather, side * 82, 13, 0);
     grip.scale.set(12, 23, 11);
@@ -53,14 +53,15 @@ export function wheel({
       block(side * 57 + i * 9, 4, 10, 8, 12, 2.8, plastic, 1, rim);
       block(side * 57 + i * 9, 9, 11.6, 4, 0.38, 0.4, graphite, 0, rim);
     }
-    block(side * 22, -54, 1, 10, 62, 9, graphite, 4, rim).rotation.z = side * 0.24;
+    // Open lower spoke with twin polished edges converging towards the rim.
+    block(side * 19, -55, 1, 9, 57, 10, piano, 3, rim).rotation.z = side * 0.18;
+    bar([side * 20, -32, 7], [side * 11, -76, 7], 1.15, metal, rim);
+    bar([side * 28, -28, 5], [side * 17, -78, 5], 0.7, graphite, rim);
     block(side * 68, 6, -59, 65, 8, 10, plastic, 4, column).rotation.z = side * 0.15;
   }
-  // Proper lower spoke with a satin insert, keeping the original three-spoke wheel.
-  block(0, -39, -1, 23, 61, 14, plastic, 7, rim);
-  block(0, -50, 7, 13, 39, 2.4, metal, 1, rim);
-  block(0, -67, 7.4, 8, 7, 2.5, graphite, 1, rim);
-  block(0, -56, 8.5, 8, 1.1, 0.8, keyLine, 0, rim);
+  block(0, -77, 3, 33, 7, 9, piano, 3, rim);
+  bar([-11, -76, 7], [11, -76, 7], 1.12, metal, rim);
+  block(0, -37, 3, 37, 6, 11, graphite, 2, rim);
 
   // Multifunction controls receive small tactile separators and scroll wheels.
   for (const side of [-1, 1]) {
@@ -84,6 +85,27 @@ export function wheel({
   mesh(rim, cover, leather, 0, 0, 4).scale.set(0.90, 0.90, 1);
   const seam = mesh(rim, cover, piano, 0, 0, 0);
   seam.scale.set(0.93, 0.93, 0.84);
+  // Enamel insert, with the two letters separated at the centre.
+  const badge = texture(256, 256, (c) => {
+    const base = c.createRadialGradient(74, 39, 12, 146, 155, 188);
+    base.addColorStop(0, '#393e43');
+    base.addColorStop(.6, '#0d1013');
+    base.addColorStop(1, '#1a1c1f');
+    c.fillStyle = base;
+    c.fillRect(0, 0, 256, 256);
+    const satin = c.createLinearGradient(36, 14, 171, 248);
+    for (const [stop, color] of [[0,'#b3bcc2'],[.26,'#faf9f6'],[.52,'#a3a6aa'],[.84,'#f4f2ec'],[1,'#93989d']])
+      satin.addColorStop(stop, color);
+    c.strokeStyle = satin;
+    c.lineWidth = 13;
+    c.beginPath();
+    c.arc(128, 128, 115, 0, PI * 2);
+    c.stroke();
+    c.clip();
+    c.lineJoin = 'bevel';
+    c.lineWidth = 19;
+    c.stroke(new Path2D('M74 20 L124 115 L132 115 L182 20 M20 78 L81 221 L124 138 L132 138 L175 221 L236 78'));
+  });
   ring(19.6, 0.8, graphite, 0, 1, 20, rim);
   ring(17.6, 1.6, metal, 0, 1, 20, rim);
   mesh(rim, new T.CircleGeometry(16.7, 48), new T.MeshBasicMaterial({ map: badge }), 0, 1, 21);

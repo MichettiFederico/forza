@@ -2,6 +2,7 @@ import { $ } from '../core/state.js';
 import { nearby, locate } from '../maps/network.js';
 // Positive lengths and directed edges. The frontier normally contains only a few city blocks.
 export function itinerary(start, goal) {
+  if (start.e === goal.e && (goal.u >= start.u || !(start.e.type & 4))) return [start, goal];
   const from = start.u < start.e.len / 2 && !(start.e.type & 4) ? start.e.a : start.e.b;
   const to = goal.e.a;
   const queue = [from],
@@ -116,18 +117,24 @@ export function panel(p, resume) {
     c.fillText(
       (pick.q.e.name || pick.label) +
         '   ·   ' +
-        (pick.path.length ? 'GPS disponible' : 'Solo viaje directo'),
+        (pick.path.length ? 'GPS disponible' : 'Sin ruta vial'),
       18,
       30,
       640,
     );
     c.fillText('N ↑', 735, 30);
     $('gps').disabled = !pick.path.length;
+    $('clearRoute').hidden = !p.route;
   }
   function select(label, x, y) {
     const q = locate(x, y);
     pick = { q, label, path: itinerary(locate(p.x, p.s), q) };
     draw();
+  }
+  function activate() {
+    p.route = pick;
+    p.recheck = 0;
+    $('clearRoute').hidden = false;
   }
   s.onchange = () => {
     if (s.value !== 'custom') select(...t.places[+s.value]);
@@ -142,6 +149,10 @@ export function panel(p, resume) {
     );
     if (s.lastChild.value !== 'custom') s.add(new Option('Punto elegido', 'custom'));
     s.value = 'custom';
+    // A click sets a waypoint even if the road graph has no connected path.
+    pick.custom = true;
+    pick.label = pick.q.e.name || 'Punto elegido';
+    activate();
   };
   $('extent').onclick = () => {
     focus = focus[2] === 14 ? wide() : core();
@@ -153,12 +164,23 @@ export function panel(p, resume) {
     resume();
   };
   $('gps').onclick = () => {
-    p.route = pick;
-    p.recheck = 0;
+    activate();
     resume();
   };
-  s.value = '3';
-  s.onchange();
+  $('clearRoute').onclick = () => {
+    p.route = null;
+    resume();
+  };
+  if (p.route?.custom) {
+    s.add(new Option('Punto elegido', 'custom'));
+    s.value = 'custom';
+    pick = p.route;
+    draw();
+  } else {
+    const active = t.places.findIndex(([label]) => label === p.route?.label);
+    s.value = String(active < 0 ? 3 : active);
+    s.onchange();
+  }
 }
 // Both displays share nearby streets and prebuilt polygons. Keep an extra
 // 80 m around the viewport so small movements need no new grid query.
@@ -190,6 +212,47 @@ function surroundings(track, x, s) {
       a.left <= x + 500 && a.right >= x - 500 && a.bottom <= s + 500 && a.top >= s - 500);
   }
   return cache;
+}
+
+// The target lies on the heading-up map, or on a ray from the truck
+// to its off-screen location. Keep the marker clear of the title strip.
+export function waypoint(x, y, w, h) {
+  const cx = w / 2, cy = h * 0.67, dx = x - cx, dy = y - cy;
+  const margin = w > 300 ? 26 : 17;
+  const k = Math.min(1, dx ? (cx - margin) / Math.abs(dx) : Infinity,
+    dy < 0 ? (cy - h * 0.18 - margin) / -dy : dy ? (h - cy - margin) / dy : Infinity);
+  return { x: cx + dx * k, y: cy + dy * k, outside: k < 1, angle: Math.atan2(dy, dx) };
+}
+
+function destination(c, point, w, h) {
+  const pin = waypoint(point[0], point[1], w, h);
+  c.save();
+  c.translate(pin.x, pin.y);
+  const size = w > 300 ? 1 : 0.64;
+  c.scale(size, size);
+  c.strokeStyle = '#fff';
+  c.lineWidth = 3;
+  c.fillStyle = '#ff355c';
+  c.beginPath();
+  if (pin.outside) {
+    c.rotate(pin.angle);
+    c.moveTo(20, 0);
+    c.lineTo(-14, -15);
+    c.lineTo(-8, 0);
+    c.lineTo(-14, 15);
+  } else {
+    c.arc(0, 0, 14, 0, Math.PI * 2);
+  }
+  c.closePath();
+  c.fill();
+  c.stroke();
+  if (!pin.outside) {
+    c.beginPath();
+    c.arc(0, 0, 5, 0, Math.PI * 2);
+    c.fillStyle = '#fff';
+    c.fill();
+  }
+  c.restore();
 }
 
 export function drawMap(p, c, w, h) {
@@ -229,10 +292,20 @@ export function drawMap(p, c, w, h) {
   c.lineTo(w / 2 + 10, h * 0.67 + 9);
   c.lineTo(w / 2 - 10, h * 0.67 + 9);
   c.fill();
+  if (p.route) destination(c, project(p.route.q), w, h);
   c.fillStyle = '#08131fee';
   c.fillRect(0, 0, w, h * 0.18);
   c.font = 'bold ' + (large ? 26 : 16) + 'px Arial';
   c.fillStyle = '#fff';
   c.textAlign = 'left';
-  c.fillText(p.route?.label || p.street || 'Tandil', 9, h * 0.126, w - 18);
+  c.fillText(p.route?.label || p.street || 'Tandil', 9, h * 0.126, p.route ? w * 0.65 : w - 18);
+  if (p.route) {
+    const metres = Math.hypot(p.route.q.x - p.x, p.route.q.s - p.s);
+    c.save();
+    c.textAlign = 'right';
+    c.fillStyle = '#ff9aac';
+    const value = metres >= 1000 ? (metres / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(metres) + ' m';
+    c.fillText(value, w - 9, h * 0.126, w * 0.28);
+    c.restore();
+  }
 }

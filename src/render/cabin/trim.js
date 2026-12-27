@@ -20,6 +20,7 @@ export function trim({
   stick,
   rim,
   paddles,
+  selector,
 }) {
   const T = THREE,
     cognac = new T.MeshPhongMaterial({ color: 0x292c2f, shininess: 16 }),
@@ -82,6 +83,21 @@ export function trim({
   label('2   4   6', 0, 76, 24, 22, 6, stick);
   block(0, 80, 24, 21, 1, 1, metal, 0, stick);
   for (const x of [-10, 0, 10]) block(x, 80, 24, 1, 5, 1, metal, 0, stick);
+  // The automatic selector has its own grip and no manual shift pattern.
+  selector.position.copy(stick.position);
+  const boot = mesh(selector, new T.CylinderGeometry(13, 36, 45, 24), leather, 0, 19, 0);
+  boot.scale.z = 1.35;
+  block(0, 53, 0, 28, 41, 32, leather, 9, selector);
+  block(0, 75, 0, 38, 49, 47, leather, 16, selector);
+  block(0, 75, 0, 11, 51, 49, metal, 5, selector);
+  block(0, 49, 0, 31, 5, 36, metal, 2, selector);
+  block(-19, 73, 0, 4, 21, 25, graphite, 2, selector);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 10; i++) {
+      const point = t => [side * 3, 2 + t * 38, 46 - t * 27];
+      bar(point(i / 10), point((i + .62) / 10), .42, thread, selector);
+    }
+  }
   // Stalks, paddle shifters and wheel controls.
   for (const side of [-1, 1]) {
     block(side * 68, 19, -15, 12, 46, 6, graphite, 3, paddles).rotation.z = side * 0.25;

@@ -79,7 +79,39 @@ export function displays({ p, ctx, nc, lcd, nav, needles }) {
       nextTraffic = p.trafficTime + 0.2;
       previousMode = p.racing;
       if (p.track.urban) {
+        // Fit the live route and a compact vehicle status rail on both screens.
+        nc.save();
+        nc.fillStyle = '#070f1c';
+        nc.fillRect(0, 0, 600, 336);
+        nc.translate(48, 0);
+        nc.scale(552 / 512, 336 / 300);
         p.track.drawMap(p, nc, 512, 300);
+        nc.restore();
+        const rail = nc.createLinearGradient(0, 0, 0, 336);
+        rail.addColorStop(0, '#134572');
+        rail.addColorStop(1, '#071523');
+        nc.fillStyle = rail;
+        nc.fillRect(0, 0, 48, 336);
+        nc.fillStyle = '#8ad7ff';
+        nc.fillRect(46, 0, 2, 336);
+        nc.fillStyle = '#e9f3ff';
+        for (const x of [12, 26]) for (const y of [23, 37]) nc.fillRect(x, y, 10, 10);
+        nc.fillStyle = '#2299cf';
+        nc.fillRect(0, 117, 46, 61);
+        nc.fillStyle = '#fff';
+        nc.beginPath();
+        nc.moveTo(23, 129);
+        nc.lineTo(36, 161);
+        nc.lineTo(23, 154);
+        nc.lineTo(10, 161);
+        nc.fill();
+        nc.strokeStyle = '#e0f5ff';
+        nc.lineWidth = 3;
+        nc.beginPath();
+        nc.arc(23, 298, 13, 0, 2 * PI);
+        nc.stroke();
+        nc.fillStyle = '#e0f5ff';
+        nc.fillRect(21, 281, 4, 16);
         nav.needsUpdate = true;
         return;
       }

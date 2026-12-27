@@ -6,6 +6,8 @@
 
 Entrá al modo libre para salir desde General Pinto. Pulsá **Esc**, elegí uno de los 17 destinos y usá **GPS** para llegar manejando o **Viajar** para aparecer en la calle más cercana. El Dique del Fuerte aparece junto a la avenida Doctor Osvaldo Zarini. El acceso al Cristo de las Sierras termina en el camino vehicular.
 
+Para marcar tu propio destino, abrí el plano con **Esc**, hacé clic y volvé con **Esc** o **GPS**. La marca se ajusta a la calle más cercana. El navegador muestra un punto rojo si está a la vista o una flecha roja hacia el destino si está fuera. La distancia se mide en línea recta. La línea celeste sigue el recorrido vial cuando hay una ruta disponible. Para cancelar, abrí el plano y elegí **Quitar marca**.
+
 ## Datos y alcance
 
 La red de calles y los polígonos de `assets/streets.js` proceden de © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright), bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). El relieve existente está atribuido a Mapzen y NASA SRTM. La grilla de 50 m suaviza pendientes locales. Las fachadas, la altura del agua y el mobiliario son aproximaciones.

@@ -98,7 +98,10 @@ select{background:#172f43;color:white;padding:.3em}
 #cityPlan{width:100%;max-height:46vh;cursor:crosshair;display:block;margin-bottom:.6em}
 #cityPanel>div{display:flex;gap:.35em;align-items:center}
 #cityPanel select{min-width:0;flex:1;padding:.65em}#cityPanel button{width:auto;margin:0;transform:none;font-size:1em;padding:.65em}
-#source{display:none}.urban #source{display:block;position:absolute;bottom:3px;left:50%;transform:translateX(-50%);color:white;background:#10151bbe;padding:4px 9px;font:11px Arial;letter-spacing:0;white-space:nowrap}
+#cityPanel a{color:#bed0df;font:12px Arial;letter-spacing:0}
+#cityPanel small{display:block;margin:.65em 0}
+#cityPanel button[hidden]{display:none}
+#cityPanel>div{flex-wrap:wrap}
 .urban header h1{max-width:38vw;font-size:1.5em}
 </style>
 <div id="sky"></div><canvas id="screen3"></canvas><div id="cab" hidden><canvas id="panorama"></canvas><canvas id="drops" width="1200" height="675"></canvas></div><div id="shade"></div>
@@ -106,7 +109,7 @@ select{background:#172f43;color:white;padding:.3em}
 <aside><div id="event"></div><div id="pos"></div><h1 id="clock">00:00.00</h1><small id="best"></small><p id="delta" hidden></p></aside>
 <footer><canvas id="map" width="300" height="200"></canvas>AMAROK <b>V6</b><p><small id="mode"></small>　 ESC · MENÚ</p></footer>
 <section><canvas width="380" height="380" id="tach"></canvas><i id="gear">N</i><strong id="speed">0</strong><p>KM/H</p><progress id="rpm" max="4800" value="850"></progress></section>
-<a id="source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL | Relieve © Mapzen · NASA SRTM</a><div id="tip">W　 ACELERÁ　　 Q / E　 CAMBIOS　　 ESC　 AJUSTES</div>
+<div id="tip">W　 ACELERÁ　　 Q / E　 CAMBIOS　　 ESC　 AJUSTES</div>
 <span id="camNotice" hidden></span><div id="guide"></div>
 <div id="readings"><span id="status"></span><progress id="boost" max="1"></progress></div><div id="stats" hidden></div><div id="inspectHelp"><b>I</b>　VOLVER　　 ARRASTRÁ PARA GIRAR　　 RUEDA PARA ACERCAR</div><div id="home">
 <div><span class="tag">SUR 40　 /　 ARGENTINA</span>
@@ -119,8 +122,9 @@ select{background:#172f43;color:white;padding:.3em}
 <div class="edition">AMAROK <b>V6</b>　 /　 0.12</div></div>
 <dialog id="menu"><b>SUR 40　 /　 AMAROK V6</b><h1 id="title"></h1><p id="result"></p>
 <div id="cityPanel" hidden><canvas id="cityPlan" width="800" height="500"></canvas>
-<div><select id="destination" aria-label="Destino"></select><button id="extent" aria-label="Alternar plano completo">±</button><button id="gps">GPS</button><button id="travel">Viajar</button></div>
-<small>Hacé clic en una calle del plano o elegí un destino.</small></div>
+<div><select id="destination" aria-label="Destino"></select><button id="extent" aria-label="Alternar plano completo">±</button><button id="gps">GPS</button><button id="travel">Viajar</button><button id="clearRoute" hidden>Quitar marca</button></div>
+<small>Marcá una calle para verla en el GPS de la Amarok. Pulsá Esc para volver.</small>
+<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> <small style="display:inline">Relieve © Mapzen · NASA SRTM</small></div>
 <div id="help">
 <p>WASD o flechas · Espacio para derrapar · Shift para boost</p>
 <p>I inspección · V cabina · C cámara · Arrastrá para mirar · R volver · T reiniciar</p>

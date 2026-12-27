@@ -1,3 +1,4 @@
+import { tagDisplay } from './assistance.js';
 import { dashboard } from './dashboard.js';
 import { panoramicCabin } from './panorama.js';
 import { clamp } from '../../core/state.js';
@@ -10,7 +11,7 @@ import { trim } from './trim.js';
 import { displays } from './displays.js';
 export function createCabin(w, model, renderer, p, glassLayer, wipe) {
   const { scene, cam, mesh, texture, plane, flat, canopy, rand } = w;
-  const { env, car, opponent, badge, box, combineParts, body, upholstery } = model;
+  const { env, car, opponent, box, combineParts, body, upholstery } = model;
   const { road, hill, grade, slope } = p.track;
   const wet = !!p.track.bioma.lluvia;
 
@@ -57,7 +58,9 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
     o.scale.set(w, h, 1);
     return o;
   }
+  const tag = tagDisplay(texture);
   const { ctx, nc, lcd, nav, needles } = dashboard({
+    tag,
     fixed,
     surround,
     unit,
@@ -94,14 +97,15 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
     graphite,
     piano,
     flat,
-    badge,
+    texture,
   });
   const firstExtra = fixed.children.length;
-  const stick = new T.Group();
-  unit.add(stick);
+  const stick = new T.Group(), selector = new T.Group();
+  unit.add(stick, selector);
   const paddles = new T.Group();
   rim.add(paddles);
   trim({
+    selector,
     paddles,
     stick,
     block,
@@ -170,6 +174,7 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
   combineParts(surround);
   combineParts(fixed);
   combineParts(rim);
+  combineParts(selector);
   let last = -1;
   let previousCabinTime = p.time || 0;
   let pedalGasVisual = 0;
@@ -202,7 +207,7 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
   }
   mesh(wingScene, rearGlass, new T.MeshBasicMaterial({ map: target.texture, color: 0xd2dfe6 }),
     500, 563 - 40, 0);
-  const panorama = panoramicCabin(p, nav.image, glassLayer, wipe);
+  const panorama = panoramicCabin(p, nav.image, glassLayer, wipe, tag.face.image);
   let lastStreetX = Infinity, lastStreetS = Infinity;
   function renderMirror() {
     const {
@@ -304,11 +309,14 @@ export function createCabin(w, model, renderer, p, glassLayer, wipe) {
     unit.visible = !!close;
     if (close) {
       updateDisplays(speed, rpm);
+      tag.update(p);
       const pedalBrake = p.keys.KeyS || p.keys.ArrowDown ? 1 : (p.pad?.brake ?? 0);
       const pedalGas = pedalBrake > 0 ? 0 : p.keys.KeyW || p.keys.ArrowUp ? 1 : (p.pad?.gas ?? 0);
       pedalGasVisual += (pedalGas - pedalGasVisual) * response;
       pedalBrakeVisual += (pedalBrake - pedalBrakeVisual) * response;
-      paddles.visible = !p.options.manual;
+      stick.visible = p.options.manual;
+      selector.visible = paddles.visible = !p.options.manual;
+      selector.rotation.x = v < -0.05 ? -0.16 : 0.075;
       clutchPedal.visible = p.options.manual;
       clutchPedal.rotation.x = 0.36 * Math.min(1, u * 6, (1 - u) * 3);
       acceleratorPedal.rotation.x = -0.16 * pedalGasVisual;

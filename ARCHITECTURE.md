@@ -20,7 +20,7 @@
 | Amarok exterior carrocería | src/render/truck.js src/render/coachwork.js src/render/geometry.js |
 | ruedas neumáticos | src/render/wheels.js |
 | interior cabina | src/render/cabin/README.md src/render/cabin/shell.js src/render/cabin/materials.js |
-| interior tablero instrumentos | src/render/cabin/cockpit.js src/render/cabin/dashboard.js src/render/cabin/displays.js |
+| interior tablero instrumentos | src/render/cabin/cockpit.js src/render/cabin/dashboard.js src/render/cabin/displays.js src/render/cabin/assistance.js |
 | volante visual asientos consola | src/render/cabin/wheel.js src/render/cabin/seats.js src/render/cabin/trim.js |
 | panorama cabina | src/render/cabin/panorama.js |
 | menú interfaz hud plano | src/ui/menu.js src/ui/hud.js src/ui/planner.js index.html |

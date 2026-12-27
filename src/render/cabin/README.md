@@ -23,3 +23,11 @@ La panorámica manual usa las piezas recortadas de manual.webp para el volante, 
 Los tres espejos panorámicos comparten una cámara trasera para limitar el coste. Cada uno muestra un recorte distinto de la misma toma. No hay tres puntos de vista independientes. La cámara toma la altura y pendiente detrás del vehículo y se actualiza tras un viaje rápido.
 
 En la vista 3D se usan materiales con microtextura, una cubierta de volante biselada y una lente sobre el navegador. El embrague y las levas se alternan según la caja. La caja de seis marchas es una opción de simulación del proyecto y no implica que sea la transmisión de serie de esa V6.
+
+## Referencia Highline MY25
+
+La [ficha técnica argentina de Volkswagen](https://www.volkswagen.com.ar/idhub/content/dam/onehub_pkw/importers/ar/modelos/amarok/2024/Flyer-NuevaAmarokV6_MY25.pdf) y las [referencias del lanzamiento](https://noticias.autocosmos.com.ar/2024/08/06/vw-amarok-2025-lanzamiento-y-precios-de-la-pickup-hecha-en-argentina) orientan la posición del indicador superior y la pantalla Composition Touch. Las texturas del indicador y el navegador se dibujan localmente.
+
+El indicador calcula una separación temporal aproximada en segundos a partir del tráfico del juego. Descarta vehículos en dirección opuesta y fuera del corredor frontal. Muestra guiones cuando falta una medición. No reproduce los algoritmos de fábrica ni implementa todas las funciones del Safer Tag.
+
+En automática se usa una selectora 3D con inserto metálico y levas. En manual se mantienen la palanca en H y el pedal de embrague asistido. El navegador y el indicador usan el mismo estado en las dos vistas.

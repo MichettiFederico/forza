@@ -268,3 +268,35 @@ import { roadProfile } from '../src/vehicle/realism.js';
   assert.equal(Math.abs(roadProfile(crest, 0, 0, 0).curvature), 0);
   console.log('OK: no spring preload on planar slopes, directional crest response');
 }
+
+import { headway } from '../src/render/cabin/assistance.js';
+{
+  const lead = { x: 0, s: 24.9, yaw: 0 };
+  const driver = { x: 0, s: 0, yaw: 0, v: 10, track: city, traffic: [lead] };
+  assert.equal(headway(driver), 2);
+  driver.traffic.push({ ...lead, s: 14.9 });
+  assert.equal(headway(driver), 1);
+  driver.traffic = [{ ...lead, x: 3 }, { ...lead, s: -6 }, { ...lead, yaw: Math.PI }];
+  assert.equal(headway(driver), null);
+  driver.yaw = Math.PI / 2;
+  driver.traffic = [{ x: 14.9, s: 0, yaw: driver.yaw }];
+  assert.equal(headway(driver), 1);
+  driver.v = -5;
+  assert.equal(headway(driver), null);
+  driver.v = 0;
+  assert.equal(headway(driver), null);
+  console.log('OK: headway, crossing directions, adjacent lanes, reverse and stop');
+}
+
+import { waypoint } from '../src/ui/planner.js';
+for (const [w, h] of [[300, 200], [512, 300]]) {
+  const close = waypoint(0.6 * w, 0.4 * h, w, h);
+  assert(!close.outside && close.x === 0.6 * w && close.y === 0.4 * h);
+  for (const [x, y] of [[-900, 0], [2000, 0], [0, -5000], [w/2, 5000]]) {
+    const edge = waypoint(x, y, w, h);
+    assert(edge.outside && edge.x > 0 && edge.x < w && edge.y > h * .18 && edge.y < h);
+    const cross = (edge.x - w / 2) * (y - h * .67) - (edge.y - h * .67) * (x - w / 2);
+    assert(Math.abs(cross) < 1e-6, 'offscreen pointer stays on bearing');
+  }
+}
+console.log('OK: GPS pins and edge bearings on both displays');

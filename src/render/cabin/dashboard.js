@@ -1,6 +1,7 @@
 const T = THREE,
   { sin, cos, PI } = Math;
 export function dashboard({
+  tag,
   fixed,
   surround,
   unit,
@@ -138,33 +139,22 @@ export function dashboard({
   vent(177, -164, 51, 98);
   vent(406, -164, 51, 98);
 
-  // Slim factory-style upper centre air outlet with satin surround.
-  block(291, -105, -477, 169, 31, 45, graphite, 8);
-  block(291, -105, -452, 159, 22, 12, piano, 4);
-  block(291, -105, -445, 154, 2, 3, metal, 1);
-  for (let i = -5; i <= 5; i++)
-    block(291 + i * 12, -105, -439, 2.2, 17, 4, plastic, 1).rotation.z = -i * 0.012;
-
-  // Discreet hazard switch, correctly integrated into the fascia.
-  block(291, -128, -466, 36, 23, 15, piano, 5);
-  const hazard = texture(96, 72, (c) => {
-    c.fillStyle = '#111518';
-    c.fillRect(0, 0, 96, 72);
-    c.strokeStyle = '#d84a3f';
-    c.lineWidth = 7;
-    c.lineJoin = 'round';
-    c.beginPath();
-    c.moveTo(48, 10);
-    c.lineTo(82, 59);
-    c.lineTo(14, 59);
-    c.closePath();
-    c.stroke();
-    c.fillStyle = '#e6ddd0';
-    c.font = 'bold 23px Arial';
-    c.textAlign = 'center';
-    c.fillText('!', 48, 52);
-  });
-  display(hazard, 291, -128, -457, 17, 13);
+  // Highline MY25 upper storage tray and round driver-assistance pod.
+  block(291, -103, -581, 224, 8, 123, graphite, 4);
+  block(291, -99, -581, 212, 4, 112, rubberized, 2);
+  for (let i = -9; i <= 9; i++)
+    block(291 + i * 10, -96.8, -581, 1, 0.55, 101, plastic);
+  block(291, -98, -526, 223, 10, 11, dash, 4);
+  const pod = new T.Group();
+  pod.position.set(291, -78, -540);
+  pod.rotation.set(-0.09, -0.28, 0, 'YXZ');
+  fixed.add(pod);
+  block(0, -17, -3, 38, 13, 30, rubberized, 5, pod);
+  mesh(pod, new T.CylinderGeometry(19, 20, 26, 56), plastic).rotation.x = PI / 2;
+  ring(18, 2, graphite, 0, 0, 13, pod);
+  ring(16.7, 1, piano, 0, 0, 14, pod);
+  mesh(pod, new T.CircleGeometry(16.6, 56), new T.MeshBasicMaterial({ map: tag.face }), 0, 0, 15);
+  for (const side of [-1, 1]) block(side * 14, 13, 5, 4, 4, 9, rubberized, 1, pod);
 
   // Glovebox seam and a narrow satin pull, matching the Highline trim.
   block(552, -247, -437, 310, 2, 3, graphite, 1);
@@ -173,9 +163,9 @@ export function dashboard({
   block(291, -173, -477, 177, 112, 55, piano, 15);
   block(291, -173, -449, 170, 103, 6, graphite, 3);
   block(291, -173, -445, 166, 100, 5, inset, 2);
-  const nav = texture(512, 300, () => {}),
+  const nav = texture(600, 336, () => {}),
     nc = nav.image.getContext('2d');
-  display(nav, 291, -171, -441, 144, 86);
+  display(nav, 291, -171, -441, 134, 75);
   const lens = texture(256, 150, (c) => {
     const glow = c.createLinearGradient(0, 0, 77, 177);
     glow.addColorStop(0, '#b4daf744');
@@ -185,33 +175,45 @@ export function dashboard({
     c.fillStyle = glow;
     c.fillRect(0, 0, 256, 150);
   });
-  const cover = display(lens, 291, -171, -440, 144, 86);
+  const cover = display(lens, 291, -171, -440, 134, 75);
   cover.material.transparent = true;
   cover.material.depthWrite = false;
-  for (const x of [214, 368]) {
-    ring(6, 1.5, metal, x, -190, -437);
-    ring(5, 1, plastic, x, -190, -436);
-  }
-  // Knurled rotary encoders and the backlit strip under the navigation glass.
-  for (const x of [214, 368]) {
-    mesh(fixed, new T.CircleGeometry(4.8, 32), piano, x, -190, -434);
-    block(x, -186, -433, 1, 2, 1, ice);
-    for (let i = 0; i < 20; i++) {
-      const a = (PI * i) / 10;
-      block(x + 6 * cos(a), -190 + 6 * sin(a), -435, 1.9, 0.55, 1, graphite).rotation.z = a;
-    }
-  }
-  block(291, -222, -434, 161, 12, 12, piano, 4);
-  const buttons = texture(768, 56, (c) => {
-    c.fillStyle = '#0b1016';
-    c.fillRect(0, 0, 768, 56);
-    c.font = 'bold 32px Arial';
-    c.textAlign = 'center';
-    ['RADIO', 'MEDIA', '△', 'NAV', 'MENU'].forEach((label, i) => {
-      c.fillStyle = i === 2 ? '#ff583b' : i === 3 ? '#66d5ff' : '#c6ced9';
-      c.fillText(label, 77 + 153 * i, 40);
+  // Surround with capacitive side strips and the lower hazard switch.
+  for (const x of [215, 367]) {
+    block(x, -171, -442, 13, 87, 4, piano, 1);
+    const keys = texture(80, 480, (c) => {
+      c.fillStyle = '#090b0d';
+      c.fillRect(0, 0, 80, 480);
+      c.font = 'bold 38px Arial';
+      c.textAlign = 'center';
+      const labels = x < 291 ? ['⌂', '‹', '+', '−'] : ['›', '⋮', '♫', '◉'];
+      for (let i = 0; i < labels.length; i++) {
+        c.fillStyle = '#d9dfe2';
+        c.fillText(labels[i], 40, 76 + 116 * i);
+      }
     });
+    display(keys, x, -171, -439, 11, 73);
+  }
+  block(291, -218, -434, 166, 13, 14, piano, 4);
+  for (let i = -3; i <= 3; i++)
+    block(291 + i * 22, -218, -426, 21, 11.5, 4, plastic, 1);
+  const hazard = texture(96, 72, (c) => {
+    c.fillStyle = '#1a1c20';
+    c.fillRect(0, 0, 96, 72);
+    c.strokeStyle = '#ff4a32';
+    c.lineWidth = 8;
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(48, 8);
+    c.lineTo(84, 62);
+    c.lineTo(12, 62);
+    c.closePath();
+    c.stroke();
   });
-  display(buttons, 291, -222, -427, 147, 10);
+  display(hazard, 291, -218, -423, 12, 9);
+  for (const side of [-1, 1]) {
+    block(291 + side * 22, -218, -423, 6, 1, 0.5, ice);
+    block(291 + side * 44, -218, -423, 6, 1, 0.5, ice);
+  }
   return { ctx, nc, lcd, nav, needles };
 }

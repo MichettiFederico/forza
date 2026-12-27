@@ -28,7 +28,7 @@ const spokes = new Path2D(
   'M179 331 L227 329 C242 317 251 311 274 311 C294 311 308 315 321 328 L355 331 Q365 333 367 356 L327 365 L306 396 L296 439 Q293 448 285 448 L260 448 Q252 447 251 439 L241 397 L221 366 L179 356 Z',
 );
 const grip = new Path2D('M500 515 L497 492 Q493 466 514 467 Q537 466 531 494 L527 515 Q514 527 500 515');
-export function panoramicCabin(p, nav, drops, wipe) {
+export function panoramicCabin(p, nav, drops, wipe, tag) {
   const canvas = document.getElementById('panorama'),
     ctx = canvas.getContext('2d');
   function show(active) {
@@ -188,7 +188,7 @@ export function panoramicCabin(p, nav, drops, wipe) {
     ctx.lineTo(594, 350);
     ctx.fill();
     ctx.globalAlpha = wet ? 0.2 : 0.22 + 0.12 * front;
-    ctx.fillRect(469, 275, 89, 56);
+    ctx.fillRect(454, 270, 118, 66);
     ctx.restore();
   }
 
@@ -224,7 +224,35 @@ export function panoramicCabin(p, nav, drops, wipe) {
     pedal(239, 483, 30, 33, clutch);
     pedal(297, 483, 31, 33, brake);
     pedal(353, 469, 22, 48, gas);
-    ctx.drawImage(nav, 469, 275, 89, 56);
+    // Same raised instrument and glass-front head unit as the 3D interior.
+    ctx.save();
+    ctx.fillStyle = '#07090c';
+    ctx.beginPath();
+    ctx.roundRect(444, 266, 138, 75, 5);
+    ctx.fill();
+    ctx.drawImage(nav, 454, 270, 118, 66);
+    ctx.fillStyle = '#b5c7d3';
+    ctx.font = 'bold 5px Arial';
+    ctx.textAlign = 'center';
+    for (const [x, symbols] of [[449, '⌂‹+−'], [577, '›⋮♫◉']])
+      for (let i = 0; i < 4; i++) ctx.fillText(symbols[i], x, 281 + i * 15);
+    ctx.translate(500, 213);
+    ctx.fillStyle = '#121318';
+    ctx.beginPath();
+    ctx.roundRect(-16, 4, 32, 19, 5);
+    ctx.fill();
+    const rim = ctx.createLinearGradient(-10, -18, 10, 18);
+    rim.addColorStop(0, '#989696');
+    rim.addColorStop(.24, '#4a4950');
+    rim.addColorStop(.56, '#191a20');
+    rim.addColorStop(1, '#07080b');
+    disk(0, 0, 18, rim);
+    disk(0, 0, 16, '#030407');
+    ctx.beginPath();
+    ctx.arc(0, 0, 14.7, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(tag, -15, -15, 30, 30);
+    ctx.restore();
     // Rebuild the binnacle under the moving spokes, leaving the leather rim.
     const shadow = ctx.createLinearGradient(0, 242, 0, 450);
     shadow.addColorStop(0, '#060607');
