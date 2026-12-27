@@ -4,6 +4,8 @@ Base 4ea28095. Calles y rutas en c7284887. Cabina automática y joystick en c643
 
 ## Decisiones vigentes
 
+- La portada debe ofrecer Jugar con clic o toque además de Enter y joystick. Si todavía se descargan módulos, guardar el primer intento. En e25ee82 se reprodujo en GitHub Pages que tocar el texto no iniciaba la partida. Se compararon las portadas a 840 × 472 y se revisó la nueva a 390 × 844. Pasaron start y keyboard en Chromium local, incluido el toque con el módulo principal retenido.
+
 - Se inicia en General Pinto con caja automática de ocho marchas y vista panorámica. Las preferencias de caja y cámara de versiones anteriores se ignoran. La caja manual queda solo en el modelo y las pruebas internas.
 - Se puede conducir con teclado o joystick estándar. A / ✕ inicia, RT / R2 acelera, LT / L2 frena y al mantenerlo en reposo entra la reversa. Start abre el mapa. La cruceta elige un destino, el stick mueve el cursor y A activa el GPS. Enter inicia con teclado. WASD o flechas conducen, Espacio aplica el freno de mano, V cambia la cámara, R recupera el vehículo y Esc abre o cierra el mapa. Ver JUGAR.md.
 - La pausa solo muestra navegación. Se retiraron las asignaciones de volante y pedalera. La desconexión pausa una vez y permite seguir con teclado. La panorámica conserva la imagen base con dos pedales, selectora automática e indicador D/R. La vista 3D sigue disponible al mirar alrededor.

@@ -48,16 +48,23 @@ function start(map, racing) {
     }
     p.inspect = null;
     document.body.classList.remove('inspect', 'looking');
-    p.home = false;
     p.racing = racing;
     reset(p);
     resize();
+    p.home = false;
   } catch (e) {
+    $('play').disabled = false;
+    $('play').textContent = 'REINTENTAR';
+    $('play').onclick = () => location.reload();
     $('desc').textContent = 'Error al iniciar. Verificá WebGL y recargá. ' + e.message;
     throw e;
   }
 }
 const ui = menu(p, start);
+const play = $('play');
+window.dispatchEvent(new Event('game-ready'));
+play.onclick = ui.launch;
+if (play.dataset.pending) ui.launch();
 input(p, ui);
 p.pollPad = connectPad(p, ui);
 window.onresize = resize;

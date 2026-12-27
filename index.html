@@ -88,6 +88,11 @@ select{background:#172f43;color:white;padding:.3em}
 #cityPanel button[hidden]{display:none}
 #cityPanel>div{flex-wrap:wrap}
 .urban header h1{max-width:38vw;font-size:1.5em}
+#home #play{width:min(300px,80vw);min-height:48px;justify-content:space-between;background:var(--lime);color:#071624;margin:1.3em 0 .7em;touch-action:manipulation}
+#home #play:hover,#home #play:focus-visible{background:#fff}
+#home #play:disabled{cursor:wait}
+#home #desc{max-width:min(80vw,34em);cursor:pointer}
+@media(max-width:600px){#home h2{font-size:19vw}#home em{display:none}#forecast{max-width:84vw}}
 </style>
 <div id="sky"></div><canvas id="screen3"></canvas><div id="cab" hidden><canvas id="panorama"></canvas><canvas id="drops" width="1200" height="675"></canvas></div><div id="shade"></div>
 <div id="split" hidden></div><header><b>SUR 40　 /　 ARGENTINA</b><h1 id="stage"></h1><progress id="bar" max="5000" value="0"></progress><span id="meters"></span></header>
@@ -100,7 +105,8 @@ select{background:#172f43;color:white;padding:.3em}
 <div><span class="tag">SUR 40　 /　 ARGENTINA</span>
 <h2>SUR <b>40</b></h2>
 <div id="forecast"></div>
-<p id="desc">Pulsá Enter para jugar con teclado o A / ✕ con joystick</p></div>
+<button type="button" id="play">JUGAR <span aria-hidden="true">›</span></button>
+<p id="desc" role="status">Enter con teclado · A / ✕ con joystick</p></div>
 <em>WASD O FLECHAS　 ·　 V　 CÁMARA　 ·　 ESC　 MAPA</em>
 <div class="edition">AMAROK <b>V6</b>　 /　 0.12</div></div>
 <dialog id="menu" aria-label="Mapa de Tandil">
@@ -109,4 +115,35 @@ select{background:#172f43;color:white;padding:.3em}
 <small>Stick izquierdo · marcar con A / ✕　 Cruceta · destinos　 X / □ · viajar　 Y / △ · zoom　 LB / L1 · borrar　 Esc / Start · volver</small>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> <small style="display:inline">Relieve © Mapzen · NASA SRTM</small></div>
 <button id="resume">Volver a la Amarok</button></dialog>
-<script src="three.min.js"></script><script type="module" src="src/core/main.js"></script></html>
+<script>
+  // Keep the first tap or Enter while the module graph is downloading.
+  {
+    const play = document.getElementById('play');
+    const desc = document.getElementById('desc');
+    const queue = () => {
+      play.dataset.pending = '1';
+      play.disabled = true;
+      play.textContent = 'CARGANDO TANDIL…';
+    };
+    play.onclick = queue;
+    desc.onclick = () => play.click();
+    const earlyEnter = event => {
+      if (event.key === 'Enter' || event.code === 'Space') {
+        event.preventDefault();
+        play.click();
+      }
+    };
+    window.addEventListener('keydown', earlyEnter);
+    window.addEventListener('game-ready', () => {
+      window.removeEventListener('keydown', earlyEnter);
+    }, {once:true});
+    window.addEventListener('error', event => {
+      if (event.target?.tagName !== 'SCRIPT' || document.getElementById('home').hidden) return;
+      play.disabled = false;
+      play.textContent = 'REINTENTAR';
+      desc.textContent = 'No se pudo descargar el juego. Revisá tu conexión.';
+      play.onclick = () => location.reload();
+    }, true);
+  }
+</script>
+<script src="three.min.js"></script><script type="module" src="src/core/main.js?inicio=2"></script></html>
