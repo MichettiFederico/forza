@@ -411,9 +411,21 @@ import { parking, resolveParking } from '../src/maps/parking.js';
       resolveParking(p, street);
       assert(p.v < 0 && p.collisions === 1);
     }
-    const side = { ...p, x: car.x + 1.8*car.ds, s: car.s - 1.8*car.dx, v: 4, lateral: -2 };
-    resolveParking(side, street);
-    assert(side.lateral > 0 && Math.abs(side.v - 4) < 1e-8);
+    // Check both sides, below and above the 2 m/s restitution threshold.
+    // Tangential friction removes 22% of the normal impulse in these cases.
+    for (const sign of [-1, 1]) {
+      for (const [speed, rebound] of [[1.5, 0], [3, .195]]) {
+        const side = { ...p, x: car.x + sign*1.8*car.ds, s: car.s - sign*1.8*car.dx,
+          v: 4, lateral: -sign*speed, hit: 0, collisions: 0 };
+        resolveParking(side, street);
+        assert(Math.abs(side.lateral - sign*rebound) < 1e-8);
+        assert(Math.abs(side.v - (4 - .22*(speed + rebound))) < 1e-8);
+        assert.equal(side.collisions, 1);
+        const after = { ...side };
+        resolveParking(side, street);
+        assert.deepEqual(side, after, 'separated vehicles must not receive a second impulse');
+      }
+    }
     const lane = { ...p, x: car.x + 3*car.ds, s: car.s - 3*car.dx, v: 9 };
     resolveParking(lane, street);
     assert.equal(lane.v, 9);
