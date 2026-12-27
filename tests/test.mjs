@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { createState } from '../src/core/state.js';
 import { maps, resolveMap } from '../src/maps/registry.js';
 assert.equal(maps.length, 1, 'the game exposes one fixed driving location');
-assert.equal(maps[0].id, 'dique', 'Dique del Fuerte is the single default location');
+assert.equal(maps[0].id, 'ciudad', 'Tandil city is the single continuous world');
+import { dique } from '../src/maps/dique.js';
 import { step, reset, recover, shiftGear } from '../src/vehicle/physics.js';
 import { axleGrip, lateralReserve, springStep, wheelSuspensionStep, dieselTorque, engineRpm, dampedFollow } from '../src/vehicle/realism.js';
 
@@ -34,7 +35,7 @@ assert(Math.abs(limitedSpring[0]) <= 0.085 && limitedSpring.every(Number.isFinit
 
 
 {
-  const t = resolveMap(maps[0]),
+  const t = resolveMap(dique),
     p = createState();
   p.track = t;
   p.racing = false;
@@ -70,7 +71,7 @@ assert(Math.abs(limitedSpring[0]) <= 0.085 && limitedSpring.every(Number.isFinit
   assert(p.collisions > previousCollisions, 'the lakeside guardrail produces a real collision');
   assert(p.x - t.road(p.s) <= t.collisionEdges.right + 0.001, 'the guardrail blocks further passage');
 }
-for (const map of maps) {
+for (const map of [dique]) {
   const p = createState(),
     t = resolveMap(map);
   p.track = t;
