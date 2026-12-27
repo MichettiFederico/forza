@@ -1,7 +1,7 @@
 import { shoreline } from './shore.js';
 import { streetLight } from './sunlight.js';
 import { atmosphere } from './atmosphere.js';
-import { frontage } from './frontage.js';
+import { frontage, streetWalls } from './frontage.js';
 import { parking } from '../maps/parking.js';
 import { parkedFleet } from './parked.js';
 import { roadCloseup } from './roadCloseup.js';
@@ -208,10 +208,10 @@ export function district(w, t) {
   atlas.colorSpace = T.SRGBColorSpace;
   atlas.anisotropy = 4;
   const releaseSkyline = skyline(scene, t, w.foliage, atlas);
-  const walls = new T.MeshBasicMaterial({ map: atlas, vertexColors: true, side: T.DoubleSide });
+  const walls = streetWalls(atlas);
   const solid = new T.MeshLambertMaterial({ color: 0xffffff });
   const panorama = new T.TextureLoader().load(new URL('./lago.webp', import.meta.url).href);
-  const fleet=parkedFleet(panorama);
+  const fleet=parkedFleet(panorama,atlas,texture);
   panorama.wrapS = T.MirroredRepeatWrapping;
   const sky = mesh(
     scene,

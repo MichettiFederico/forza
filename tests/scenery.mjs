@@ -13,7 +13,10 @@ const water=ripples();
 assert(water.generateMipmaps);
 assert.deepEqual(water.image.data,ripples().image.data);
 assert.equal(water.wrapS,T.RepeatWrapping);
-const fleet=parkedFleet(new T.Texture());
+const fronts=new T.Texture(), plates=new T.Texture();
+let released=0;
+plates.addEventListener('dispose',()=>released++);
+const fleet=parkedFleet(new T.Texture(),fronts,()=>plates);
 const hill=(x,s)=>.12*x-.03*s;
 const cars=[0,1,2,3].map(i=>({x:i*20,s:4*i,dx:.6,ds:.8,paint:i,hatch:i<2}));
 const batches=fleet.batches(cars,hill);
@@ -26,17 +29,26 @@ for(const batch of batches){
     assert(attr.array.every(Number.isFinite));
   }
   assert(g.index.array.every(i=>i<g.attributes.position.count));
+  g.computeBoundingBox();
+  const halfLength=batch.name==='Hatchbacks'?2.02:2.20;
+  for(const end of [g.boundingBox.min,g.boundingBox.max]) {
+    assert(Math.abs(Math.abs(end.x)-halfLength)<.001);
+    assert(Math.abs(Math.abs(end.z)-1.032)<.001);
+  }
   const transform=new T.Matrix4();
   batch.getMatrixAt(0,transform);
   const sample=new T.Vector3(.3,0,-.42).applyMatrix4(transform);
   assert(Math.abs(sample.y-hill(sample.x,-sample.z))<.00001);
   const shader={...T.ShaderLib.basic,uniforms:{}};
   batch.material.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.fronts.value,fronts);
+  assert.equal(shader.uniforms.plates.value,plates);
   assert(shader.vertexShader.includes('instanceColor'));
   assert(shader.fragmentShader.includes('environmentPhoto'));
 }
 assert.equal(fleet.batches(cars,hill)[0].geometry,batches[0].geometry);
 fleet.dispose();
+assert.equal(released,1);
 globalThis.Image=class {};
 const scene=new T.Scene();
 const {grove,setWindTime,foliage}=vegetation({

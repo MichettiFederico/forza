@@ -117,3 +117,38 @@ export function frontage({faces,uv,colors,box}, x,y,s,dx,ds,width,h,id,street=fa
     }
   }
 }
+
+// A reflected view of the opposite block, projected onto a plane across
+// the road. Restrict the effect to the shop band below the fabric awnings.
+export function streetWalls(atlas) {
+  const walls=new THREE.MeshBasicMaterial({map:atlas,vertexColors:true,side:THREE.DoubleSide});
+  walls.extensions={derivatives:true};
+  walls.onBeforeCompile=shader=>{
+    const header='varying vec3 streetPosition;\n';
+    shader.vertexShader=header+shader.vertexShader.replace('#include <begin_vertex>',
+      `#include <begin_vertex>
+       streetPosition=(modelMatrix*vec4(position,1.)).xyz;`);
+    shader.fragmentShader=header+shader.fragmentShader.replace('#include <color_fragment>',
+      `#include <color_fragment>
+       vec3 dx=dFdx(streetPosition), dy=dFdy(streetPosition);
+       vec3 ray=streetPosition-cameraPosition;
+       float range=length(ray);
+       float bayU=(fract(vMapUv.x*4.)-.016)/.968;
+       float bayV=(vMapUv.y-.554)/.203;
+       if(bayV>.14 && bayV<.55 && bayU>.06 && bayU<.94 && range<52.) {
+         vec3 n=normalize(cross(dx,dy));
+         vec3 viewDir=ray/range;
+         float facing=abs(dot(n,viewDir));
+         vec3 bounce=reflect(viewDir,n);
+         vec3 hit=streetPosition+bounce*(13./max(.24,facing));
+         float along=dot(hit.xz,vec2(-n.z,n.x));
+         vec2 block=vec2(.254+.242*fract(along*.085),.56+.19*clamp((hit.y-streetPosition.y)*.13+.34,0.,1.));
+         vec3 street=texture2D(map,block).rgb;
+         float rim=min(min(bayU-.06,.94-bayU),min(bayV-.14,.55-bayV));
+         float weight=smoothstep(0.,.018,rim)*(1.-smoothstep(25.,52.,range));
+         float gloss=.12+.48*pow(1.-min(1.,facing),3.);
+         diffuseColor.rgb=mix(diffuseColor.rgb,street*.78+vec3(.016,.023,.031),weight*gloss);
+       }`);
+  };
+  return walls;
+}
