@@ -95,6 +95,10 @@ export function effects(w, vehicleModel, renderer, p) {
           // complete exterior scene and expose the actual error for diagnosis.
           cabinFailed = true;
           renderCabin = null;
+          // Recover to the exterior view if cockpit rendering fails. The
+          // interior camera would otherwise remain inside the truck shell.
+          p.options.view = 0;
+          document.body.classList.remove('driving');
           console.error('Error al renderizar la cabina:', error);
           $('camNotice').textContent = 'Vista interior no disponible: ' + (error?.message || error);
           $('camNotice').hidden = false;
