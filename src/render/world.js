@@ -109,7 +109,7 @@ export function createWorld(track) {
       opacity: 0.46,
       depthWrite: false,
     });
-  const { foliage, grove } = vegetation({
+  const { foliage, grove, setWindTime } = vegetation({
     texture,
     track,
     scene,
@@ -155,6 +155,7 @@ export function createWorld(track) {
       rand,
       canopy,
       grove,
+      setWindTime,
       foliage,
       grass,
       asphalt,

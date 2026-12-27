@@ -1,3 +1,5 @@
+import { ripples } from './ripples.js';
+import { atmosphere } from './atmosphere.js';
 import { height } from '../maps/network.js';
 // Facades are interpretations, oriented to the street grid. The XY coordinates
 // below are local metres, with north becoming negative Z in the renderer.
@@ -172,36 +174,43 @@ export function landmarks(w, track, panorama) {
   for (let i = 1; i < reservoir.length; i += 2)
     shape[i === 1 ? 'moveTo' : 'lineTo'](reservoir[i], reservoir[i + 1]);
   const time = { value: 0 };
+  const waves=ripples();
   const surface = new T.ShaderMaterial({
-    uniforms: { time, lake: { value: panorama } },
+    uniforms: { time, waves:{value:waves}, lake: { value: panorama } },
     side: T.DoubleSide,
     vertexShader:
       'varying vec3 point;void main(){point=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform float time;uniform sampler2D lake;
+    fragmentShader: `uniform float time;uniform sampler2D lake,waves;
  varying vec3 point;
+ ${atmosphere}
  void main(){
    vec3 ray=point-cameraPosition;
    float dist=max(.01,length(ray));
    vec3 eye=ray/dist;
    vec2 p=point.xz;
    float r=distance(p,vec2(616.,1860.));
-   float wind=sin(dot(p,vec2(.27,.39))+time*.74);
-   float chop=sin(dot(p,vec2(-1.12,2.61))+time*1.68+wind);
-   float detail=1.-smoothstep(12.,90.,dist);
-   vec2 slope=vec2(.014*wind+.022*chop,.024*wind-.009*chop);
-   slope+=detail*.018*vec2(sin(p.y*11.-time*2.4+wind),cos(dot(p,vec2(9.,-6.))+time*2.));
+   vec2 drift=vec2(.074,.043)*time;
+   vec2 swell=texture2D(waves,p*.034+drift*.31).rg-.5;
+   vec2 chop=texture2D(waves,vec2(p.y,-p.x)*.109+drift).rg-.5;
+   vec2 fine=texture2D(waves,p*.327+drift*1.91).rg-.5;
+   float wind=sin(dot(p,vec2(.048,.037))+time*.45+2.*swell.x);
+   vec2 slope=.149*swell+.122*vec2(-chop.y,chop.x)+.085*fine;
+   slope*=.79+.19*wind;
    vec2 radial=(p-vec2(616.,1860.))/max(.01,r);
    slope+=.064*radial*cos(r*3.9-time*5.6)*exp(-.105*r);
    vec3 normal=normalize(vec3(slope.x,1.,slope.y));
    vec3 refl=reflect(eye,normal);
-   vec2 uv=vec2(.5+atan(refl.x,-refl.z)/3.14159,.15+asin(clamp(refl.y,0.,1.))*.69);
-   vec3 sky=texture2D(lake,vec2(uv.x,clamp(uv.y,.125,.99))).rgb;
+   vec3 sky=skyLight(lake,refl);
+   // Keep the bank reflection below the sky, with a soft waterline.
+   float u=fract(.515+atan(refl.x,-refl.z)*.15915494);
+   vec3 shore=texture2D(lake,vec2(u,.165+.92*clamp(refl.y,0.,.16))).rgb;
+   sky=mix(shore*vec3(.61,.73,.87)+vec3(.09,.137,.175),sky,smoothstep(.04,.17,refl.y));
    float fresnel=.035+.965*pow(1.-clamp(dot(-eye,normal),0.,1.),5.);
-   vec3 deep=mix(vec3(.086,.221,.207),vec3(.148,.303,.292),.5+.5*wind);
-   vec3 col=mix(deep,sky,.15+.72*fresnel);
-   float sun=max(0.,dot(refl,normalize(vec3(6.,5.,-6.))));
+   vec3 deep=mix(vec3(.067,.184,.211),vec3(.117,.243,.261),.5+.5*wind);
+   vec3 col=mix(deep,sky,.18+.57*fresnel);
+   float sun=max(0.,dot(refl,sunDir));
    col+=vec3(1.,.82,.58)*(.56*pow(sun,220.)+.09*pow(sun,24.));
-   float foam=(1.-smoothstep(2.,12.,r+wind))*(.34+.14*sin(r*4.-time*5.+chop));
+   float foam=(1.-smoothstep(2.,12.,r+wind))*(.34+.14*sin(r*4.-time*5.+chop.x));
    col=mix(col,vec3(.94,.97,.94),foam);
    gl_FragColor=vec4(mix(col,vec3(.64,.68,.67),.39*smoothstep(110.,410.,dist)),1.);
  }`,
@@ -219,13 +228,16 @@ export function landmarks(w, track, panorama) {
       uniforms: { time },
       transparent: true,
       depthWrite: false,
-      vertexShader: `uniform float time;void main(){
+      vertexShader: `uniform float time; varying float opacity;void main(){
  float t=fract(position.x+time*.31),a=position.y*6.283;
- vec3 p=vec3(cos(a),0.,sin(a))*t*(.48+6.*position.z);
- p.x+=t*t*4.;p.y=(19.-10.*position.z)*4.*t*(1.-t);
- vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(770./-mv.z,1.,28.);}`,
+ float spread=.53+position.z*6.8;
+ vec3 p=vec3(cos(a),0.,sin(a))*t*spread;
+ p.x+=sin(time*2.6+position.y*13.)*t*.56;
+ opacity=.036+.16*position.z;
+ p.x+=t*t*4.;p.y=(18.+1.2*sin(a*11.)-10.*position.z)*4.*t*(1.-t);
+ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(558./-mv.z,1.,28.);}`,
       fragmentShader:
-        'void main(){gl_FragColor=vec4(1.,.98,.93,.48*(1.-smoothstep(.05,.5,length(gl_PointCoord-.5))));}',
+        'varying float opacity;void main(){gl_FragColor=vec4(.92,.94,.96,opacity*(1.-smoothstep(.05,.5,length(gl_PointCoord-.5))));}',
     }),
   );
   seeds.boundingSphere = new T.Sphere(new T.Vector3(2, 9, 0), 16);
@@ -246,7 +258,7 @@ export function landmarks(w, track, panorama) {
     }
   }
   dam.finish();
-  // Fill the strip between the 8 m terrain grid and the mapped water edge.
+  // Fill the strip between the terrain grid and the mapped water edge.
   // The polygon runs counterclockwise in east/north. Skip the concrete dam.
   const banks=new Map();
   const stoneMesh=new T.IcosahedronGeometry(.5,0);
@@ -284,9 +296,27 @@ export function landmarks(w, track, panorama) {
   }
   for(const {bank} of banks.values()) bank.finish();
 
-  return (p) => {
-    time.value = p.trafficTime;
+  function animate(p) {
+    time.value = p.trafficTime || 0;
     for (const root of groups)
       root.visible = Math.hypot(root.position.x - p.x, root.position.z + p.s) < 450;
+  }
+  animate.dispose=()=>{
+    waves.dispose();
+    for(const group of groups){
+      group.removeFromParent();
+      for(const item of group.children) {
+        if(item.isInstancedMesh) item.dispose();
+        if(item.material.map) item.material.map.dispose();
+        item.material.dispose();
+        if(!item.isInstancedMesh) item.geometry.dispose();
+      }
+    }
+    for(const g of [unit,roof,rock,stoneMesh,stalk,lake.geometry,seeds]) g.dispose();
+    lake.removeFromParent();
+    plume.removeFromParent();
+    surface.dispose();
+    plume.material.dispose();
   };
+  return animate;
 }

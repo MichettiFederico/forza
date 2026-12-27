@@ -9,7 +9,7 @@ export function pavement({
   size,
   areas,
   list,
-  shade,
+  shade, parked=[],
   shadows,
   rand,
   roadDetail, closeup,
@@ -174,6 +174,17 @@ export function pavement({
           c.fill();
         }
       }
+    }
+    // Ground the cars with a contact core and a broad, softer penumbra.
+    for(const {x,s,dx,ds,hatch} of parked) {
+      c.save();
+      c.transform(dx,ds,ds,-dx,x,s);
+      for(const [pad,alpha] of [[.46,.11],[.24,.2],[.095,.26],[0,.58]]) {
+        const len=(hatch?1.92:2.1)+pad;
+        c.fillStyle='rgba(12,15,18,'+alpha+')';
+        c.fillRect(-len,-.884-pad,len*2,1.768+2*pad);
+      }
+      c.restore();
     }
     for (const [x, s, r] of shade) {
       const grad = c.createRadialGradient(x, s, 0, x, s, r);

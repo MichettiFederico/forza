@@ -1,0 +1,62 @@
+// node tests/scenery.mjs from the repository root on Node 22+.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {parkedFleet} from '../src/render/parked.js';
+import {ripples} from '../src/render/ripples.js';
+
+const env={console};
+runInNewContext(readFileSync(new URL('../three.min.js',import.meta.url),'utf8'),env);
+const T=globalThis.THREE=env.THREE;
+const {vegetation}=await import("../src/render/vegetation.js");
+const water=ripples();
+assert(water.generateMipmaps);
+assert.deepEqual(water.image.data,ripples().image.data);
+assert.equal(water.wrapS,T.RepeatWrapping);
+const fleet=parkedFleet(new T.Texture());
+const hill=(x,s)=>.12*x-.03*s;
+const cars=[0,1,2,3].map(i=>({x:i*20,s:4*i,dx:.6,ds:.8,paint:i,hatch:i<2}));
+const batches=fleet.batches(cars,hill);
+assert.equal(batches.length,2);
+for(const batch of batches){
+  assert.equal(batch.count,2);
+  const g=batch.geometry;
+  for(const attr of Object.values(g.attributes)){
+    assert.equal(attr.count,g.attributes.position.count);
+    assert(attr.array.every(Number.isFinite));
+  }
+  assert(g.index.array.every(i=>i<g.attributes.position.count));
+  const transform=new T.Matrix4();
+  batch.getMatrixAt(0,transform);
+  const sample=new T.Vector3(.3,0,-.42).applyMatrix4(transform);
+  assert(Math.abs(sample.y-hill(sample.x,-sample.z))<.00001);
+  const shader={...T.ShaderLib.basic,uniforms:{}};
+  batch.material.onBeforeCompile(shader);
+  assert(shader.vertexShader.includes('instanceColor'));
+  assert(shader.fragmentShader.includes('environmentPhoto'));
+}
+assert.equal(fleet.batches(cars,hill)[0].geometry,batches[0].geometry);
+fleet.dispose();
+globalThis.Image=class {};
+const scene=new T.Scene();
+const {grove,setWindTime,foliage}=vegetation({
+  scene,track:{urban:true},hill:()=>0,rand:()=>.52,
+  mesh:(group,g,m)=>group.add(new T.Mesh(g,m))
+});
+const trees=Array.from({length:80},(_,i)=>[i*3,4,1,8,8]);
+grove(trees,[],[]);
+grove(trees,[],[]);
+const [a,b]=scene.children.map(o=>o.geometry);
+assert.deepEqual(a.attributes.position.array,b.attributes.position.array);
+assert(a.attributes.position.count>trees.length*4);
+assert(a.attributes.sway.array.some(v=>v>0));
+for(const attr of Object.values(a.attributes)){
+  assert.equal(attr.count,a.attributes.position.count);
+  assert(attr.array.every(Number.isFinite));
+}
+assert(a.index.array.every(i=>i<a.attributes.position.count));
+const shader={...T.ShaderLib.basic,uniforms:{}};
+foliage.onBeforeCompile(shader);
+setWindTime(2);
+assert.equal(shader.uniforms.windTime.value,2);
+console.log('Scenery tests passed');

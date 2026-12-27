@@ -1,6 +1,7 @@
+import { atmosphere } from './atmosphere.js';
 import { frontage } from './frontage.js';
 import { parking } from '../maps/parking.js';
-import { parkedMesh } from './parked.js';
+import { parkedFleet } from './parked.js';
 import { roadCloseup } from './roadCloseup.js';
 import { roadProfile } from '../maps/roadProfile.js';
 import { groundSource, asphaltSource } from '../../assets/textures.js';
@@ -41,6 +42,7 @@ function relief({ scene, mesh }, detail) {
     fragmentShader: `uniform sampler2D detail;
       varying vec3 world;
       varying float exposure;
+      ${atmosphere}
       void main() {
         float r=length(world.xz-cameraPosition.xz);
         if(r<170.) discard;
@@ -48,9 +50,12 @@ function relief({ scene, mesh }, detail) {
         grain*=.68+.72*texture2D(detail,world.xz*.013).g;
         vec3 cover=mix(vec3(.26,.31,.19),vec3(.55,.47,.31),
           smoothstep(.15,.54,grain.g));
-        vec3 terrain=cover*(.59+.85*exposure)+grain*.12;
+        float pasture=smoothstep(.22,.55,texture2D(detail,world.zx*.00079).r);
+        cover=mix(cover,vec3(.246,.313,.17),.48*pasture);
+        vec3 terrain=cover*(.54+.76*max(.0,exposure))+grain*.12;
+        terrain+=vec3(.088,.058,.021)*max(0.,exposure);
         float haze=.24+.69*smoothstep(300.,3500.,r);
-        vec3 air=mix(vec3(.74,.66,.55),vec3(.89,.68,.54),smoothstep(600.,3500.,r));
+        vec3 air=airLight(normalize(world-cameraPosition));
         gl_FragColor=vec4(mix(terrain,air,haze),1.);
       }`,
   });
@@ -102,6 +107,22 @@ function skyline(scene, track, foliage, atlas) {
       features.push(tree ? -h : h, random());
     }
   }
+  // Layer distant woodland in irregular stands, following the same lake
+  // outline as the water mesh. Never seed trees inside the reservoir.
+  const lake=track.areas.find(p=>p[0]===1&&p.includes(739)&&p.includes(-1670));
+  if(lake) {
+    for(let j=0;j<120;j++){
+      const east=245+random()*795,north=-1480-random()*995;
+      for(let k=0;k<27;k++){
+        const a=random()*Math.PI*2,r=Math.sqrt(random())*54;
+        const x=east+r*Math.cos(a),s=north+r*Math.sin(a)*.57;
+        if(contains(lake,x,s)) continue;
+        const h=5+11*random();
+        positions.push(x,height(x,s)+h*.34,-s);
+        features.push(-h,random());
+      }
+    }
+  }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('feature', new T.Float32BufferAttribute(features, 2));
@@ -134,9 +155,12 @@ function skyline(scene, track, foliage, atlas) {
         vec3 col;
         if(style.x<0.){
           vec2 uv=vec2((floor(style.y*4.)+.5+p.x*.88)*.25,.75-p.y*.49);
+          bool broad=style.y<.61;
+          if(broad) uv=vec2(.875+p.x*.242,.251-p.y*.478);
           vec4 crown=texture2D(trees,uv);
           if(crown.a<.26) discard;
           col=pow(crown.rgb,vec3(.455))*(.89-p.y*.32);
+          col*=broad?vec3(.61,.86,.82):vec3(.8,.87,.86);
         } else {
           float h=min(1.,style.x/14.);
           float width=.95-.32*step(15.,style.x);
@@ -147,8 +171,8 @@ function skyline(scene, track, foliage, atlas) {
           if(p.y<-.4*h) col*=vec3(.94,.74,.61);
           if(p.x<-.18) col*=.65;
         }
-        float fog=.2+.8*smoothstep(350.,2750.,range);
-        gl_FragColor=vec4(mix(col,vec3(.83,.68,.55),fog),1.);
+        float fog=.22+.78*smoothstep(220.,2350.,range);
+        gl_FragColor=vec4(mix(col,vec3(.72,.76,.78),fog),1.);
       }`,
   });
   const skyline = new T.Points(geometry, material);
@@ -182,9 +206,9 @@ export function district(w, t) {
   atlas.anisotropy = 4;
   const releaseSkyline = skyline(scene, t, w.foliage, atlas);
   const walls = new T.MeshBasicMaterial({ map: atlas, vertexColors: true, side: T.DoubleSide });
-  const paint = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
   const solid = new T.MeshLambertMaterial({ color: 0xffffff });
   const panorama = new T.TextureLoader().load(new URL('./lago.webp', import.meta.url).href);
+  const fleet=parkedFleet(panorama);
   panorama.wrapS = T.MirroredRepeatWrapping;
   const sky = mesh(
     scene,
@@ -197,12 +221,9 @@ export function district(w, t) {
       // Use only the sky above the photographed ridgeline.
       fragmentShader: `uniform sampler2D image;
         varying vec3 ray;
+        ${atmosphere}
         void main(){
-          vec3 d=normalize(ray);
-          float v=.375+asin(clamp(d.y,-1.,1.))*.69;
-          vec3 sky=texture2D(image,vec2(.5+atan(d.x,-d.z)/3.14159,clamp(v,.375,.99))).rgb;
-          vec3 haze=vec3(.89,.68,.54);
-          gl_FragColor=vec4(mix(haze,sky,smoothstep(-.02,.11,d.y)),1.);
+          gl_FragColor=vec4(skyLight(image,normalize(ray)),1.);
         }`,
     }),
   );
@@ -412,6 +433,29 @@ export function district(w, t) {
       if (areas.some(({ p }) => p[0] === 1 && contains(p, x, s))) continue;
       if (park(x, s) || rand() < 0.11) tree(x, s, 7 + rand() * 10);
     }
+    // Bankside grasses use the existing grove batch. Skip paved surfaces.
+    const reservoir=areas.find(({p})=>p[0]===1&&p.includes(739)&&p.includes(-1670))?.p;
+    if(reservoir) for(let i=5;i<reservoir.length;i+=2) {
+      const j=i+2<reservoir.length?i+2:1;
+      const dx=reservoir[j]-reservoir[i], ds=reservoir[j+1]-reservoir[i+1];
+      const length=Math.hypot(dx,ds);
+      let state=(i*2237)>>>0;
+      const sample=()=> (state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296;
+      for(let d=0;d<length;d+=.32+sample()*.53){
+        const offset=3.5+sample()*4.9;
+        if(Math.sin(d*.39+i)+sample()<.28) continue;
+        const drift=Math.sin(d*.77+9.3*i);
+
+        const x=reservoir[i]+(d*dx+ds*offset)/length;
+        const s=reservoir[i+1]+(d*ds-dx*offset)/length;
+        if(!inTile(x,s)||contains(reservoir,x,s)) continue;
+        const road=nearest(x,s,list);
+        if(road?.e && road.d<road.e.width+2.7) continue;
+        const h=.62+.19*drift+.14*Math.cos(7*x);
+        tufts.push([x,height(x,s)+.41*h,-s,h*(1.17+.36*drift),h]);
+        shade.push([x,s,h*1.14]);
+      }
+    }
     const { g, roadMat } = pavement({
       texture,
       x0,
@@ -420,19 +464,34 @@ export function district(w, t) {
       size,
       areas,
       list,
-      shade,
+      shade, parked,
       shadows,
       rand,
       roadDetail, closeup,
       grassDetail,
     });
-    const terrain = new T.PlaneGeometry(size, size, 32, 32).rotateX(-Math.PI / 2),
+    // Only shoreline tiles need 2 m cells. A coarse grid covers the rock
+    // border and cuts angular wedges out of the reservoir.
+    const waterAreas=areas.filter(({p})=>p[0]===1 && p.length>200);
+    const resolution=waterAreas.length?128:32;
+    const terrain = new T.PlaneGeometry(size, size, resolution, resolution).rotateX(-Math.PI / 2),
       pos = terrain.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const x = x0 + 128 + pos.getX(i),
         s = y0 + 128 - pos.getZ(i);
-      const lake = areas.some(({ p }) => p[0] === 1 && p.length > 200 && contains(p, x, s));
-      pos.setY(i, lake ? -4.6 : height(x, s));
+      const lake = waterAreas.some(({p})=>contains(p,x,s));
+      let elevation=height(x,s);
+      // Match the 8 m neighbour along tile boundaries to avoid T-junction gaps.
+      if(resolution===128 && !lake) {
+        if(x===x0 || x===x1) {
+          const a=Math.floor(s/8)*8;
+          elevation=T.MathUtils.lerp(height(x,a),height(x,a+8),(s-a)/8);
+        } else if(s===y0 || s===y1) {
+          const a=Math.floor(x/8)*8;
+          elevation=T.MathUtils.lerp(height(a,s),height(a+8,s),(x-a)/8);
+        }
+      }
+      pos.setY(i,lake ? -4.6 : elevation);
     }
     mesh(group, terrain, roadMat, x0 + 128, 0, -y0 - 128);
     const geom = new T.BufferGeometry();
@@ -459,10 +518,9 @@ export function district(w, t) {
     });
     if (boxes.length) group.add(batch);
     const owned = [g, roadMat, terrain, geom, batch];
-    if (parked.length) {
-      const cars = parkedMesh(parked, height, paint);
+    for(const cars of fleet.batches(parked,height)) {
       group.add(cars);
-      owned.push(cars.geometry);
+      owned.push(cars);
     }
     for (const [x, s, label, angle] of marks.slice(0, 9)) {
       const h = height(x, s);
@@ -531,6 +589,7 @@ export function district(w, t) {
   let centerKey = '';
   return {
     update(p) {
+      w.setWindTime?.(p.trafficTime);
       closeup.update(p);
       animate(p);
       hills.update(p.x, p.s);
@@ -557,6 +616,7 @@ export function district(w, t) {
       trim.removeFromParent();
       trim.dispose();
       for (const b of blocks.values()) b.release();
+      animate.dispose();
       hills.dispose();
       releaseSkyline();
       atlas.dispose();
@@ -566,7 +626,7 @@ export function district(w, t) {
       roadDetail.dispose();
       walls.dispose();
       solid.dispose();
-      paint.dispose();
+      fleet.dispose();
       panorama.dispose();
     },
   };
