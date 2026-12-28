@@ -1,7 +1,7 @@
-# Sur 40 · General Pinto y plaza · 28 de diciembre de 2026
+# Sur 40 · Cabina panorámica · 28 de diciembre de 2026
 
-Base bb313b5. Versión jugable para PC con Three.js en main. La migración a Unreal sigue separada.
+Base 7dafd52 en main. Se conserva la versión Three.js para PC y la rama Unreal por separado.
 
-- Árboles de vereda con tronco ensanchado, corteza procedural, canteros y plantas. Bancos y canteros usan el lote de detalles cercanos. Ubicaciones ilustrativas, sin colisiones nuevas. El asfalto refleja luz según la pendiente, la vista, el grano y la sombra.
-- Pasaron node repo.mjs check, node tests/scenery.mjs y las tomas de General Pinto y RN 226 en Chromium 137 con SwiftShader. Se compararon las mismas cámaras antes y después. Se recompiló download/Sur40.exe con Go 1.24.1. tests/portable.py verificó el ZIP integrado y el servidor en Linux sin solicitudes externas, teclado, mapa, reversa, cámara y cierre.
-- Pendientes Windows nativo, joystick físico y rendimiento en GPU real. El ejecutable no está firmado. Próximo foco visual sugerido en la repetición de arbustos de la RN 226, fachadas, sombras y materiales de los vehículos. El aspecto sigue estilizado.
+- Nueva textura frontal de la Amarok manual derivada del recurso previo, con cuero, costuras, reflejos y luz cálida. Los pilares superiores usan una sección de la tela. La sombra sobre las superficies cálidas varía con el rumbo y la lluvia. El aro gira junto con los mandos. Se actualizaron los relojes, el vidrio del navegador y la palanca.
+- La iluminación lateral está parcialmente incorporada a la textura. Las sombras no se proyectan desde los edificios. El giro de cámara a los lados sigue mostrando el interior 3D anterior. Pendiente igualar sus materiales con la vista frontal.
+- Pruebas en Linux con Chromium y SwiftShader. Comparación desde General Pinto, giro en Zarini, caja manual, teclado y funcionamiento sin conexión. Node verificó 83 rutas. Se recompiló Sur40.exe con Go 1.24.1. tests/panorama.py prueba los recursos integrados sin WebGL. Pendientes Windows nativo, mando físico y GPU real. El ejecutable no está firmado.

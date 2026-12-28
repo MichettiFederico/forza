@@ -3,30 +3,49 @@
 import { clamp } from '../../core/state.js';
 const source = new Image();
 source.src = new URL('./manual.webp', import.meta.url).href;
-let plate;
+let plate, occlusion;
 function extract() {
   const c = document.createElement('canvas');
   c.width = source.naturalWidth;
   c.height = source.naturalHeight;
   const ctx = c.getContext('2d');
   ctx.drawImage(source, 0, 0);
-  const im = ctx.getImageData(0, 0, c.width, Math.ceil(0.57 * c.height)),
+  const im = ctx.getImageData(0, 0, c.width, c.height),
     a = im.data;
   for (let i = 0; i < a.length; i += 4) {
     const other = Math.max(a[i], a[i + 2]),
       excess = a[i + 1] - other;
-    if (excess > 8) {
+    if (excess > 8 && i < c.width * c.height * 2.28) {
       a[i + 3] = 255 - clamp((excess - 8) * 1.42, 0, 255);
       a[i + 1] = other + 4;
     }
   }
   ctx.putImageData(im, 0, 0);
-  // Continue the pillars to the top of the windscreen.
+  // Separate the warm light from the upholstery once. The shadow pass
+  // attenuates sunlit surfaces without tinting the road or live instruments.
+  occlusion = document.createElement('canvas');
+  occlusion.width=c.width;
+  occlusion.height=c.height;
+  for (let i=0; i<a.length; i+=4) {
+    const warm=clamp((a[i]-a[i+2]-6)/85,0,1);
+    a[i+3]*=warm*.75;
+    a[i]=9;
+    a[i+1]=18;
+    a[i+2]=29;
+  }
+  occlusion.getContext('2d').putImageData(im,0,0);
   return c;
 }
 const spokes = new Path2D(
   'M179 331 L227 329 C242 317 251 311 274 311 C294 311 308 315 321 328 L355 331 Q365 333 367 356 L327 365 L306 396 L296 439 Q293 448 285 448 L260 448 Q252 447 251 439 L241 397 L221 366 L179 356 Z',
 );
+// Transform the leather and the controls together, preserving the projected
+// ellipse. Clip to the inside of the silhouette to avoid pulling in the dash.
+const leather=new Path2D();
+leather.ellipse(272.5,346,113.4,119.5,0,0,2*Math.PI);
+leather.moveTo(366,346);
+leather.ellipse(272.5,346,93.5,101,0,0,2*Math.PI,true);
+const trimLight=new Path2D('M619 348 L891 335 L891 340 L620 353 Z');
 const grip = new Path2D('M500 515 L497 492 Q493 466 514 467 Q537 466 531 494 L527 515 Q514 527 500 515');
 export function panoramicCabin(p, nav, drops, wipe, tag) {
   const canvas = document.getElementById('panorama'),
@@ -57,7 +76,14 @@ export function panoramicCabin(p, nav, drops, wipe, tag) {
     bg.addColorStop(0, '#24262a');
     bg.addColorStop(0.85, '#08090b');
     bg.addColorStop(1, '#4c5157');
-    disk(0, 0, 28, '#959798');
+    // Polished chamfer, dark recess and skysill reflected in the lens.
+    const bezel = ctx.createLinearGradient(-9, -26, 9, 26);
+    for (const [t,color] of [[0,'#464749'],[.18,'#ddd9d0'],[.31,'#969ba3'],
+      [.54,'#27292e'],[.77,'#85909c'],[.88,'#eae4d9'],[1,'#383a41']])
+      bezel.addColorStop(t,color);
+    disk(0, 0, 29.7, '#030509');
+    disk(0, 0, 28.9, bezel);
+    disk(0, 0, 28, '#121519');
     disk(0, 0, 27.3, bg);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -82,6 +108,12 @@ export function panoramicCabin(p, nav, drops, wipe, tag) {
     ctx.fillStyle = '#b9c4d1';
     ctx.font = '3px Arial';
     ctx.fillText(max === 6 ? '×1000 rpm' : 'km/h', 0, 10);
+    const lens=ctx.createLinearGradient(-8,-26,4,8);
+    lens.addColorStop(0,'#adc4e05c');
+    lens.addColorStop(.55,'#8fa8c426');
+    lens.addColorStop(.57,'#8fa8c418');
+    lens.addColorStop(1,'#8496aa00');
+    disk(0,0,26.7,lens);
     return face;
   }
   const tachometer = dial(6, 1), speedometer = dial(240, 20);
@@ -90,6 +122,8 @@ export function panoramicCabin(p, nav, drops, wipe, tag) {
     ctx.translate(x, 300);
     ctx.drawImage(face, -30, -30, 60, 60);
     ctx.rotate(2.4 + clamp(value / max, 0, 1) * 4.62);
+    ctx.shadowColor='#ff2d0c';
+    ctx.shadowBlur=2;
     ctx.fillStyle = '#ff3a20';
     ctx.beginPath();
     ctx.moveTo(-4, -1);
@@ -99,6 +133,7 @@ export function panoramicCabin(p, nav, drops, wipe, tag) {
     ctx.fill();
     ctx.fillStyle = '#ffc2a2';
     ctx.fillRect(4, -0.14, 17, 0.27);
+    ctx.shadowBlur=0;
     disk(0, 0, 3.2, '#999');
     disk(0, 0, 2.5, '#111');
     ctx.restore();
@@ -161,34 +196,39 @@ export function panoramicCabin(p, nav, drops, wipe, tag) {
     // Fixed world-space sun transformed into the driver's reference frame.
     const side = Math.cos(p.yaw) - Math.sin(p.yaw);
     const front = Math.cos(p.yaw) + Math.sin(p.yaw);
-    const x = 500 + side * 365;
+    const x = 500 + side * 335;
     ctx.save();
-    const light = ctx.createRadialGradient(x, 195, 20, x, 195, 650);
-    light.addColorStop(0, wet ? '#d3e7ff1c' : '#ffcf8d27');
-    light.addColorStop(0.48, wet ? '#a1bde912' : '#ffe3ba13');
-    light.addColorStop(1, '#101d3200');
-    ctx.fillStyle = light;
-    ctx.fillRect(0, 0, 1000, 563);
-    const shade = ctx.createLinearGradient(0, 192, 0, 560);
-    shade.addColorStop(0, '#10243a00');
-    shade.addColorStop(0.32, '#0d16200a');
-    shade.addColorStop(1, '#0208145f');
-    ctx.fillStyle = shade;
-    ctx.fillRect(0, 192, 1000, 371);
-    // Diffuse highlights on the satin strip and centre display cover.
-    const beam = ctx.createLinearGradient(x - 290, 0, x + 290, 0);
-    beam.addColorStop(0, '#ffddaa00');
-    beam.addColorStop(0.5, '#fff8e277');
-    beam.addColorStop(1, '#ffddaa00');
-    ctx.fillStyle = beam;
+    // Reflected sky at grazing angles. Keep the exterior and mirrors clear.
+    const glare = ctx.createRadialGradient(x, 120, 0, x, 120, 325);
+    glare.addColorStop(0, '#ffdcaa18');
+    glare.addColorStop(1, '#ffdfaf00');
+    ctx.globalAlpha=wet ? .08 : clamp(front,0,1);
+    ctx.fillStyle=glare;
+    ctx.fillRect(0,0,1000,242);
+    ctx.restore();
+    // Material response is confined to the dashboard in plate coordinates.
+    ctx.save();
+    ctx.translate(0,39.41);
+    ctx.scale(1,.93);
+    const shine=ctx.createLinearGradient(x-155,0,x+155,0);
+    for(const [pos,c] of [[0,'#ffffef00'],[.36,'#ffeac932'],[.49,'#fffbea95'],
+      [.55,'#fff1cc65'],[1,'#ffd29000']]) shine.addColorStop(pos,c);
+    ctx.globalAlpha=wet ? .18 : .58+.22*front;
+    ctx.fillStyle=shine;
+    ctx.fill(trimLight);
     ctx.beginPath();
-    ctx.moveTo(594, 345);
-    ctx.lineTo(892, 334);
-    ctx.lineTo(892, 341);
-    ctx.lineTo(594, 350);
-    ctx.fill();
-    ctx.globalAlpha = wet ? 0.2 : 0.22 + 0.12 * front;
-    ctx.fillRect(454, 270, 118, 66);
+    ctx.roundRect(445,266,136,74,5);
+    ctx.clip();
+    const gx=515+side*43;
+    const glass=ctx.createLinearGradient(gx-39,268,gx+38,334);
+    glass.addColorStop(0,'#bed5ef00');
+    glass.addColorStop(.44,'#bad4e425');
+    glass.addColorStop(.47,'#e4eef43a');
+    glass.addColorStop(.49,'#9fb0cd10');
+    glass.addColorStop(1,'#c2dfff00');
+    ctx.globalAlpha=wet ? .52 : .86;
+    ctx.fillStyle=glass;
+    ctx.fillRect(445,266,136,74);
     ctx.restore();
   }
 
@@ -199,6 +239,15 @@ export function panoramicCabin(p, nav, drops, wipe, tag) {
     ctx.drawImage(plate, x * plate.width / 1000, y * plate.height / 563,
       w * plate.width / 1000, h * plate.height / 563,
       x + 1.2 * travel, y - 5 * travel, w - 2 * travel, h - 2.5 * travel);
+  }
+  function drawShell(image) {
+    // Extend only the upper pillars into the camera margin. Keep the mirrors,
+    // pedals, wheel and instrument cluster registered to the design grid.
+    const cut=Math.round(image.height*145/563);
+    const y=563*cut/image.height;
+    ctx.drawImage(image,0,0,image.width,cut,0,-43,1000,y+43);
+    ctx.drawImage(image,0,cut-1,image.width,image.height-cut+1,
+      0,y-563/image.height,1000,563-y+563/image.height);
   }
   function draw(speed, rpm, turn, wet, gas, brake, stick, clutch) {
     const width = Math.min(
@@ -219,8 +268,12 @@ export function panoramicCabin(p, nav, drops, wipe, tag) {
     ctx.setTransform(canvas.width / 1000, 0, 0, canvas.height / 563, 0, 0);
     glass();
     ctx.setTransform(canvas.width / 1000, 0, 0, (canvas.height * 0.93) / 563, 0, canvas.height * 0.07);
-    ctx.drawImage(plate, 0, 0, plate.width, 1, 0, -43, 1000, 44);
-    ctx.drawImage(plate, 0, 0, 1000, 563);
+    drawShell(plate);
+    const shadeAmount=wet ? .97 : .36-.31*Math.cos(p.yaw+.72);
+    ctx.save();
+    ctx.globalAlpha=shadeAmount;
+    drawShell(occlusion);
+    ctx.restore();
     const manual = p.options.manual;
     if (manual) {
       pedal(239, 483, 30, 33, clutch);
@@ -320,9 +373,17 @@ export function panoramicCabin(p, nav, drops, wipe, tag) {
     ctx.beginPath();
     ctx.roundRect(213, 273, 142, 44, 19);
     ctx.fill();
-    ctx.translate(273, 346);
+    ctx.translate(272.5, 346);
+    ctx.scale(1,1.054);
     ctx.rotate(-turn);
-    ctx.translate(-273, -346);
+    ctx.scale(1,1/1.054);
+    ctx.translate(-272.5, -346);
+    ctx.save();
+    ctx.clip(leather);
+    ctx.drawImage(plate,0,0,1000,563);
+    ctx.globalAlpha=shadeAmount;
+    ctx.drawImage(occlusion,0,0,1000,563);
+    ctx.restore();
     ctx.clip(spokes);
     ctx.drawImage(plate, 0, 0, 1000, 563);
     ctx.restore();
@@ -336,7 +397,13 @@ export function panoramicCabin(p, nav, drops, wipe, tag) {
       ctx.translate(-514, -535 + stick.x * 22);
       ctx.clip(grip);
       ctx.drawImage(plate, 0, 0, 1000, 563);
-      disk(514, 480, 12.6, '#141519');
+      const cap=ctx.createRadialGradient(509,472,1,514,481,14);
+      cap.addColorStop(0,'#56595c');
+      cap.addColorStop(.37,'#29292b');
+      cap.addColorStop(.86,'#090a0d');
+      cap.addColorStop(.96,'#35373a');
+      cap.addColorStop(1,'#bfb6a3');
+      disk(514,481,13.7,cap);
       ctx.fillStyle = '#f6f4eb';
       ctx.font = 'bold 6px Arial';
       for (let i = 0; i < 3; i++) {

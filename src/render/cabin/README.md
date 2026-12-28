@@ -31,3 +31,11 @@ La [ficha técnica argentina de Volkswagen](https://www.volkswagen.com.ar/idhub/
 El indicador calcula una separación temporal aproximada en segundos a partir del tráfico del juego. Descarta vehículos en dirección opuesta y fuera del corredor frontal. Muestra guiones cuando falta una medición. No reproduce los algoritmos de fábrica ni implementa todas las funciones del Safer Tag.
 
 En la cabina se mantienen la palanca en H y el pedal de embrague asistido. El navegador y el indicador usan el mismo estado en las dos vistas.
+
+## Luz y volante en la vista frontal
+
+La textura manual.webp fue reinterpretada con generación de imágenes a partir del recurso del proyecto. La luz lateral forma parte de esa textura. Al cargarla, panorama.js separa los tonos cálidos en una capa de sombra y modula su intensidad con el rumbo y la lluvia. El reflejo sobre la pantalla se desplaza por separado. La proyección del sol sobre el cuero no recalcula la geometría de los obstáculos exteriores.
+
+El aro y los mandos giran en un plano elíptico alrededor del centro de la columna. Los relojes y el navegador permanecen fijos. La vista libre sigue usando la cabina 3D independiente.
+
+Después de compilar, ejecutar `python tests/panorama.py` para validar el parabrisas, los pilares, la luz en lluvia y el retorno del volante directamente con los recursos del ZIP integrado. Para probarlos en la escena completa usar `python tests/run.py cabin`.
