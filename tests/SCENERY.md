@@ -22,3 +22,9 @@ Run `node tests/lighting.mjs` for the oblique near plane, rear-view target exclu
 The reflection pass targets 512 × 288 only at quality 2 or 3, at most 9 or 15 refreshes per second while driving and 4 with a stationary camera. Local shadows reuse a snapped 96 m canvas and only redraw after moving to a different 12 m cell. See THIRD_PARTY_WATER.md for the Three.js adaptation. The cache strategy also draws on the frame-limited approach in [Drei ContactShadows](https://github.com/pmndrs/drei/blob/master/src/core/ContactShadows.tsx). No React dependencies are required.
 
 Mesa inspection used two separate passes with the project mirror camera, water shaders and simplified scene lighting. Check the full nested WebGL render in Chrome, especially the cockpit mirror and frame times. Compare projected shadows on slopes and inspect the opposite shore beyond local mesh range.
+
+## Autos estacionados
+
+Con Playwright y Chromium, ejecutar `python tests/parked.py`. Captura el compacto y el sedán aislados en un plano gris, usando los mismos materiales de la escena de Tandil. Comprueba la óptica trasera roja y el fondo claro de la patente sobre los píxeles que WebGL dibuja. Para verificar las sombras en la calzada usar `python tests/run.py roads`. Las dos pruebas usan CHROMIUM para elegir el ejecutable.
+
+El archivo optics.webp contiene dos ruedas y dos ópticas generadas para el juego. La carga conserva las patentes y actualiza una sola textura compartida. Si la imagen no se decodifica, se conserva el dibujo procedural. Las llantas y los discos son texturas sobre la geometría de las cubiertas. Las imágenes de los vidrios aproximan la calle a partir de la panorámica y las fachadas, sin una cámara por vehículo.

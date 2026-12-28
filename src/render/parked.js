@@ -59,20 +59,47 @@ function shell(hatch) {
     colors.push(1,1,1);gloss.push(.32);detail.push(0,0);
     for(let j=0;j<8;j++)indices.push(hub,cap(i+j),cap(i+j+1));
   }
-  const back = hatch ? -1.76 : -1.42, top = hatch ? -1.48 : -.85, roof = hatch ? 1.52 : 1.42;
+  const back = hatch ? -1.78 : -1.48, top = hatch ? -1.19 : -.78, roof = hatch ? 1.48 : 1.415;
 
   for (const side of [-1,1]) {
     const panel = (a,b,low,high,color) => face(color,1,[a,side*.895,low],[b,side*.895,low],
       [b,side*.895,high],[a,side*.895,high]);
     face(body,.72,[back,side*.78,.89],[top,side*.65,roof],[.43,side*.65,roof],[1.23,side*.78,.84]);
-    for (const [a,b,c,d] of [[back+.15,-.38,-.38,top+.09],[-.30,1.06,.37,-.30]]) {
-      const pane=(u,t,z)=>[(a+(b-a)*u)*(1-t)+(d+(c-d)*u)*t,
-        side*(.8-.118*t+z),.98-.024*u+(roof-.06-.98+.024*u)*t];
-      face(0x101316,1,pane(0,0,0),pane(1,0,0),pane(1,1,0),pane(0,1,0));
-      for(const l of [.03,.5]) {
-        const r=l+.47;
-        const at=(u,t)=>pane(u,t,.003+.013*Math.sin(Math.PI*u));
-        face(glass,.84,at(l,.045),at(r,.045),at(r,.95),at(l,.95));
+    const rail=t=>[top+t*(.43-top),side*.65,roof+.043*Math.sin(t*Math.PI)];
+    for(let j=0;j<4;j++){
+      const a=j*.25,b=a+.25;
+      face(body,.86,rail(a),rail(b),[rail(b)[0],side*.66,roof-.024],[rail(a)[0],side*.66,roof-.024]);
+    }
+    // Curved daylight opening. Each column connects the rising beltline to
+    // the arched upper seal. Keep the glass recessed behind the chrome bead.
+    const pillar=-.34;
+    for(const rear of [true,false]) {
+      const pane=(u,v,depth=0)=>{
+        const end=rear ? back+.18 : 1.09;
+        const peak=rear ? top+.055 : .375;
+        const x=pillar+u*(end-pillar);
+        const foot=.946-.023*x+.049*u**5;
+        const sideCurve=.99-.076*u**3-.116*u**9;
+        const upper=.963+(roof-.024-.963)*sideCurve;
+        const base=pillar+u*(peak-pillar);
+        const height=foot+(upper-foot)*v;
+        const rise=(height-.946)/(roof-.946);
+        return [x+(base-x)*v,side*(.811-.138*rise+.017*Math.sin(Math.PI*v)+depth),height];
+      };
+      for(let j=0;j<6;j++) {
+        const a=j/6,b=(j+1)/6;
+        const band=(lo,hi,col,depth=0)=>face(col,1,pane(a,lo,depth),pane(b,lo,depth),
+          pane(b,hi,depth),pane(a,hi,depth));
+        band(-.044,.034,0x121416);
+        band(.945,1,0x111316);
+        band(-.046,-.023,0xb6b8b5,.007);
+        const l=j===0?.056:a, r=j===5?.966:b;
+        face(glass,.92,pane(l,.034),pane(r,.034),pane(r,.945),pane(l,.945));
+        if(j===0||j===5) {
+          const u=j===0?l:r;
+          const edge=j===0?0:1;
+          face(0x111317,1,pane(edge,.034),pane(u,.034),pane(u,.945),pane(edge,.945));
+        }
       }
     }
     panel(-.91,.91,.21,.249,0x1d1e21);
@@ -87,10 +114,13 @@ function shell(hatch) {
       }
     }
     face(0x252629,.85,...Array.from({length:10},(_,i)=>mirror(1.032,0,.6,i)));
+    face(0xc3c7c9,.97,[.769,side*1.03,1.034],[.805,side*1.015,1.034],
+      [.805,side*1.015,1.048],[.769,side*1.03,1.048]);
     face(glass,.85,[.66,side*.902,1.003],[.656,side*1.004,1.001],[.668,side*1.003,1.071],[.663,side*.905,1.074]);
 
     for(const u of [-1.08,-.21]) {
-      panel(u,u+.159,.733,.768,0x231c1b);
+      panel(u-.003,u+.164,.725,.762,0x191a1c);
+      panel(u+.007,u+.14,.767,.777,0xabaeaf);
       face(body,1.3,[u,side*.9,.751],[u+.16,side*.9,.751],[u+.15,side*.9,.782],[u+.01,side*.9,.782]);
     }
     for(const u of [-1.29,1.29]) {
@@ -111,25 +141,37 @@ function shell(hatch) {
       face(0x101114,.6,...Array.from({length:17},(_,i)=>at(.367,.825,i)));
     }
     const tip=side*end;
-    const strip=(v,w,h,t,col,d=.032)=>face(col,1,...[[v-w,h],[v+w,h],[v+w,h+t],[v-w,h+t]]
-      .map(([y,z])=>[tip-side*d,y,z]));
+    const strip=(v,w,h,t,col,d=.032)=>{
+      // Return the outer ends of each insert into the bumper. The lower
+      // valance narrows towards the undertray, well behind the licence plate.
+      const point=(y,z)=>[tip-side*(d+.136*(Math.abs(y)/.835)**5+
+        Math.max(0,.314-z)*.48),y,z];
+      const n=w>.25 ? 3 : 1;
+      for(let j=0;j<n;j++) {
+        const l=v-w+2*w*j/n,r=v-w+2*w*(j+1)/n;
+        face(col,1,point(l,h),point(r,h),point(r,h+t),point(l,h+t));
+      }
+    };
     strip(0,.25,.372,.132,0x151518,.001);
     strip(0,.23,.38,.11,0xd0cfc3,0);
-    strip(0,.51,.216,.072,0x16171a,.003);
+    strip(0,.51,.22,.082,0x16171a,.005);
+    strip(0,.50,.218,.011,0x626366,.002);
     if(side<0) {
       for(const k of [-1,1]) {
-        strip(k*.534,.13,.213,.05,0x16171a,.01);
-        strip(k*.535,.122,.259,.008,0x878283,.008);
+        strip(k*.534,.13,.228,.05,0x16171a,.006);
+        strip(k*.535,.122,.274,.008,0x878283,.004);
       }
     }
     if(side>0) {
-      for(let j=0;j<5;j++)strip(0,.43-j*.017,.505+j*.034,.034,0x131417,.019);
+      strip(0,.4,.505,.17,0x101216,.019);
       for(let j=0;j<5;j++)strip(0,.43-j*.017,.505+j*.034,.007,0x55565a,.016);
       strip(0,.42,.662,.019,0xb1b6bc,.012);
       for(let j=0;j<3;j++)strip(0,.48,.227+j*.023,.005,0x454749,.002);
     } else {
-      strip(0,.418,.514,.012,0x301a1a,.021);
-      strip(0,.40,.532,.012,0xafabab,.024);
+      strip(0,.37,.54,.021,0x181a1c,.019);
+      strip(0,.366,.525,.012,0x848687,.018);
+      strip(0,.11,.51,.018,0x121419,.016);
+
     }
     for(const [radius,col,d] of [[.05,0xc0c2bd,.012],[.04,0x252b30,.009],[.024,0x9ea3a3,.006]]) {
       face(col,1,...Array.from({length:16},(_,j)=>[tip-side*d,
@@ -137,22 +179,31 @@ function shell(hatch) {
     }
     for(const k of [-1,1]) {
       // Lens wraps onto the fender. The fourth component is the atlas coordinate.
-      const profile=[[.372,.039,0],[.609,.055,.42],[.793,.121,.72],[.842,.255,.88],[.889,.433,1]];
+      const profile=[[.354,.029,0],[.595,.049,.42],[.775,.113,.72],[.842,.209,.88],[.888,.422,1]];
       const lens=(i,t)=>{
         const [v,d,f]=profile[i];
-        return [tip-side*d,k*v,(side<0?.581:.501)+f*.064+t*(side<0?.206:.16)*(1-.38*f),f,t];
+        const lift=side<0?(hatch?.108:.078):.113;
+        return [tip-side*d,k*v,(side<0?.578:.502)+f*f*lift+
+          t*(side<0?(hatch?.213:.176):.171)*(1-.42*f*f),f,t];
       };
       for(let i=0;i<4;i++) face(side<0?0xab0011:0xecefff,1,lens(i,0),lens(i+1,0),lens(i+1,1),lens(i,1));
       if(side<0)strip(k*.548,.085,.308,.029,0xa41919,.007);
-      else strip(k*.552,.072,.293,.037,0xb5bdc6,.006);
+      else {
+        strip(k*.622,.111,.257,.097,0x101318,.012);
+        strip(k*.618,.099,.27,.008,0x7d8385,.007);
+        strip(k*.618,.071,.316,.019,0xc4c9ce,.004);
+      }
     }
   }
   // Crown the roof and bow the glass. Heater traces follow the same arcs.
   for(let i=-3;i<3;i++) {
     const l=i/3,r=(i+1)/3;
     const crown=v=>.059*(1-v*v);
-    const roofAt=(x,v)=>[x,.65*v,roof+crown(v)];
-    face(body,1.04,roofAt(top,l),roofAt(top,r),roofAt(.43,r),roofAt(.43,l));
+    const roofAt=(t,v)=>[top+t*(.43-top),.65*v,roof+crown(v)+.043*Math.sin(t*Math.PI)];
+    for(let j=0;j<4;j++) {
+      const a=j*.25,b=a+.25;
+      face(body,1.04,roofAt(a,l),roofAt(a,r),roofAt(b,r),roofAt(b,l));
+    }
     for (const [a,b,h,dir] of [[back,top,.96,-1],[1.23,.43,.88,1]]) {
       const at=(v,t,d)=>[a+(b-a)*t+dir*(d+crown(v)*(1-t)*1.65),v*(.78-.13*t),
         h+(roof+crown(v)-h)*t];
@@ -199,7 +250,7 @@ function shell(hatch) {
 
 // One shared atlas for four fictional plates, two alloy styles and lamp lenses.
 function plateSheet(texture) {
-  return texture(1024,1024,c=>{
+  const sheet=texture(1024,1024,c=>{
     // Upper atlas strip contains the tyre sidewalls, brake rotor and alloys.
     const circle=(r,col)=>{
       c.fillStyle=col;c.beginPath();c.arc(0,0,r,0,2*Math.PI);c.fill();
@@ -267,6 +318,27 @@ function plateSheet(texture) {
       for(const x of [10,496]) c.fillRect(x,y+62,7,7);
     });
   });
+  // Keep the procedural sheet usable during decoding and on low-memory
+  // clients. Upload once to the same sampler, leaving the plate rows intact.
+  if(sheet.image?.getContext) {
+    const photo=new Image();
+    photo.onload=()=>{
+      const ctx=sheet.image.getContext('2d');
+      ctx.save();ctx.resetTransform();
+      const unit=photo.naturalWidth/1254;
+      ctx.drawImage(photo,0,0,1254*unit,627*unit,0,0,1024,512);
+      for(const i of [0,1]) {
+        ctx.drawImage(photo,(627*i+4)*unit,805*unit,618*unit,274*unit,
+          512,512+256*i,512,256);
+      }
+      ctx.restore();
+      sheet.needsUpdate=true;
+    };
+    sheet.addEventListener('dispose',()=>{photo.onload=null;});
+    photo.src=new URL('./optics.webp',import.meta.url).href;
+    sheet.anisotropy=4;
+  }
+  return sheet;
 }
 
 function parkedFinish(panorama,fronts,plates) {
@@ -288,12 +360,12 @@ function parkedFinish(panorama,fronts,plates) {
         heater=-1.;
         if(gloss>.9 && abs(normal.x)>.35 && abs(normal.z)<.4) {
           localNormal*=sign(normal.y);
-          localNormal.z=position.z*.295;
+          localNormal.z=position.z*.31;
           if(position.x<-.75) heater=position.y;
         }
         if(gloss>.9 && abs(normal.z)>.7) {
         localNormal*=sign(normal.z*position.z);
-        localNormal.x=.058*position.x;
+        localNormal.x=.115*position.x;
         localNormal.y=.15+.31*(position.y-.94);
       }
       vec3 rotated=mat3(instanceMatrix)*localNormal;
@@ -309,34 +381,77 @@ function parkedFinish(panorama,fronts,plates) {
       vec3 R=reflect(V,N);
       float grazing=1.-abs(dot(N,V));
       float u=fract(.515+atan(R.x,-R.z)*.15915494);
-      vec3 env=texture2D(environmentPhoto,vec2(u,clamp(.242+R.y*.74,.07,.94))).rgb;
-      // A virtual street at curb distance gives the environment some parallax.
-      vec3 hit=cameraPosition+eyeVector+R*8.;
-      vec2 facadeUV=vec2(.008+.234*fract((hit.x+hit.z)*.082),.56+.19*clamp(.24+R.y*1.53,0.,1.));
-      vec3 buildings=texture2D(fronts,facadeUV).rgb;
-      vec3 reflection=mix(buildings*.84,env*env,smoothstep(.25,.59,R.y));
-      float spec=pow(max(dot(R,normalize(vec3(6.,5.,-6.))),0.),92.);
-      float fresnel=pow(max(0.,grazing),3.);
-      diffuseColor.rgb*=mix(.77,1.04,smoothstep(-.24,.76,R.y));
-      diffuseColor.rgb+=shine*(reflection*(.235+.49*fresnel)+spec*.64);
+      // Sample above the photographed ridge for sky illumination. Fade
+      // shop windows into asphalt below the horizon and soften lettering.
+      vec3 env=texture2D(environmentPhoto,vec2(u,clamp(.412+R.y*.58,.412,.96)),1.5).rgb;
+      vec3 hit=cameraPosition+eyeVector+R*9.;
+      float along=dot(hit.xz,vec2(.815,.58));
+      vec2 facadeUV=vec2(.01+.98*fract(along*.022),.563+.143*clamp(.33+R.y*2.4,0.,1.));
+      vec3 buildings=texture2D(fronts,facadeUV,2.6).rgb;
+      vec3 sky=mix(vec3(.48,.54,.63),env*env,smoothstep(.16,.65,R.y));
+      vec3 ground=mix(vec3(.052,.05,.048),vec3(.17,.153,.128),smoothstep(-.47,-.03,R.y));
+      vec3 reflection=mix(ground,buildings*.68,smoothstep(-.18,.015,R.y));
+      reflection=mix(reflection,sky,smoothstep(.14,.38,R.y));
+      vec3 sun=normalize(vec3(6.,5.,-6.));
+      float alignment=clamp(dot(R,sun),0.,1.);
+      float spec=pow(alignment,155.)+.14*pow(alignment,18.);
+      float fresnel=pow(max(0.,grazing),4.);
+      vec3 highlight=vec3(1.,.82,.59)*spec;
       if(shine>.9) {
-        // Subtle seat silhouettes behind the smoked glass.
-        vec2 cabin=vec2(abs(carPoint.z),carPoint.y);
-        float chair=length(max(abs(cabin-vec2(.394,1.103))-vec2(.103,.083),0.));
-        float silhouette=1.-smoothstep(.026,.057,chair);
-        if(abs(carPoint.x)>.96 && abs(carPoint.z)<.69)
-          diffuseColor.rgb*=1.-.44*silhouette;
-        diffuseColor.rgb*=.62+.21*smoothstep(.9,1.4,carPoint.y);
+        // Smoked glazing with distinct reflected and transmitted light.
+        float h=carPoint.y;
+        bool sideGlass=abs(carPoint.z)>.65 && abs(carPoint.x)<1.21;
+        vec2 cabin=vec2(sideGlass ? abs(carPoint.x+.16) : abs(carPoint.z),h);
+        vec2 centre=vec2(sideGlass ? .49 : .39,1.115);
+        float chair=length(max(abs(cabin-centre)-vec2(.091,.045),0.));
+        float support=length(max(abs(cabin-vec2(centre.x,.92))-vec2(.13,.045),0.));
+        float silhouette=max(1.-smoothstep(.024,.067,chair),1.-smoothstep(.048,.098,support));
+        vec3 interior=mix(vec3(.006,.008,.012),vec3(.037,.046,.057),smoothstep(.94,1.29,h));
+        interior*=1.-.54*silhouette;
+        diffuseColor.rgb=interior+reflection*vec3(.60,.79,.86)*(.14+.57*fresnel)+highlight*.52;
+      } else {
+        diffuseColor.rgb+=shine*(reflection*(.13+.36*fresnel)+highlight*.67);
       }
       if(heater>0.) {
         float trace=1.-smoothstep(.018,.12,abs(fract(heater*14.)-.5));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.066,.04,.033),trace*.37*(1.-smoothstep(4.,16.,length(eyeVector))));
       }
       if(abs(shine-.32)<.002) {
-        float sky=abs(N.y);
-        diffuseColor.rgb*=.52+.41*sky+.29*smoothstep(.22,.82,carPoint.y);
-        diffuseColor.rgb+=reflection*(.044+.14*fresnel)*smoothstep(.26,.65,carPoint.y);
-        diffuseColor.rgb+=vec3(.041,.038,.035)*smoothstep(.1,.72,sky);
+        // Two-layer automotive finish. Use the face orientation for the
+        // direct light, since mirrored panels have opposite winding.
+        vec3 outward=faceforward(N,V,N);
+        float daylight=max(dot(outward,sun),0.);
+        float up=max(outward.y,0.);
+        float lower=smoothstep(.14,.68,carPoint.y);
+        vec3 diffuse=vec3(.36,.402,.46)+vec3(.26,.29,.32)*up+
+          vec3(.53,.43,.319)*daylight;
+        diffuseColor.rgb*=diffuse*(.49+.51*lower);
+        diffuseColor.rgb+=reflection*(.042+.26*fresnel)*lower+highlight*.34;
+        // Rolled shoulder and the shadow just above the sill.
+        float belt=carPoint.y+.036*carPoint.x;
+        float sideWeight=smoothstep(.77,.87,abs(carPoint.z));
+        diffuseColor.rgb+=vec3(.085,.092,.099)*sideWeight*exp(-abs(belt-.831)*55.);
+        diffuseColor.rgb*=1.-.24*sideWeight*exp(-abs(belt-.364)*22.);
+        if(abs(carPoint.z)>.79) diffuseColor.rgb*=.6+.4*smoothstep(.36,.41,arch);
+        // Hood pressing and seams curve inwards towards the grille.
+        if(carPoint.x>1.18 && carPoint.y>.68) {
+          float d=carPoint.x-1.18;
+          float ridge=abs(carPoint.z)-(.545-.11*d);
+          float weight=smoothstep(.0,.13,d)*(1.-smoothstep(.76,.94,d));
+          diffuseColor.rgb+=weight*vec3(.09,.092,.105)*exp(-abs(ridge)*41.);
+          diffuseColor.rgb*=1.-.20*weight*exp(-abs(ridge+.067)*21.);
+          float gap=abs(ridge-.154);
+          diffuseColor.rgb*=1.-.57*weight*(1.-smoothstep(.002,.01,gap));
+        }
+        // Boot cut line, lower bumper seam and plate recess.
+        if(carPoint.x < -1.83) {
+          float z=abs(carPoint.z);
+          float cut=min(abs(z-(.455+.27*carPoint.y)),abs(carPoint.y-.356));
+          float panel=1.-smoothstep(.002,.007,cut);
+          diffuseColor.rgb*=1.-.63*panel*smoothstep(.34,.39,carPoint.y)*(1.-smoothstep(.88,.925,carPoint.y));
+          float recess=length(max(abs(vec2(z,carPoint.y-.442))-vec2(.24,.071),0.));
+          diffuseColor.rgb*=.48+.52*smoothstep(.015,.068,recess);
+        }
         // Paint the shut lines on the curved doors so they cannot detach.
         if(abs(carPoint.z)>.805 && carPoint.y>.236 && carPoint.y<.931) {
           float x=carPoint.x, h=carPoint.y;
@@ -348,14 +463,14 @@ function parkedFinish(panorama,fronts,plates) {
         }
       }
       if(abs(shine-.21)<.002) {
-        vec2 wheelUv=vec2(plateUv.y,.75)+axle*.797;
-        diffuseColor.rgb=texture2D(plates,wheelUv).rgb*(.56+.31*smoothstep(-.31,.12,axle.y));
+        vec2 wheelUv=vec2(plateUv.y,.75)+axle*.79;
+        diffuseColor.rgb=texture2D(plates,wheelUv,-.35).rgb*(.53+.49*smoothstep(-.31,.04,axle.y))*(1.-.4*smoothstep(.15,.32,axle.y));
       }
       if(shine>.40 && shine<.43) {
         vec2 p=lensUv;
         if(length(max(abs(p-.5)-vec2(.41,.32),0.)*vec2(2.,1.))>.18) discard;
         vec2 uvLens=vec2(.501,.251-.25*step(.415,shine))+p*vec2(.498,.248);
-        diffuseColor.rgb=texture2D(plates,uvLens).rgb*.82+reflection*.08;
+        diffuseColor.rgb=texture2D(plates,uvLens,-.48).rgb*.91+reflection*.057+highlight*.16;
       }
       if(shine>.11 && shine<.13) diffuseColor.rgb=texture2D(plates,plateUv).rgb*.65;
       `);

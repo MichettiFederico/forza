@@ -1,7 +1,7 @@
-# Sur 40 · Asfalto de Tandil · 28 de diciembre de 2026
+# Sur 40 · Autos estacionados · 28 de diciembre de 2026
 
-Base bc55974 en main. Se conserva la versión Three.js para PC y la rama de Unreal separada.
+Base 520b1b7 en main. Se conserva la versión jugable para PC de Three.js y la rama Unreal separada.
 
-- Asfalto en dos escalas con textura generada, reflejos de cielo y sol, grietas, sellado, desgaste de pintura, polvo y hojas. Los parches siguen los datos de contacto de los neumáticos. El detalle se repinta al cambiar de celda de 16 m. Cordones de hormigón con tonos distintos, arbolado alrededor de la plaza y vegetación agrupada en las banquinas. Marcas, árboles y reparaciones son ilustrativos. Sin cambios de física ni trazado.
-- En Linux con Chromium y SwiftShader se compararon las mismas tomas de General Pinto y RN 226. Node verificó 84 rutas. tests/road_surface.py comprobó la continuidad en dos cambios de celda y la repetibilidad al regresar. Go 1.24.1 recompiló Sur40.exe. Se verificó la inclusión de la textura y de los tres módulos del motor en el ZIP integrado.
-- Pendientes la apertura nativa en Windows y medir el rendimiento en GPU real. El ejecutable no está firmado. El paisaje todavía muestra superficies planas y fachadas repetidas a distancia. La cabina frontal y el interior lateral 3D siguen utilizando materiales distintos.
+- Se revisaron la silueta de los compactos y sedanes, el perfil de las ventanillas, el techo, los paragolpes, los reflejos y las sombras bajo las cubiertas. Las llantas, los discos y las ópticas usan una textura generada compartida. Las patentes ficticias se conservan. Las dimensiones máximas y las colisiones se mantienen.
+- Chromium con SwiftShader permitió comparar tomas fijas de los autos y General Pinto desde la Amarok. tests/parked.py verifica que no se mezcle la textura de las ruedas con las luces y la patente. tests/scenery.mjs comprueba las coordenadas de las ópticas, la geometría y la reutilización de recursos. Se probaron sobrepasos y colisiones con tests/contact.mjs.
+- Dos carrocerías compartidas con 2416 y 2374 triángulos por compacto y sedán respectivamente. El vidrio aproxima los reflejos y el interior con un shader. Aún se distinguen aristas y faltan modelos adicionales. No se midió el rendimiento en una GPU física. Pendiente probar Windows nativo. El ejecutable no está firmado.

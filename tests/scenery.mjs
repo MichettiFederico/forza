@@ -29,6 +29,20 @@ for(const batch of batches){
     assert(attr.array.every(Number.isFinite));
   }
   assert(g.index.array.every(i=>i<g.attributes.position.count));
+  // Bound per-car geometry and verify the lens UVs on both ends.
+  assert(g.index.count/3<=2500);
+  const {position,gloss,detail}=g.attributes;
+  for(const [finish,sign] of [[.41,-1],[.42,1]]){
+    const corners=new Set();
+    for(let i=0;i<position.count;i++){
+      if(Math.abs(gloss.getX(i)-finish)>.001) continue;
+      assert.equal(Math.sign(position.getX(i)),sign);
+      const u=detail.getX(i),v=detail.getY(i);
+      assert(u>=0 && u<=1 && v>=0 && v<=1);
+      if(u===0 || u===1) corners.add([Math.sign(position.getZ(i)),u,v].join());
+    }
+    assert.equal(corners.size,8);
+  }
   assert.equal(g.attributes.detail.itemSize,2);
   assert(g.attributes.detail.array.every(v=>v>=0 && v<=1));
   for(let i=0;i<g.attributes.normal.count;i++)

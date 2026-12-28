@@ -164,6 +164,16 @@ export function pavement({
         c.fillStyle='rgba(12,15,18,'+alpha+')';
         c.fillRect(-len,-.884-pad,len*2,1.768+2*pad);
       }
+      // Four tyre contact shadows sit at the same axle centres as shell().
+      for(const axle of [-1.29,1.29]) for(const side of [-1,1]) {
+        const y=side*.815;
+        const contact=c.createRadialGradient(axle,y,0,axle,y,.54);
+        contact.addColorStop(0,'#09090bf5');
+        contact.addColorStop(.48,'#101014c3');
+        contact.addColorStop(1,'#10101400');
+        c.fillStyle=contact;
+        c.fillRect(axle-.55,y-.55,1.1,1.1);
+      }
       c.restore();
     }
     for (const [x, s, r] of shade) {
