@@ -7,11 +7,11 @@ export function wheelSets({ box, mesh, body, car, black, blue, chrome, rubber, b
     color: 0xe3e6e7, envMap: chrome.envMap, metalness: 0.64, roughness: 0.28,
   });
   const graphite = new T.MeshStandardMaterial({
-    color:0x363b43,metalness:.72,roughness:.31,envMap:chrome.envMap,
+    color:0x535960,metalness:.72,roughness:.31,envMap:chrome.envMap,
   });
   // Machined Y-spoke face over a wider recessed gunmetal casting.
   function fork(d, inset) {
-    const w=inset ? .004 : 0;
+    const w=inset ? .016 : .006;
     const points=[[.061,-.019-w],[.124,-.01-w],[.208,.026-w],[.225,.031-w],
       [.224,.049+w],[.19,.04+w],[.115,.014+w],[.069,.015+w]];
     const shape=new T.Shape(points.map(([r,t])=>new T.Vector2(r,t*d)));
@@ -41,7 +41,7 @@ export function wheelSets({ box, mesh, body, car, black, blue, chrome, rubber, b
         mesh(wheel,new T.CylinderGeometry(r,r,depth,40),m,s*x).rotation.z = PI/2;
       };
       disc(rimRadius+0.009,0.218,0,black);
-      disc(.182,.012,.105,graphite);
+      disc(.182,.012,.106,graphite);
       for(const r of [.148,.167,.178])
         mesh(wheel,new T.TorusGeometry(r,.0015,4,40),alloy,s*.112).rotation.y=PI/2;
       for(let k=0;k<48;k++){
@@ -51,7 +51,7 @@ export function wheelSets({ box, mesh, body, car, black, blue, chrome, rubber, b
           tread.rotation.set(a,d*.23,0);
         }
       }
-      disc(0.141,0.01,0.113,rubber);
+      disc(0.095,0.01,0.113,rubber);
       disc(0.076,0.035,0.115,alloy);
       for (const [r,t,x,m] of [[rimRadius,0.009,0.116,alloy],[0.251,0.003,0.12,black],
         [0.337,0.003,0.126,black],[0.362,0.003,0.117,black]])

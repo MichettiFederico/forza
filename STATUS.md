@@ -1,7 +1,7 @@
-# Sur 40 · Fachadas y vegetación · 28 de diciembre de 2026
+# Sur 40 · Exterior de la Amarok · 28 de diciembre de 2026
 
-Base eff9ecb en main. Se conserva Three.js para PC y la rama Unreal separada.
+Base 5d6b3dc en main. Se conserva la edición web y portátil en Three.js y el trabajo separado en Unreal.
 
-- Nuevas medianeras de ladrillo y revoque, huecos en puertas y ventanas residenciales, marcos, desagües, sombras bajo balcones y proyección de la máscara solar sobre los muros. El arbolado urbano usa texturas propias, ramas secundarias y copas en capas. El pasto y los arbustos tienen celdas separadas. Se añadieron canteros de plaza y vegetación en laterales libres. Los edificios y árboles individuales son ilustrativos.
-- Pruebas locales con Node y Chromium sobre SwiftShader. Se compararon las tomas de General Pinto y RN 226. Pasaron 512 casos de fachadas, comprobación de los sectores de la textura vegetal, sombras y 87 rutas de recursos. Se convirtió andes.png a WebP sin pérdida y se verificó la igualdad de los píxeles. Se recompiló el ejecutable con Go 1.24.1 y se comprobó el contenido del ZIP integrado.
-- Aún se repiten algunas medianeras y las copas combinan geometría con planos texturados. Pendientes medir el rendimiento en GPU física y probar el ejecutable sin firma en Windows nativo.
+- Referencia visual argentina V6 MY25 en docs/amarok.md. Se corrigieron sombras diagonales en la chapa, se modelaron las puertas y la caída del guardabarros delantero, se ajustaron parrilla, ópticas, emblemas, llantas y neumáticos. La pintura y los vidrios comparten un panorama con recursos del juego y las fachadas se agregan solo en mapas urbanos. Se mantienen las medidas de ruedas, los ejes y la transmisión.
+- Pruebas con node repo.mjs check (87 rutas), inspección exterior en Chromium con SwiftShader y comparación de vistas fijas. Ejecutable recompilado con Go 1.24.1. Se comprobó el código del ZIP integrado, el arranque local sin red, el teclado, el mapa, las cámaras, la marcha atrás y el cierre con tests/portable.py en Linux.
+- El panorama aproxima reflejos y no captura objetos vecinos en tiempo real. Faltan afinar las uniones del frente y la forma de los pasos de rueda, medir en GPU física y validar el ejecutable sin firma en Windows.

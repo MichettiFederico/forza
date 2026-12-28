@@ -325,6 +325,7 @@ export function createWorld(track) {
   return {
     scene,
     cam,
+    urban: Boolean(track.urban),
     setFiltering,
     update,
     flat,

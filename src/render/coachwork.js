@@ -52,12 +52,12 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
         box(x+d*0.044, y+0.013, -2.651, 0.011, 0.033, 0.016, graphite).rotation.z = -d*0.59;
     }
   }
-  box(0,0.952,-2.655,1.32,0.053,0.022,chrome,0.009);
+  box(0,0.952,-2.655,1.32,0.062,0.022,chrome,0.009);
   box(0,0.97,-2.668,1.31,0.008,0.004,white);
-  box(0,0.823,-2.654,1.461,0.013,0.014,chrome);
+
   box(0,0.442,-2.66,1.276,0.014,0.014,chrome);
   box(0,1.113,-2.644,1.802,0.026,0.028,chrome,0.009);
-  box(0,1.098,-2.663,1.43,0.012,0.013,white);
+  box(0,1.098,-2.663,1.84,0.014,0.013,white);
   box(0,0.411,-2.602,1.432,0.074,0.127,chrome,0.033);
   box(0,0.599,-2.65,0.556,0.168,0.039,black,0.016);
   for (const side of [-1,1]) {
@@ -82,7 +82,17 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
       const end = Math.max(0, Math.abs(vertices.getX(i))-2.27);
       vertices.setZ(i,vertices.getZ(i)+side*0.33*end*end);
     }
-    skin.geometry.computeVertexNormals();
+    // Keep flat triangles coplanar in the light field. Recomputing face
+    // normals after folding the ends casts long diagonal seams across doors.
+    const normals=skin.geometry.attributes.normal;
+    const n=new T.Vector3();
+    for(let i=0;i<vertices.count;i++) {
+      const z=vertices.getX(i);
+      n.fromBufferAttribute(normals,i);
+      n.x-=side*.66*Math.sign(z)*Math.max(0,Math.abs(z)-2.27)*n.z;
+      n.normalize();
+      normals.setXYZ(i,n.x,n.y,n.z);
+    }
     skin.rotation.y = -Math.PI/2;
     skin.position.x = side > 0 ? 0.944 : -0.759;
     // A dark inner wheelhouse screens the chassis above the rolling tyre.
@@ -119,7 +129,13 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
       part(x,1.017,-2.696,.038,.009,.004,white);
       part(x,1.032,-2.693,.016,.003,.004,white);
     }
-    part(0.766,1.085,-2.679,0.313,0.018,0.012,white);
+    face([[.56,.977],[.638,.973],[.77,.914],[.917,.954],[.913,.928],
+      [.766,.875],[.635,.929],[.56,.929]],-2.673,.017,chrome,.003);
+    part(0.764,1.098,-2.679,0.319,0.014,0.012,white);
+    for(let k=0;k<9;k++)
+      part(.655+k*.031,1.072,-2.683,.026,.007,.006,chrome);
+    face([[.607,.38],[.749,.392],[.84,.456],[.739,.449],[.656,.418]],
+      -2.655,.059,chrome,.005);
     part(0.876,0.951,-2.677,0.076,0.018,0.012,white).rotation.z=side*0.32;
     face([[0.739,0.736],[0.903,0.795],[0.903,0.489],[0.825,0.468]],
       -2.644,0.096,graphite,0.011);
@@ -136,14 +152,14 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     part(0.948,0.891,2.498,0.047,0.445,0.132,reflector,0.023);
     // Rear lens. Running light surrounds a dark central reflector.
     part(0.847,0.896,2.556,0.221,0.489,0.163,black,0.043);
-    part(0.847,0.896,2.627,0.201,0.459,0.044,ruby,0.02);
+    part(0.847,0.896,2.627,0.201,0.459,0.044,reflector,0.02);
     part(0.847,0.9,2.651,0.174,0.414,0.016,graphite,0.007);
     part(0.847,0.899,2.661,0.155,0.245,0.014,reflector);
     part(0.847,0.899,2.671,0.097,0.178,0.01,black);
     for (const s of [-1,1]) {
-      part(0.847+s*0.067,0.899,2.676,0.021,0.226,0.012,led);
-      part(0.847,0.899+s*0.111,2.676,0.154,0.022,0.012,led);
-      part(0.847,0.899+s*0.152,2.665,0.152,0.025,0.012,s<0 ? chrome : reflector);
+      part(0.847+s*0.067,0.899,2.676,0.013,0.226,0.012,led);
+      part(0.847,0.899+s*0.111,2.676,0.145,0.013,0.012,led);
+      part(0.847,0.899+s*0.152,2.665,0.152,0.032,0.012,s<0 ? chrome : reflector);
     }
     for (let i=0;i<8;i++) part(0.781+i*0.019,0.71,2.666,0.012,0.031,0.008,reflector);
     part(0.786,0.563,2.666,0.256,0.022,0.011,black);
@@ -151,9 +167,9 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     part(0.736,0.88,2.634,0.011,0.48,0.01,black);
     // Shut lines, sculpted handles, lower highlight and side steps.
     for (const z of [-1.111,-0.278,0.694,0.793])
-      part(0.969,0.814,z,0.006,0.697,0.01,black);
+      part(0.969,0.814,z,0.005,0.697,0.006,black);
     for (const z of [-0.439,0.523]) {
-      part(0.978,1.059,z,0.012,0.062,0.177,graphite,0.006);
+      part(0.981,1.059,z,0.012,0.062,0.177,graphite,0.006);
       part(0.994,1.067,z,0.04,0.036,0.192,chrome,0.017);
     }
     part(0.967,0.563,-0.081,0.012,0.038,1.982,graphite);
@@ -173,7 +189,10 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
         const [z,weight] = stations[i];
         for (let k=0;k<stride;k++) {
           const [x,y] = section[k];
-          coords.push(side*(.961+weight*(x-.961)),y,z);
+          // Roll the shoulder into the lamp instead of ending in a vertical step.
+          const nose=Math.max(0,-z-2.04);
+          coords.push(side*(.961+weight*(x-.961)-.24*nose*nose),
+            y-.41*nose*nose,z);
           uv.push(i/(stations.length-1),k/(stride-1));
           const a=i*stride+k;
           if (i && k) {
@@ -192,9 +211,17 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     }
     const shoulder=[[.958,1.005],[.968,1.035],[.977,1.094],[.979,1.115],
       [.978,1.122],[.971,1.134],[.951,1.162],[.93,1.183],[.906,1.19]];
-    for (const [start,end] of [[-2.26,-1.111],[-1.111,-.278],[-.278,.694],[.793,2.35]]) {
-      const l=start<-2?.23:.008,r=end>2?.18:.008;
-      stamping([[start+.002,0],[start+l,1],[end-r,1],[end-.002,0]],shoulder,blue);
+    for (const [start,end] of [[-2.53,-1.111],[-1.111,-.278],[-.278,.694],[.793,2.35]]) {
+      if(start>=-1.111 && end<.75) {
+        const mid=(start+end)/2;
+        stamping([[start+.005,0],[start+.018,.83],[start+.065,.91],[mid,1],
+          [end-.065,.91],[end-.018,.83],[end-.005,0]],
+          [[.96,.465],[.968,.485],[.974,.55],[.978,.594],[.972,.623],[.969,.648],
+           [.972,.714],[.977,.835],[.978,.928],[.976,.99],[.972,1.014],
+           [.969,1.023],[.966,1.033]],blue);
+      }
+      const l=start<-2?.38:.008,r=end>2?.18:.008;
+      stamping([[start+.002,0],[start+l,.98],[start+l+.03,1],[end-r-.03,1],[end-r,.98],[end-.002,0]],shoulder,blue);
       if(start>=-1.111 && end<.75)
         stamping([[start+.004,0],[start+.025,.75],[start+.062,1],[end-.055,1],[end-.021,.75],[end-.004,0]],
           [[.961,.491],[.969,.52],[.98,.581],[.98,.596],[.975,.613],[.965,.643]],blue);

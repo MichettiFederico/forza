@@ -2,7 +2,7 @@
 export function shell({ box, body, blue, black, env, chrome, mesh }) {
   const T = THREE;
   const glazing = new T.MeshPhongMaterial({
-    color: 0x67899c,
+    color: 0x25405a,
     envMap: env,
     combine: T.MixOperation,
     reflectivity: 0.53,
@@ -68,4 +68,5 @@ export function shell({ box, body, blue, black, env, chrome, mesh }) {
     box(0.97 * side, 1.244, -1.21, 0.172, 0.071, 0.13, black, 0.03);
     box(1.024 * side, 1.308, -1.141, 0.202, 0.096, 0.021, chrome, 0.01);
   }
+  return glazing;
 }

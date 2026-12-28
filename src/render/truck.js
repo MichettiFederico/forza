@@ -51,14 +51,14 @@ export function truck(w) {
       roughness: 0.205,
       metalness: Math.min(0.9, reflectivity * 2.4),
     });
-  const blue = paint(0x0c417c, 0.265),
+  const blue = paint(0x10569d, 0.265),
     chrome = paint(0xa8b6bf, 0.56),
     black = mat(0x101116),
-    rubber = mat(0x19191b),
+    rubber = mat(0x303035),
     led = flat(0xff3931);
   const { box, combineParts } = geometry(mesh, cube, body);
   box(0, 0.47, 0, 1.39, 0.38, 5.04, black, 0.09);
-  shell({ box, body, blue, black, env, chrome, mesh });
+  const glazing = shell({ box, body, blue, black, env, chrome, mesh });
   const upholstery = seats({ texture, mesh, box, combineParts, chrome, black });
   body.add(upholstery);
   // One continuous bonnet with stamped shoulders. The creases converge at the nose.
@@ -144,7 +144,11 @@ export function truck(w) {
       s > 0 ? 2.65 : -2.675,
     );
     o.rotation.y = s === 1 ? 0 : PI;
-    o.scale.setScalar(s > 0 ? 0.178 : 0.213);
+    const size = s > 0 ? .163 : .203;
+    o.scale.setScalar(size);
+    mesh(body,new T.TorusGeometry(size*.456,.006,8,48),chrome,0,o.position.y,o.position.z+s*.001);
+    mesh(body,new T.CylinderGeometry(size*.49,size*.49,.025,48),black,
+      0,o.position.y,o.position.z-s*.014).rotation.x=PI/2;
   }
   const wheels = wheelSets({ box, mesh, body, car, black, blue, chrome, rubber, badge });
   function rail(a, b, r, m) {
@@ -229,36 +233,69 @@ export function truck(w) {
   }
   const playerLight = lamps(car),
     foeLight = lamps(opponent);
+  // One shared, world-aligned reflection panorama. Retain the filtered
+  // environment for broad lighting and add sharper detail in the clear coat.
+  const streets = texture(1536,768,c=>c.drawImage(env.image,0,0,1536,768));
+  streets.wrapS=T.RepeatWrapping;
+  const skyline=new Image(), facades=new Image();
+  function compose() {
+    if(!skyline.naturalWidth || (w.urban && !facades.naturalWidth)) return;
+    const c=streets.image.getContext('2d');
+    c.drawImage(skyline,0,0,skyline.width,skyline.height*.71,0,0,1536,397);
+    if(w.urban) for(const [x,y,width] of [[12,306,180],[192,274,224],[478,327,134],
+      [704,283,221],[925,321,150],[1193,301,196],[1389,326,125]]) {
+      c.drawImage(facades,0,0,facades.width,facades.height*.48,x,y,width,398-y);
+    }
+    const shade=c.createLinearGradient(0,270,0,474);
+    for(const [t,a] of [[0,0],[.36,.24],[.61,.52],[.64,.92],[1,.65]])
+      shade.addColorStop(t,'rgba(16,23,32,'+a+')');
+    c.fillStyle=shade;
+    c.fillRect(0,270,1536,204);
+    streets.needsUpdate=true;
+  }
+  skyline.onload=facades.onload=compose;
+  skyline.src=new URL('./lago.webp',import.meta.url).href;
+  blue.addEventListener('dispose',()=>{
+    skyline.onload=facades.onload=null;
+    streets.dispose();
+  });
+  if(w.urban) facades.src=new URL('./tandil.webp',import.meta.url).href;
   function finishPaint(material) {
     material.onBeforeCompile = (shader) => {
       shader.vertexShader =
-        'varying vec3 localPos;\n' +
+        'varying vec3 worldOffset; varying vec3 localPos;\n' +
         shader.vertexShader.replace(
           '#include <begin_vertex>',
-          '#include <begin_vertex>\n localPos=position;',
+          '#include <begin_vertex>\n localPos=position; worldOffset=position;\n#ifdef USE_INSTANCING\n worldOffset=mat3(instanceMatrix)*worldOffset;\n#endif\n worldOffset=mat3(modelMatrix)*worldOffset;',
         );
+      shader.uniforms.streetLight={value:streets};
       shader.fragmentShader =
-        'varying vec3 localPos;\n' +
-        shader.fragmentShader.replace(
-          '#include <opaque_fragment>',
-          `
+        'uniform sampler2D streetLight; varying vec3 worldOffset; varying vec3 localPos;\n' +
+        shader.fragmentShader.replace('#include <opaque_fragment>', `
    float h=localPos.y;
    float edge=1.-abs(dot(normal,normalize(vViewPosition)));
-   float band=smoothstep(.36,1.25,h);
-   float glint=pow(max(0.,1.-abs(h-1.125)*13.),3.);
-   float door = smoothstep(.925,.956,abs(localPos.x))*(1.-smoothstep(1.13,1.19,h));
-   float shoulder = exp(-pow(abs((h-1.063)*18.),2.));
-   float sill = exp(-pow(abs((h-.582)*10.),2.));
-   outgoingLight*=.55+band*.54+door*(.29*shoulder-.24*sill);
-   outgoingLight+=door*(vec3(.066,.088,.11)*shoulder+vec3(.031,.021,.012)*sill);
-   outgoingLight+=vec3(.25,.38,.5)*glint*.16+vec3(.8,.62,.48)*pow(edge,4.)*.17;
+   vec3 dir=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+   // A finite projection radius gives the near doors and windshield parallax.
+   dir=normalize(dir+worldOffset*.075);
+   vec2 st=vec2(.5+atan(dir.x,-dir.z)*.159155,.5+asin(clamp(dir.y,-1.,1.))*.31831);
+   vec3 street=texture2D(streetLight,st,1.05).rgb;
+   ${material===glazing ? `
+   outgoingLight=outgoingLight*.36+street*(.34+.44*edge);
+   diffuseColor.a=.51+.32*edge;
+   ` : `
+   float sidePanel=smoothstep(.86,.96,abs(localPos.x));
+   float base=smoothstep(.35,1.16,h);
+   outgoingLight*=.50+.54*base;
+   outgoingLight+=street*(.115+.52*pow(edge,3.))*(.42+.58*base);
+   outgoingLight+=sidePanel*vec3(.022,.038,.054)*exp(-abs(h-1.114)*43.);
+   `}
    #include <opaque_fragment>
-  `,
-        );
+  `);
     };
   }
   finishPaint(blue);
   finishPaint(copper);
+  finishPaint(glazing);
 
   function position(p) {
     const { x, s, yaw, heave, pitch, roll, foe, foeSpeed, braking } = p;
@@ -369,7 +406,7 @@ function pressBody(body) {
       const width = Math.max(0,Math.abs(x)-.27);
       const wrap = z<0 ? .54 : .21;
       const dx = 2*wrap*corner*width*Math.sign(x*z);
-      const dz = 1-wrap*width*width;
+      const dz = corner>0 ? 1-wrap*width*width : 1;
       position.setXYZ(i,x*taper,y-.055*x*x*crown,
         z-Math.sign(z)*wrap*corner*width*width);
       // Inverse transpose of the local deformation keeps beveled normals smooth.
