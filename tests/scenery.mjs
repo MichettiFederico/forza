@@ -75,4 +75,20 @@ const shader={...T.ShaderLib.basic,uniforms:{}};
 foliage.onBeforeCompile(shader);
 setWindTime(2);
 assert.equal(shader.uniforms.windTime.value,2);
+// A street tree must retain a solid stem even at a phase that normally
+// selects a billboard. Only leaves sway, and all bark UVs use the bark map.
+grove([[0,4,0,8,8,true]],[],[]);
+const street=scene.children.at(-1).geometry;
+let wood=0;
+for(let i=0;i<street.attributes.uv.count;i++){
+  if(street.attributes.uv.getX(i)>=0) continue;
+  assert.equal(street.attributes.sway.getX(i),0);
+  wood++;
+}
+assert(wood>0 && wood<street.attributes.position.count);
+assert(shader.uniforms.barkMap.value.generateMipmaps);
+let disposed=false;
+shader.uniforms.barkMap.value.addEventListener('dispose',()=>disposed=true);
+foliage.dispose();
+assert(disposed);
 console.log('Scenery tests passed');

@@ -299,8 +299,8 @@ export function district(w, t) {
     function facade(...args) { frontage(buffers,...args); }
     let seed = (X * 7841 + Y * 3111 + 1000000) >>> 0;
     const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
-    function tree(x, s, h) {
-      trees.push([x, surfaceY(x, s) + 0.5 * h, -s, h, h]);
+    function tree(x, s, h, street=false) {
+      trees.push([x, surfaceY(x, s) + 0.5 * h, -s, h, h, street]);
       shade.push([x, s, h * 0.42]);
       casters.push(['tree',x,s,h]);
     }
@@ -391,8 +391,46 @@ export function district(w, t) {
             Math.hypot(cx - 22, cs + 203) < 30 ||
             Math.hypot(cx - 72, cs + 158) < 19;
           const sparse = center > 3150 || cs < -1560 || (e.type & 3) === 3;
-          if (rand() < (open ? 0.79 : 0.4))
-            tree(ax + nx * (width + 1.65), as + ns * (width + 1.65), 6 + rand() * 7);
+          if (rand() < (open ? 0.79 : 0.4)) {
+            const x=ax+nx*(width+1.65), s=as+ns*(width+1.65);
+            const h=6+rand()*7;
+            // Keep street planting out of the kerb ramps and crossing roads.
+            if (profile.urban && clearance(x,s)>1.1 && u>profile.start+1 && e.len-u>profile.end+1) {
+              tree(x,s,h,true);
+              const y=height(x,s), parts=[];
+              details.push({x,s,parts});
+              parts.push([x,y-.046,s,1.57,.17,1.16,angle,0x493427]);
+              for(const sign of [-1,1]) {
+                parts.push([x+dx*sign*.82,y,s+ds*sign*.82,.09,.2,1.34,angle,0x968573]);
+                parts.push([x+nx*sign*.62,y,s+ns*sign*.62,1.55,.2,.09,angle,0xb5a48c]);
+              }
+              // Low planting in the existing vegetation batch, independent of the layout RNG.
+              for(let k=0;k<8;k++) {
+                const a=k*.7854+h, size=.22+.12*Math.sin(a*3);
+                const tx=x+.55*Math.cos(a)*dx+.36*Math.sin(a)*nx;
+                const ts=s+.55*Math.cos(a)*ds+.36*Math.sin(a)*ns;
+                tufts.push([tx,height(tx,ts)+size*.53,-ts,.49,size]);
+              }
+            } else if (!profile.urban) tree(x,s,h);
+          }
+          // Benches on the grass side of the central square, facing the walk.
+          const px=ax+nx*(width+4.25), ps=as+ns*(width+4.25);
+          if (open && j%2===0 && Math.hypot(px-14,ps+71)<94 && clearance(px,ps)>3.5) {
+            const parts=[], y=height(px,ps);
+            details.push({x:px,s:ps,parts});
+            const piece=(u,v,z,w,t,d,color)=>parts.push(
+              [px+dx*u+nx*z,y+v,ps+ds*u+ns*z,w,t,d,angle,color]);
+            for(const sign of [-1,1]) {
+              piece(sign*.69,.2,0,.083,.54,.38,0x333532);
+              piece(sign*.69,.65,.24,.06,.55,.06,0x333532);
+              shade.push([px+dx*.55*sign,ps+ds*.55*sign,1.18]);
+            }
+            for(let k=0;k<4;k++) {
+              const wood=[0x955833,0x744328,0x875334,0x835134][k];
+              piece(0,.46,k*.12-.18,1.94,.054,.105,wood);
+              piece(0,.59+k*.105,.19,1.94,.088,.04,wood);
+            }
+          }
           if (open || rand() < (sparse ? 0.67 : 0.065)) continue;
           const urban = center < 870;
           const row = urban ? (rand() < 0.18 ? 3 : rand() < 0.53 ? 2 : 1) : rand() > 0.77 ? 1 : 0;

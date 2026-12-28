@@ -5,6 +5,24 @@ export function vegetation({ texture, track, scene, hill, rand, mesh, filter }) 
   // One atlas and one draw call per 150 m sector for roadside plants and cliffs.
   const atlas = new Image(),
     foliage = new T.MeshBasicMaterial({ alphaTest: 0.4, side: T.DoubleSide, visible: false });
+  // One repeating, mipmapped bark relief for stems and forks. Integer
+  // frequencies close the grain across both the seam and vertical repeats.
+  const barkData=new Uint8Array(128*256*4);
+  for(let j=0;j<256;j++) for(let i=0;i<128;i++) {
+    const v=j*Math.PI/128,u=i*Math.PI/64;
+    const a=u+.044*Math.sin(3*v+2*u)+.021*Math.sin(7*v-u);
+    const grain=Math.sin(19*a+Math.sin(5*u+v))+.54*Math.cos(37*a-v);
+    const split=Math.max(0,Math.cos(13*a+Math.sin(4*v+u)))**8;
+    const value=Math.round(163+36*grain-85*split+16*Math.sin(47*u+27*v));
+    barkData.set([value,value,value,255],4*(j*128+i));
+  }
+  const bark=new T.DataTexture(barkData,128,256);
+  bark.wrapS=bark.wrapT=T.RepeatWrapping;
+  bark.generateMipmaps=true;
+  bark.minFilter=T.LinearMipmapLinearFilter;
+  bark.magFilter=T.LinearFilter;
+  bark.needsUpdate=true;
+  foliage.addEventListener('dispose',()=>bark.dispose());
   atlas.onload = () => {
     const map = texture(atlas.width, atlas.height, (c, w, h) => {
       c.drawImage(atlas, 0, 0);
@@ -38,6 +56,15 @@ export function vegetation({ texture, track, scene, hill, rand, mesh, filter }) 
   function setWindTime(seconds) { wind.value=Number.isFinite(seconds)?seconds:0; }
   foliage.onBeforeCompile = (shader) => {
     shader.uniforms.windTime=wind;
+    shader.uniforms.barkMap={value:bark};
+    shader.fragmentShader='uniform sampler2D barkMap;\n'+shader.fragmentShader.replace(
+      '#include <map_fragment>',`
+      if(vMapUv.x<0.) {
+        diffuseColor.rgb*=texture2D(barkMap,vMapUv).rgb*1.48;
+      } else {
+        #include <map_fragment>
+      }`);
+
     shader.vertexShader =
       'attribute float offsetX, sway; uniform float windTime;\n' +
       shader.vertexShader.replace(
@@ -84,28 +111,31 @@ export function vegetation({ texture, track, scene, hill, rand, mesh, filter }) 
       const T=THREE;
       const root=new T.Vector3(x,ground-.16,z);
       const fork=root.clone().add(new T.Vector3(.08*Math.cos(phase),h*.304,.1*Math.sin(phase)));
-      function stem(a,b,r0,r1,sides) {
+      function stem(a,b,r0,r1,sides,start=0) {
         const base=vertices.length/3;
         const axis=b.clone().sub(a).normalize();
         const u=new T.Vector3(0,0,1).cross(axis).normalize();
         const v=axis.clone().cross(u);
-        for(let i=0;i<sides;i++) {
+        for(let i=0;i<=sides;i++) {
           const phi=i*2*Math.PI/sides+phase;
           const radial=u.clone().multiplyScalar(Math.cos(phi)).addScaledVector(v,Math.sin(phi));
           const shade=.42+.44*Math.max(0,radial.x-radial.z);
           for(const t of [0,1]){
             const p=(t?b:a).clone().addScaledVector(radial,t?r1:r0);
             vertices.push(p.x,p.y,p.z);
-            uv.push(.0009,.998);
+            uv.push(-2+i/sides,start+t*a.distanceTo(b)*.86);
             offsets.push(0);
             sway.push(0);
             tints.push(.19*shade,.123*shade,.076*shade);
           }
-          const j=base+2*i,k=base+2*((i+1)%sides);
+          if(i===sides) break;
+          const j=base+2*i,k=j+2;
           ids.push(j,k,k+1,j,k+1,j+1);
         }
       }
-      stem(root,fork,.024*h,.014*h,6);
+      const flare=root.clone().lerp(fork,.17);
+      stem(root,flare,.037*h,.021*h,8);
+      stem(flare,fork,.021*h,.014*h,8,root.distanceTo(flare)*.86);
       for(let j=0;j<3;j++) {
         const angle=phase+j*2.094395;
         const end=fork.clone().add(new T.Vector3(.147*h*Math.cos(angle),.244*h,.147*h*Math.sin(angle)));
@@ -132,9 +162,9 @@ export function vegetation({ texture, track, scene, hill, rand, mesh, filter }) 
         }
       }
     }
-    for(const [x,y,z,w,h] of trees) {
+    for(const [x,y,z,w,h,street] of trees) {
       const phase=Math.sin(x*.937+z*1.171)*347.1;
-      if(track.urban && Math.cos(phase)<.49)
+      if(track.urban && (street || Math.cos(phase)<.49))
         deciduous(x,y-h*.5,z,h,phase);
       else {
         const slot=Math.floor(Math.abs(phase*19)%4);

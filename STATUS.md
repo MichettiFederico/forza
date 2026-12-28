@@ -1,8 +1,7 @@
-# Sur 40 · PC y estacionamiento · 26 de diciembre de 2026
+# Sur 40 · General Pinto y plaza · 28 de diciembre de 2026
 
-Base 3d90f44. Se conservan la caja manual, el joystick, el teclado, la cabina, el GPS y la red vial de Tandil.
+Base bb313b5. Versión jugable para PC con Three.js en main. La migración a Unreal sigue separada.
 
-- Se sumaron sedanes y compactos estacionados con siluetas, colores y luces distintas, sombras de contacto y colisión orientada. Las posiciones son sintéticas, con separación de esquinas y sin estacionamiento en rutas. Un conjunto de geometría por sector.
-- El README contiene solo la descarga de Sur40.exe. Referencias previas en docs/amarok.md. Para actualizar el juego de PC hay que recompilar siguiendo pc/BUILD.md. El binario PE32+ x64 necesita Edge o Chrome y WebGL. No está firmado. La aplicación web se conserva como base del juego.
-- Pruebas locales con Node y Chromium usando SwiftShader. Se compararon General Pinto y RN 226 con roads. Se verificaron repetibilidad, separación de cruces, impacto frontal y lateral y carril libre. portable.py comprobó el paquete integrado, arranque en M1, aceleración, mapa, reversa, cambio de cámara y cierre automático en Linux con solicitudes externas bloqueadas.
-- No se pudo validar Windows nativo. Wine 10 abortó al inicializarse también con cmd /c ver. Pendientes probar el doble clic en Windows, un joystick físico y el rendimiento con GPU real.
+- Árboles de vereda con tronco ensanchado, corteza procedural, canteros y plantas. Bancos y canteros usan el lote de detalles cercanos. Ubicaciones ilustrativas, sin colisiones nuevas. El asfalto refleja luz según la pendiente, la vista, el grano y la sombra.
+- Pasaron node repo.mjs check, node tests/scenery.mjs y las tomas de General Pinto y RN 226 en Chromium 137 con SwiftShader. Se compararon las mismas cámaras antes y después. Se recompiló download/Sur40.exe con Go 1.24.1. tests/portable.py verificó el ZIP integrado y el servidor en Linux sin solicitudes externas, teclado, mapa, reversa, cámara y cierre.
+- Pendientes Windows nativo, joystick físico y rendimiento en GPU real. El ejecutable no está firmado. Próximo foco visual sugerido en la repetición de arbustos de la RN 226, fachadas, sombras y materiales de los vehículos. El aspecto sigue estilizado.

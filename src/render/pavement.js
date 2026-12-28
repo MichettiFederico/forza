@@ -215,7 +215,16 @@ export function pavement({
     // Derivatives fade with distance to avoid shimmering on fine aggregate.
     float reliefSlope=clamp((dFdx(fine)-dFdy(fine))*.55,-.12,.12);
     diffuseColor.rgb*=1.+reliefSlope*nearWeight*asphalt;
-    diffuseColor.rgb+=vec3(.010,.012,.014)*asphalt*grazing*sheen;
+    // Dry aggregate reflects a broad sky lobe and a warmer solar highlight.
+    // Derive the grade from the terrain itself, even on sloping streets.
+    vec3 normalRoad=normalize(cross(dFdx(toEye),dFdy(toEye)));
+    normalRoad*=sign(normalRoad.y);
+    vec3 bounce=reflect(-normalize(toEye),normalRoad);
+    float solar=max(0.,dot(bounce,vec3(.6092077,.5076731,-.6092077)));
+    float rough=clamp(.52+stone-.18*fine,.35,.95);
+    vec3 specular=vec3(.022,.029,.038)*grazing*sheen+
+      vec3(.067,.047,.028)*pow(solar,mix(42.,9.,rough))*(1.-rough);
+    specular*=asphalt*(1.-g);
     vec2 delta=world-sunCenter;
     vec2 q=delta/96.+.5;
     vec2 dx=vec2(.00081,.00036);
@@ -223,7 +232,8 @@ export function pavement({
     float shade=.25*(texture2D(sunMap,q+dx).r+texture2D(sunMap,q-dx).r+
                      texture2D(sunMap,q+dy).r+texture2D(sunMap,q-dy).r);
     shade*=1.-smoothstep(27.,40.,length(world-driver));
-    diffuseColor.rgb*=mix(vec3(1.),vec3(.39,.48,.62),shade);`,
+    diffuseColor.rgb*=mix(vec3(1.),vec3(.39,.48,.62),shade);
+    diffuseColor.rgb+=specular*(1.-.89*shade);`,
       );
   };
   return { g, roadMat };
