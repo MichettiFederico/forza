@@ -3,20 +3,12 @@ import { wear } from '../maps/wear.js';
 import { roadProfile, shoulderInset } from '../maps/roadProfile.js';
 
 // One transparent overlay shared by all terrain tiles. Repaint on a 16 m grid,
-// never per frame. The fully visible 20 m radius fits inside every grid cell.
+// never per frame. The fully visible 15 m radius fits inside every grid cell.
 export function roadCloseup(texture) {
-  // Small, tileable aggregate texture, generated once. Mipmaps remove distant shimmer.
-  const grit = texture(256, 256, c => {
-    const pixels = c.createImageData(256, 256);
-    let seed = 7331;
-    for (let i = 0; i < pixels.data.length; i += 4) {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      pixels.data[i] = seed >>> 24;
-      pixels.data[i + 3] = 255;
-    }
-    c.putImageData(pixels, 0, 0);
-  });
-  grit.wrapS = grit.wrapT = THREE.RepeatWrapping;
+  // A shared 6 x 9 m aggregate sample. Mirroring matches the edges without
+  // baking a seam. Trilinear mipmaps keep the glancing view stable at speed.
+  const grit = new THREE.TextureLoader().load(new URL('../../assets/urbanAsphalt.webp', import.meta.url).href);
+  grit.wrapS = grit.wrapT = THREE.MirroredRepeatWrapping;
   grit.colorSpace = THREE.NoColorSpace;
   grit.anisotropy = 4;
   const player = new THREE.Vector2();
@@ -37,14 +29,14 @@ export function roadCloseup(texture) {
         if (Math.abs((x - e.a.x) * e.ds - (s - e.a.s) * e.dx) > 53) continue;
         const along = (x - e.a.x) * e.dx + (s - e.a.s) * e.ds;
         if (along < -48 || along > e.len + 48) continue;
-        draw(c, e);
+        draw(c, e, along);
       }
       map.needsUpdate = true;
     },
   };
 }
 
-function draw(c, e) {
+function draw(c, e, along) {
   const { urban, route, start, end, dirt, axis } = roadProfile(e);
   const { from, to, seed, patches, cover } = wear(e);
   if (to <= from || dirt) return;
@@ -57,11 +49,104 @@ function draw(c, e) {
     c.fillRect(x, y - w / 2, l, w);
   };
   const finish = e.len - end;
+  // Each stretch gets its own wear pattern. Keep fixed metre bins so a
+  // change of the local map centre cannot move marks under the wheels.
+  const first=Math.max(0, Math.floor((along-48-from)/8));
+  const last=Math.min(Math.ceil((to-from)/8),Math.ceil((along+48-from)/8));
+  for(let k=first;k<last;k++) {
+    let state=(seed ^ Math.imul(k+1,0x9e3779b1))>>>0;
+    const noise=()=> (state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296;
+    const a=from+8*k, b=Math.min(a+8,to);
+    c.save();
+    c.beginPath();
+    c.rect(a,-e.width,b-a,e.width*2);
+    c.clip();
+    for(const side of [-1,1]) {
+      const edge=side*(e.width-(route?shoulderInset:.65));
+      const dust=c.createLinearGradient(0,edge,0,edge-side*1.16);
+      dust.addColorStop(0,'#b99d7966');
+      dust.addColorStop(.24,'#aa917337');
+      dust.addColorStop(1,'#a8896f00');
+      rect(a,edge-side*.58,b-a,1.16,dust);
+      // Broken, feathered paths in the usual tyre tracks.
+      for(const offset of [-.8,.8]) {
+        const y=side*(1.83+offset);
+        for(let m=0;m<12;m++){
+          const length=.35+noise()*4.1;
+          rect(a+noise()*8-length*.5,y+(noise()-.5)*.56,length,.035+noise()*.17,
+            noise()<.66?'#211f2226':'#cec0ad12');
+        }
+      }
+      if(!urban) continue;
+      // Leaf litter, dust and chips collect in small pockets along the gutter.
+      for(let j=0;j<3;j++){
+        const u=a+noise()*8, n=4+Math.floor(noise()*16);
+        for(let m=0;m<n;m++){
+          const x=u+(noise()-.5)*1.55;
+          const y=side*(e.width-.15-noise()**2*1.15);
+          const r=.03+.092*noise();
+          rect(x+.024,y+.033,r*1.3,r*.92,'#1e1615ae');
+          rect(x,y,r,r*.75,['#ab773e','#6c4b28','#b9a675','#797045'][m%4]);
+        }
+      }
+    }
+    // Long repaired stress fractures, with aggregate showing at the edges.
+    if(noise()<.67) {
+      let x=a+noise()*3, y=(noise()-.5)*(e.width*1.4);
+      const slope=(noise()-.5)*1.3;
+      c.beginPath();
+      c.moveTo(x,y);
+      for(let m=0;m<25;m++){
+        x+=.07+noise()*.2;
+        y+=slope*.15+(noise()-.5)*.29;
+        c.lineTo(x,y);
+        if(m%9===3){
+          c.lineTo(x+.24,y-.21);
+          c.lineTo(x+.45,y-.32);
+          c.moveTo(x,y);
+        }
+      }
+      c.lineJoin='round';
+      for(const [w,ink] of [[.16,'#c0b3a226'],[.098,'#1d19199f'],[.041,'#161415bd']]){
+        c.lineWidth=w;c.strokeStyle=ink;c.stroke();
+      }
+    }
+    c.restore();
+  }
+  // Replace the coarse atlas strokes at close range. A soft asphalt
+  // surround suppresses the halo from the lower resolution map underneath.
+  function stripe(y, width, paint, salt) {
+    const apron=c.createLinearGradient(0,y-.55,0,y+.55);
+    for(const [stop,ink] of [[0,'#605e5d00'],[.26,'#605e5d'],[.74,'#605e5d'],[1,'#605e5d00']])
+      apron.addColorStop(stop,ink);
+    if(route && Math.abs(y)>1) rect(from,y,to-from,1.1,apron);
+    rect(from,y,to-from,width,paint);
+    for(let k=first;k<last;k++){
+      let state=(seed+salt+Math.imul(k,2654435761))>>>0;
+      const noise=()=> (state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296;
+      for(let j=0;j<42;j++){
+        const x=from+8*k+noise()*8;
+        if(x>=to)continue;
+        const offset=(noise()-.5)*width;
+        rect(x,y+offset,Math.min(to-x,.028+.14*noise()),.018+.046*noise(),
+          j%3?'#514d489a':'#f9e6b768');
+      }
+    }
+  }
+  if(axis==='yellow'){
+    // Paint both lines after masking both coarse strokes.
+    rect(from,0,to-from,1.02,'#605e5d');
+    for(const side of [-1,1]) stripe(side*.25,.16,'#efb547',side*157);
+  }
   for (const side of [-1, 1]) {
-    if (route) rect(start, side * (e.width - shoulderInset), finish - start, .15, '#eee7d6af');
-    if (axis === 'yellow') rect(from, side * .25, to - from, .14, '#ffc34cb5');
+    if (route) stripe(side*(e.width-shoulderInset),.17,'#eee8d7',side*293);
     if (!urban) continue;
     const y = side * (e.width - .36);
+    const grime = c.createLinearGradient(0,y+side*.36,0,y-side*.44);
+    grime.addColorStop(0,'#160f0cf3');
+    grime.addColorStop(.32,'#211d1b8f');
+    grime.addColorStop(1,'#362b1c00');
+    rect(start,y-side*.04,finish-start,.80,grime);
     rect(start, y, finish - start, .58, '#aea79951');
     rect(start, y - side * .31, finish - start, .055, '#141416df');
     rect(start, y + side * .22, finish - start, .14, '#171719ab');
@@ -96,14 +181,23 @@ function draw(c, e) {
   }
   for (const p of patches) {
     const { x, y, length, width } = p;
-    rect(x - .06, y, length + .12, width + .12, '#131215ae');
-    rect(x, y, length, width, p.depth > 0 ? '#39393bda' : '#645f58cb');
-    rect(x, y, .055, width, '#98948882');
+    // Follow the physics footprint with a chipped, sealed perimeter.
+    c.beginPath();
+    for(let i=0;i<48;i++){
+      const t=2*Math.PI*i/48, u=Math.cos(t), v=Math.sin(t);
+      const f=z=>Math.sign(z)*Math.pow(Math.abs(z),.34);
+      const rough=.94+.06*Math.sin(seed+i*13)+.03*Math.cos(i*7);
+      c.lineTo(x+length*.5*(1+f(u)*rough),y+width*.5*f(v)*rough);
+    }
+    c.closePath();
+    c.strokeStyle='#171518bb';c.lineWidth=.12;c.stroke();
+    c.fillStyle=p.depth>0?'#323236e3':'#635e59d5';c.fill();
+    c.strokeStyle='#9991856a';c.lineWidth=.035;c.stroke();
     for (let i = 0; i < 36; i++) {
       const side = i % 2 ? 1 : -1;
       rect(x + rand() * length, y + side * width / 2, .06 + rand() * .16, .04 + rand() * .17, '#15141680');
     }
-    rect(x + length, y, .06, width, '#151417df');
+
   }
   // Fractures with irregular branches and fine tar repairs, all in road coordinates.
   for (let u = from + 1; u < to - 3; u += 4 + rand() * 9) {

@@ -84,7 +84,7 @@ export function pavement({
         stroke(e, e.width * 2 + 1.8, '#786c5d');
       }
     }
-    for (const { e, dirt } of roads) stroke(e, e.width * 2, dirt ? '#ae815b' : '#545456');
+    for (const { e, dirt } of roads) stroke(e, e.width * 2, dirt ? '#ae815b' : '#605e5d');
     for (const { e, start, end, urban, dirt, route, axis, crossingA, crossingB } of roads) {
       const w = e.width, finish = e.len - end;
       if (finish <= start) continue;
@@ -109,8 +109,8 @@ export function pavement({
         // Two broad wheel paths with a softer edge, including unsealed tracks.
         for (const offset of [-0.8, 0.8]) {
           const y = side * (1.83 + offset);
-          band(y, 1.06, dirt ? '#ffe0a126' : '#19181b1e');
-          band(y, 0.54, dirt ? '#eed09c48' : '#17161930');
+          band(y, 1.06, dirt ? '#ffe0a126' : '#19181b13');
+          band(y, 0.54, dirt ? '#eed09c48' : '#1716191f');
         }
       }
       if (dirt) {
@@ -196,7 +196,7 @@ export function pavement({
         `#include <map_fragment>
     vec2 world=(cameraPosition.xz-toEye.xz)*vec2(1.,-1.);
     vec2 local=(world-nearCenter)/64.+.5;
-    float nearWeight=1.-smoothstep(11.,22.,length(world-driver));
+    float nearWeight=1.-smoothstep(15.,23.,length(world-driver));
     vec4 relief=texture2D(nearMap,local);
     diffuseColor.rgb=mix(diffuseColor.rgb,relief.rgb,relief.a*nearWeight);
     vec2 uvRoad=vMapUv*30.;
@@ -204,17 +204,28 @@ export function pavement({
     float g=smoothstep(.02,.10,diffuseColor.g-max(diffuseColor.b,diffuseColor.r*.82));
     float stone=texture2D(detail,vec2(vMapUv.y,-vMapUv.x)*7.).r;
     float asphalt=1.-smoothstep(.006,.045,abs(diffuseColor.r-diffuseColor.b));
-    float fine=texture2D(grit,vMapUv*38.).r;
-    grain=grain*.85+vec3(stone*.36-.095);
-    grain+=vec3((fine-.5)*.96*nearWeight*asphalt);
+    // Vary the grain in metres across sector boundaries. Two oblique
+    // projections break up repeated cracks, with no random changes per frame.
+    vec2 metres=world*vec2(.16666667,.11111111);
+    vec3 rock=texture2D(grit,metres).rgb;
+    vec3 worn=texture2D(grit,mat2(.54,.72,-.72,.54)*metres*.57).rgb;
+    float fine=dot(rock,vec3(.25,.6,.15));
+    float aggregate=fine*.68+worn.g*.32;
+    float material=asphalt*(1.-g);
+    float reliefSlope=clamp((dFdx(aggregate)-dFdy(aggregate))*.68,-.095,.095);
     vec3 natural=texture2D(grassDetail,vMapUv*18.).rgb;
-    diffuseColor.rgb*=mix(clamp(.26+grain*1.55,.53,1.43),clamp(.16+natural*1.89,.38,1.55),g);
+    // A few metres of variation in dry grass and compacted verge soil.
+    float verge=texture2D(grassDetail,world*.025).r;
+    float grass=smoothstep(.018,.08,diffuseColor.g-diffuseColor.b);
+    diffuseColor.rgb*=mix(vec3(1.),clamp(vec3(.53,.42,.35)+
+      vec3(1.31,1.52,1.74)*verge,.54,1.35),grass);
+    vec3 base=mix(clamp(.26+(grain*.85+stone*.36-.095)*1.55,.53,1.43),
+                  clamp(.16+natural*1.89,.38,1.55),g);
+    vec3 mineral=clamp(vec3(1.)+(rock-.406)*2.82+(worn-.406)*1.28+
+                       (stone-.30)*1.35+reliefSlope*nearWeight,.26,2.1);
+    diffuseColor.rgb*=mix(base,mineral,material);
     float grazing=pow(1.-clamp(abs(normalize(toEye).y),0.,1.),4.);
-    float sheen=clamp(.52+stone+(.5-fine)*1.7,.15,1.3);
-    // Approximate micro-normal lighting from the existing grain samples.
-    // Derivatives fade with distance to avoid shimmering on fine aggregate.
-    float reliefSlope=clamp((dFdx(fine)-dFdy(fine))*.55,-.12,.12);
-    diffuseColor.rgb*=1.+reliefSlope*nearWeight*asphalt;
+    float sheen=clamp(.67+stone+(.405-aggregate)*2.6,.12,1.32);
     // Dry aggregate reflects a broad sky lobe and a warmer solar highlight.
     // Derive the grade from the terrain itself, even on sloping streets.
     vec3 normalRoad=normalize(cross(dFdx(toEye),dFdy(toEye)));
@@ -222,9 +233,9 @@ export function pavement({
     vec3 bounce=reflect(-normalize(toEye),normalRoad);
     float solar=max(0.,dot(bounce,vec3(.6092077,.5076731,-.6092077)));
     float rough=clamp(.52+stone-.18*fine,.35,.95);
-    vec3 specular=vec3(.022,.029,.038)*grazing*sheen+
-      vec3(.067,.047,.028)*pow(solar,mix(42.,9.,rough))*(1.-rough);
-    specular*=asphalt*(1.-g);
+    vec3 specular=vec3(.038,.049,.063)*grazing*sheen+
+      vec3(.102,.074,.042)*pow(solar,mix(42.,9.,rough))*(1.-rough);
+    specular*=material;
     vec2 delta=world-sunCenter;
     vec2 q=delta/96.+.5;
     vec2 dx=vec2(.00081,.00036);
@@ -232,7 +243,7 @@ export function pavement({
     float shade=.25*(texture2D(sunMap,q+dx).r+texture2D(sunMap,q-dx).r+
                      texture2D(sunMap,q+dy).r+texture2D(sunMap,q-dy).r);
     shade*=1.-smoothstep(27.,40.,length(world-driver));
-    diffuseColor.rgb*=mix(vec3(1.),vec3(.39,.48,.62),shade);
+    diffuseColor.rgb*=mix(vec3(1.065,1.,.91),vec3(.34,.43,.59),shade);
     diffuseColor.rgb+=specular*(1.-.89*shade);`,
       );
   };

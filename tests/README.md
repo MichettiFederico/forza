@@ -16,3 +16,5 @@ Para Chromium instalá Playwright con `python -m pip install playwright` y `pyth
 - waypoint comprueba dos marcas del GPS en la panorámica y su eliminación desde el mapa.
 
 Las capturas y los controles simulados no miden FPS ni sustituyen una prueba con un joystick físico.
+
+- `python tests/road_surface.py` comprueba dos cruces de la cuadrícula de detalle del pavimento en Chromium. Verifica que no se regenera el mapa dentro de una misma celda, compara la opacidad del área en común y exige el mismo dibujo al volver al punto inicial. Fuerza lectura frecuente para que Chromium no cambie de rasterizador en mitad de la comparación de píxeles.

@@ -337,22 +337,31 @@ export function district(w, t) {
               const rise = height(x + dx * half, s + ds * half) -
                 height(x - dx * half, s - ds * half);
               boxes.push([x, y - 0.05, -s, Math.hypot(step, rise) - 0.018,
-                0.38, 0.25, angle, 0xb8afa1, Math.atan2(rise, step)]);
+                0.38, 0.25, angle, [0xb8afa1,0xa69e90,0xb1aa9b,0x988e7e][(i+Math.abs(a.x))%4],
+                Math.atan2(rise, step)]);
             }
           }
         }
       }
       if (profile.route) {
-        // Keep the verge out of adjoining roads and use the foliage batch.
-        for (let u = 3; u < e.len - 2; u += 1.7) {
-          for (const side of [-1, 1]) {
-            const v = Math.sin(u * 0.76 + a.x + side * 12.4);
-            const offset = side * (width + 2.5 + v * v * 3.8);
-            const x = a.x + dx * u + ds * offset, s = a.s + ds * u - dx * offset;
-            if (!inTile(x, s) || nearest(x, s, list).d < width + 1.9) continue;
-            const h = 0.36 + 0.22 * v + 0.15 * Math.sin(u * 0.14);
-            tufts.push([x, height(x, s) + h * 0.48, -s, 1.75 + v, h]);
-            if (v > 0.996 && !park(x, s)) tree(x, s, 5.5 + 2.5 * Math.cos(u));
+        // Reproducible clumps separated by stretches of bare verge. Seed
+        // the whole segment, never the tile, so adjoining tiles agree.
+        let verge=(Math.imul(a.x,104729)^Math.imul(a.s,7919))>>>0;
+        const sample=()=> (verge=(Math.imul(verge,1664525)+1013904223)>>>0)/4294967296;
+        for (const side of [-1,1]) {
+          for(let u=3+sample()*6;u<e.len-2;u+=4+sample()*11) {
+            const margin=2.6+sample()*5.8, count=2+Math.floor(sample()*6);
+            for(let k=0;k<count;k++){
+              const d=u+sample()*3.2-1.6;
+              const offset=side*(width+margin+sample()*2.4-1.2);
+              const x=a.x+dx*d+ds*offset, s=a.s+ds*d-dx*offset;
+              const h=.12+.46*sample()**2, w=.52+sample()*1.35;
+              const tall=k===0 && sample()<.13;
+              if(!inTile(x,s) || clearance(x,s)<1.85)continue;
+              tufts.push([x,height(x,s)+h*.46,-s,w,h]);
+              shade.push([x,s,w*.58]);
+              if(tall && !park(x,s)) tree(x,s,4.4+h*6.5);
+            }
           }
         }
         continue;
@@ -391,9 +400,16 @@ export function district(w, t) {
             Math.hypot(cx - 22, cs + 203) < 30 ||
             Math.hypot(cx - 72, cs + 158) < 19;
           const sparse = center > 3150 || cs < -1560 || (e.type & 3) === 3;
-          if (rand() < (open ? 0.79 : 0.4)) {
-            const x=ax+nx*(width+1.65), s=as+ns*(width+1.65);
-            const h=6+rand()*7;
+          // Mature trees on the built side of streets around the square.
+          // Keep the existing scenery stream independent of these extra trees.
+          const planted=rand() < (open ? .79 : .4);
+          const mature=profile.urban && !open && Math.hypot(ax-14,as+71)<142 &&
+            (j%2===0 || planted) && !(j%3===0 && side===1);
+          if (planted || mature) {
+            const setback=mature ? 1.12 : 1.65;
+            const x=ax+nx*(width+setback), s=as+ns*(width+setback);
+            const variation=planted ? rand() : .5+.5*Math.sin(ax+as);
+            const h=mature ? 12+variation*3 : 6+variation*7;
             // Keep street planting out of the kerb ramps and crossing roads.
             if (profile.urban && clearance(x,s)>1.1 && u>profile.start+1 && e.len-u>profile.end+1) {
               tree(x,s,h,true);

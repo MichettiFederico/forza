@@ -1,7 +1,7 @@
-# Sur 40 · Cabina panorámica · 28 de diciembre de 2026
+# Sur 40 · Asfalto de Tandil · 28 de diciembre de 2026
 
-Base 7dafd52 en main. Se conserva la versión Three.js para PC y la rama Unreal por separado.
+Base bc55974 en main. Se conserva la versión Three.js para PC y la rama de Unreal separada.
 
-- Nueva textura frontal de la Amarok manual derivada del recurso previo, con cuero, costuras, reflejos y luz cálida. Los pilares superiores usan una sección de la tela. La sombra sobre las superficies cálidas varía con el rumbo y la lluvia. El aro gira junto con los mandos. Se actualizaron los relojes, el vidrio del navegador y la palanca.
-- La iluminación lateral está parcialmente incorporada a la textura. Las sombras no se proyectan desde los edificios. El giro de cámara a los lados sigue mostrando el interior 3D anterior. Pendiente igualar sus materiales con la vista frontal.
-- Pruebas en Linux con Chromium y SwiftShader. Comparación desde General Pinto, giro en Zarini, caja manual, teclado y funcionamiento sin conexión. Node verificó 83 rutas. Se recompiló Sur40.exe con Go 1.24.1. tests/panorama.py prueba los recursos integrados sin WebGL. Pendientes Windows nativo, mando físico y GPU real. El ejecutable no está firmado.
+- Asfalto en dos escalas con textura generada, reflejos de cielo y sol, grietas, sellado, desgaste de pintura, polvo y hojas. Los parches siguen los datos de contacto de los neumáticos. El detalle se repinta al cambiar de celda de 16 m. Cordones de hormigón con tonos distintos, arbolado alrededor de la plaza y vegetación agrupada en las banquinas. Marcas, árboles y reparaciones son ilustrativos. Sin cambios de física ni trazado.
+- En Linux con Chromium y SwiftShader se compararon las mismas tomas de General Pinto y RN 226. Node verificó 84 rutas. tests/road_surface.py comprobó la continuidad en dos cambios de celda y la repetibilidad al regresar. Go 1.24.1 recompiló Sur40.exe. Se verificó la inclusión de la textura y de los tres módulos del motor en el ZIP integrado.
+- Pendientes la apertura nativa en Windows y medir el rendimiento en GPU real. El ejecutable no está firmado. El paisaje todavía muestra superficies planas y fachadas repetidas a distancia. La cabina frontal y el interior lateral 3D siguen utilizando materiales distintos.
