@@ -6,7 +6,7 @@ root = Path(__file__).resolve().parents[1]
 os.chdir(root)
 go = os.getenv('GO', 'go')
 goroot = Path(subprocess.check_output([go, 'env', 'GOROOT'], text=True).strip())
-files = [Path(s) for s in ('index.html','three.min.js','andes.png','niebla.webp','portada.webp','THREE-LICENSE','JUGAR.md')]
+files = [Path(s) for s in ('index.html','three.min.js','andes.webp','niebla.webp','portada.webp','THREE-LICENSE','JUGAR.md')]
 for folder in ('src','assets'):
     files.extend(sorted(p for p in Path(folder).rglob('*') if p.suffix in ('.webp','.js','.png')))
 with zipfile.ZipFile('pc/game.zip', 'w') as z:

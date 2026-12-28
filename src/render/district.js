@@ -157,12 +157,11 @@ function skyline(scene, track, foliage, atlas) {
         vec3 col;
         if(style.x<0.){
           vec2 uv=vec2((floor(style.y*4.)+.5+p.x*.88)*.25,.75-p.y*.49);
-          bool broad=style.y<.61;
-          if(broad) uv=vec2(.875+p.x*.242,.251-p.y*.478);
+
           vec4 crown=texture2D(trees,uv);
           if(crown.a<.26) discard;
           col=pow(crown.rgb,vec3(.455))*(.89-p.y*.32);
-          col*=broad?vec3(.61,.86,.82):vec3(.8,.87,.86);
+          col*=vec3(.78,.85,.82);
         } else {
           float h=min(1.,style.x/14.);
           float width=.95-.32*step(15.,style.x);
@@ -208,7 +207,10 @@ export function district(w, t) {
   atlas.colorSpace = T.SRGBColorSpace;
   atlas.anisotropy = 4;
   const releaseSkyline = skyline(scene, t, w.foliage, atlas);
-  const walls = streetWalls(atlas);
+  const sideMap=new T.TextureLoader().load(new URL('./partyWalls.webp',import.meta.url).href);
+  sideMap.colorSpace=T.SRGBColorSpace;
+  sideMap.anisotropy=4;
+  const walls = streetWalls(atlas,sideMap,light);
   const solid = new T.MeshLambertMaterial({ color: 0xffffff });
   const panorama = new T.TextureLoader().load(new URL('./lago.webp', import.meta.url).href);
   const fleet=parkedFleet(panorama,atlas,texture);
@@ -281,12 +283,27 @@ export function district(w, t) {
       const y=height(x,s);
       return bank?bank(x,s,y,clearance):y;
     }
-    const parked = [];
+    const parked = [], foundations = [];
+    // Keep clusters on the far side of the walk. The individual leaves
+    // share the grove mesh and follow the slope independently.
+    function bed(x,s,dx,ds,scale) {
+      if(clearance(x,s)<4.55 || waterAt(x,s)) return;
+      for(let k=-3;k<=3;k++) {
+        const v=Math.sin(x*3.19+s*5.31+k*12.05);
+        const u=k*.52*scale, d=.24*v;
+        const px=x+dx*u+ds*d, ps=s+ds*u-dx*d;
+        if(clearance(px,ps)<3.94) continue;
+        const h=scale*(.57+.29*v+.25*(1-Math.abs(k)/3));
+        tufts.push([px,height(px,ps)+h*.49,-ps,scale*(1.3+.35*v),h]);
+        shade.push([px,ps,.68*scale]);
+      }
+    }
+    const waterAt=(x,s)=>areas.some(({p})=>p[0]===1 && contains(p,x,s));
     const trees = [],
       tufts = [],
       rocks = [],
       boxes = [],
-      faces = [],
+      faces = [], wallInfo = [],
       uv = [],
       colors = [],
       marks = [],
@@ -295,7 +312,7 @@ export function district(w, t) {
     const box = (x, y, s, width, h, d, angle, color) =>
       boxes.push([x, y, -s, width, h, d, angle, color]);
     const details = [];
-    const buffers = {faces,uv,colors,box: (...part)=>details.at(-1).parts.push(part)};
+    const buffers = {faces,uv,colors,wallInfo,box: (...part)=>details.at(-1).parts.push(part)};
     function facade(...args) { frontage(buffers,...args); }
     let seed = (X * 7841 + Y * 3111 + 1000000) >>> 0;
     const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
@@ -447,6 +464,9 @@ export function district(w, t) {
               piece(0,.59+k*.105,.19,1.94,.088,.04,wood);
             }
           }
+          if(open && profile.urban && Math.hypot(px-14,ps+71)<106 && j%2===1) {
+            bed(px+nx*1.45,ps+ns*1.45,dx,ds,1.18);
+          }
           if (open || rand() < (sparse ? 0.67 : 0.065)) continue;
           const urban = center < 870;
           const row = urban ? (rand() < 0.18 ? 3 : rand() < 0.53 ? 2 : 1) : rand() > 0.77 ? 1 : 0;
@@ -476,6 +496,7 @@ export function district(w, t) {
           for (const k of [-1, 1])
             facade(cx + dx * k * len * 0.502, y, cs + ds * k * len * 0.502, k * ds, -k * dx, 10, h, id);
           facade(cx + nx * 5, y, cs + ns * 5, -dx * side, -ds * side, len, h, id);
+          foundations.push({cx,cs,dx,ds,len});
           shade.push([bx, bs, 7]);
           if (nx + ns > 0) casters.push(['wall',bx,bs,h-.5,dx*len/2,ds*len/2]);
         }
@@ -486,6 +507,20 @@ export function district(w, t) {
         const cross = a.links.find((l) => l.e.name && l.e.name !== e.name);
         if (cross && nearest(x, s, list).d > width + 0.2)
           marks.push([x, s, cross.e.name, -Math.atan2(dx, ds)]);
+      }
+    }
+    // A side wall needs an open strip alongside it before adding plants.
+    // Reject the tiny gaps between adjacent houses.
+    for(const house of foundations) {
+      const {cx,cs,dx,ds,len}=house;
+      for(const sign of [-1,1]) {
+        const x=cx+dx*sign*(len*.5+.69),s=cs+ds*sign*(len*.5+.69);
+        if(!inTile(x,s) || foundations.some(b=>{
+          if(b===house) return false;
+          const u=x-b.cx,v=s-b.cs;
+          return Math.abs(u*b.dx+v*b.ds)<b.len*.5+1.4 && Math.abs(u*b.ds-v*b.dx)<6.4;
+        })) continue;
+        bed(x,s,ds,-dx,1.16+.23*Math.sin(x+s));
       }
     }
     for (let i = 0; i < 54; i++) {
@@ -533,7 +568,7 @@ export function district(w, t) {
       size,
       areas,
       list,
-      shade, parked,
+      shade, parked, foundations,
       light,
       rand,
       roadDetail, closeup,
@@ -578,6 +613,7 @@ export function district(w, t) {
     const geom = new T.BufferGeometry();
     for (const [key, data, d] of [
       ['position', faces, 3],
+      ['wallInfo', wallInfo, 3],
       ['color', colors, 3],
       ['uv', uv, 2],
     ])
@@ -708,6 +744,7 @@ export function district(w, t) {
       closeup.grit.dispose();
       roadDetail.dispose();
       walls.dispose();
+      sideMap.dispose();
       solid.dispose();
       fleet.dispose();
       panorama.dispose();

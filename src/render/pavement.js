@@ -9,7 +9,7 @@ export function pavement({
   size,
   areas,
   list,
-  shade, parked=[],
+  shade, parked=[], foundations=[],
   light,
   rand,
   roadDetail, closeup,
@@ -152,6 +152,16 @@ export function pavement({
         if (dir === 1 && (e.type & 4)) continue;
         const stop = dir > 0 ? start + 3.65 : finish - 4.05;
         band(e.type & 4 ? 0 : -dir * w / 2, (e.type & 4 ? 2 * w : w) - 0.8, white, stop, stop + 0.4);
+      }
+      c.restore();
+    }
+    // A short falloff across the joint between masonry and the ground.
+    for(const {cx,cs,dx,ds,len} of foundations) {
+      c.save();
+      c.transform(dx,ds,ds,-dx,cx,cs);
+      for(const [pad,ink] of [[.94,'#1a130f15'],[.57,'#17151425'],[.28,'#15121159']]) {
+        c.fillStyle=ink;
+        c.fillRect(-len/2-pad,-5-pad,len+2*pad,10+2*pad);
       }
       c.restore();
     }

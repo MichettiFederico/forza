@@ -7,12 +7,12 @@ const iron = 0x374048;
 
 // Local U goes to the viewer's right. Positive depth points toward the street.
 // Geometry goes straight into the tile's wall buffer and nearby detail batch.
-export function frontage({faces,uv,colors,box}, x,y,s,dx,ds,width,h,id,street=false) {
+export function frontage({faces,uv,colors,box,wallInfo}, x,y,s,dx,ds,width,h,id,street=false) {
   const row = Math.floor(id/4);
   const [top,bottom] = bands[row];
   const angle = Math.atan2(ds,dx);
   const light = Math.max(0,(-ds+dx)*.7071);
-  const daylight = .68+.33*light;
+  const daylight = .59+.55*light;
   const bays = street && row<2 && width>=11 ? 2 : 1;
   const span = width/bays;
   const seed = Math.abs(Math.round(x*17+s*31));
@@ -23,19 +23,26 @@ export function frontage({faces,uv,colors,box}, x,y,s,dx,ds,width,h,id,street=fa
       const along = offset+(u-.5)*span;
       return [x-dx*along-ds*depth,s-ds*along+dx*depth];
     };
+    const flank=!street;
+    const wall=row<2 ? (seed+col)%2 : row;
+    const tint=((seed+17*col)%11-5)*.017;
     function vertex(u,v,z,brightness) {
       const [east,north]=at(u,z);
       faces.push(east,y+h*v,-north);
-      uv.push(col*.25+.004+.242*u,1-bottom+(bottom-top)*v);
+      if(flank) uv.push((wall%2)*.5+.008+.484*u, .508-.5*Math.floor(wall/2)+.484*v);
+      else uv.push(col*.25+.004+.242*u,1-bottom+(bottom-top)*v);
+      wallInfo?.push(h*v-.5,flank?1:0,light);
       const l = daylight*brightness*(.72+.27*v);
-      colors.push(l,l*(.99-.032*light),l*(1.035-.114*light));
+      colors.push(l*(1+tint+.07*light),l*(.99-.018*light),l*(1.07-.19*light-tint));
     }
     function strip(u0,u1,v0,v1,z0,z1,b0=1,b1=1) {
       vertex(u0,v0,z0,b0);vertex(u1,v0,z0,b0);vertex(u1,v1,z1,b1);
       vertex(u0,v0,z0,b0);vertex(u1,v1,z1,b1);vertex(u0,v1,z1,b1);
     }
     if (!street || span<4) {
-      strip(0,1,0,1,0,0,.79,.91);
+      strip(0,1,0,.16,0,0,.43,.89);
+      strip(0,1,.16,.96,0,0,.89,1.04);
+      strip(0,1,.96,1,0,0,1.04,.57);
       continue;
     }
     function part(u,v,depth,w,t,d,color) {
@@ -46,9 +53,38 @@ export function frontage({faces,uv,colors,box}, x,y,s,dx,ds,width,h,id,street=fa
     // Ground darkening and contact shade immediately below the coping.
     const canopy=row===1;
     const cutoff=canopy ? .55:.91;
-    strip(0,1,0,.14,0,0,.58,1);
-    strip(0,1,.14,cutoff,0,0,1,canopy ? .64:1);
-    strip(0,1,cutoff,.974,0,0,canopy ? .64:1,.72);
+    // Recess the actual doors and windows behind their stone surrounds.
+    // The building shell starts 65 mm behind this plane.
+    if(row===0) {
+      const openings=[
+        [[.144,.535,.20,.683],[.71,.923,.024,.727]],
+        [[.042,.525,.025,.642],[.657,.97,.249,.624]],
+        [[.143,.474,.185,.648],[.614,.961,.026,.689]],
+        [[.099,.388,.203,.68],[.506,.963,.023,.576]]
+      ][col];
+      let last=0;
+      for(const [lo,hi,base,head] of openings) {
+        strip(last,lo,0,.974,0,0,.52,1);
+        strip(lo,hi,0,base,0,0,.49,.8);
+        strip(lo,hi,head,.974,0,0,1,.95);
+        strip(lo,hi,base,head,-.047,-.047,.76,.55);
+        strip(lo,hi,base,base,0,-.047,.95,.52);
+        strip(lo,hi,head,head,-.047,0,.42,.72);
+        for(const edge of [lo,hi]){
+          vertex(edge,base,0,.72);vertex(edge,base,-.047,.46);vertex(edge,head,-.047,.46);
+          vertex(edge,base,0,.72);vertex(edge,head,-.047,.46);vertex(edge,head,0,.72);
+          part(edge,(base+head)/2,.041,.088,(head-base)*h,.122,stone);
+        }
+        part((lo+hi)/2,head,.078,(hi-lo)*span+.24,.12,.19,stone);
+        if(base>.12) part((lo+hi)/2,base,.098,(hi-lo)*span+.16,.085,.22,stone);
+        last=hi;
+      }
+      strip(last,1,0,.974,0,0,.52,1);
+    } else {
+      strip(0,1,0,.14,0,0,.58,1);
+      strip(0,1,.14,cutoff,0,0,1,canopy ? .64:1);
+      strip(0,1,cutoff,.974,0,0,canopy ? .64:1,.72);
+    }
     strip(0,1,.974,1,0,0,.72,.47);
     part(.5,.99,.12,span,.16,.34,stone);
     for(const edge of [.012,.988])
@@ -112,7 +148,10 @@ export function frontage({faces,uv,colors,box}, x,y,s,dx,ds,width,h,id,street=fa
         }
       }
     } else {
-      part(.5,.195,.075,span,.09,.16,stone);
+      // Downpipes and steel brackets at the party line.
+      const u=(seed+bay)%2 ? .035:.965;
+      part(u,.51,.086,.078,h*.92,.085,0x665e54);
+      for(const v of [.24,.69]) part(u,v,.095,.116,.042,.115,iron);
       part(.5,.837,.086,span,.097,.19,stone);
     }
   }
@@ -120,22 +159,37 @@ export function frontage({faces,uv,colors,box}, x,y,s,dx,ds,width,h,id,street=fa
 
 // A reflected view of the opposite block, projected onto a plane across
 // the road. Restrict the effect to the shop band below the fabric awnings.
-export function streetWalls(atlas) {
+export function streetWalls(atlas,sideMap,light) {
   const walls=new THREE.MeshBasicMaterial({map:atlas,vertexColors:true,side:THREE.DoubleSide});
   walls.extensions={derivatives:true};
   walls.onBeforeCompile=shader=>{
-    const header='varying vec3 streetPosition;\n';
-    shader.vertexShader=header+shader.vertexShader.replace('#include <begin_vertex>',
+    shader.uniforms.sideMap={value:sideMap};
+    shader.uniforms.streetShade={value:light.mask};
+    shader.uniforms.shadowOrigin={value:light.center};
+    const header='varying vec3 streetPosition, wallData;\n';
+    shader.vertexShader='attribute vec3 wallInfo;\n'+header+shader.vertexShader.replace('#include <begin_vertex>',
       `#include <begin_vertex>
+       wallData=wallInfo;
        streetPosition=(modelMatrix*vec4(position,1.)).xyz;`);
-    shader.fragmentShader=header+shader.fragmentShader.replace('#include <color_fragment>',
+    shader.fragmentShader='uniform sampler2D sideMap,streetShade; uniform vec2 shadowOrigin;\n'+header+
+      shader.fragmentShader.replace('#include <map_fragment>',`
+        if(wallData.y>.5) diffuseColor*=texture2D(sideMap,vMapUv);
+        else {
+          #include <map_fragment>
+        }`).replace('#include <color_fragment>',
       `#include <color_fragment>
        vec3 dx=dFdx(streetPosition), dy=dFdy(streetPosition);
        vec3 ray=streetPosition-cameraPosition;
        float range=length(ray);
        float bayU=(fract(vMapUv.x*4.)-.016)/.968;
        float bayV=(vMapUv.y-.554)/.203;
-       if(bayV>.14 && bayV<.55 && bayU>.06 && bayU<.94 && range<52.) {
+       // Trace each wall point down the same sun vector as the street
+       // shadow pass. Fade out before reaching the edge of its cached mask.
+       vec2 sunPoint=streetPosition.xz*vec2(1.,-1.)-1.2*max(0.,wallData.x)-shadowOrigin;
+       float occlusion=texture2D(streetShade,sunPoint/96.+.5).r;
+       occlusion*=wallData.z*(1.-smoothstep(30.,45.,max(abs(sunPoint.x),abs(sunPoint.y))));
+       diffuseColor.rgb*=mix(vec3(1.),vec3(.34,.43,.59),occlusion);
+       if(wallData.y<.5 && bayV>.14 && bayV<.55 && bayU>.06 && bayU<.94 && range<52.) {
          vec3 n=normalize(cross(dx,dy));
          vec3 viewDir=ray/range;
          float facing=abs(dot(n,viewDir));
@@ -148,6 +202,16 @@ export function streetWalls(atlas) {
          float weight=smoothstep(0.,.018,rim)*(1.-smoothstep(25.,52.,range));
          float gloss=.12+.48*pow(1.-min(1.,facing),3.);
          diffuseColor.rgb=mix(diffuseColor.rgb,street*.78+vec3(.016,.023,.031),weight*gloss);
+       }
+       // Contact shade under the projected slabs. Distances in UV space
+       // match the printed floors of the three upper balcony rows.
+       if(wallData.y<.5 && vMapUv.y<.545) {
+         float level=(vMapUv.y-.006)/.26;
+         float drop=.206-level;
+         if(level>.206) drop=level<=.464 ? .464-level : .721-level;
+         if(vMapUv.y>.27) drop=.453-(vMapUv.y-.279)/.266;
+         float edge=smoothstep(.04,.16,bayU)*(1.-smoothstep(.87,.97,bayU));
+         if(drop>0.) diffuseColor.rgb*=1.-.48*edge*(1.-smoothstep(.003,.072,drop));
        }`);
   };
   return walls;

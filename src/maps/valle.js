@@ -22,7 +22,7 @@ export const valle = {
     nombre: 'Patagonia',
     niebla: 0xe2b28a,
     densidad: 0.0049,
-    cielo: 'andes.png',
+    cielo: 'andes.webp',
     sol: 0xffd293,
     pasto: 0xbab186,
     semilla: 40,

@@ -100,6 +100,24 @@ for(let i=0;i<street.attributes.uv.count;i++){
   wood++;
 }
 assert(wood>0 && wood<street.attributes.position.count);
+// Urban tree crowns use the top row and sprays use only the two right cells
+// below it. Ground planting must never borrow those branch textures.
+const crownUV=street.attributes.uv;
+const sprays=new Set();
+let canopy=0;
+for(let i=0;i<crownUV.count;i++){
+  const u=crownUV.getX(i),v=crownUV.getY(i);
+  if(u<0) continue;
+  if(v>.5) canopy++;
+  else sprays.add(Math.floor(4*u));
+}
+assert(canopy>0);
+assert.deepEqual([...sprays].sort(),[2,3]);
+grove([],[],Array.from({length:20},(_,i)=>[i,0,1,.9,.45]));
+const herbs=scene.children.at(-1).geometry.attributes.uv;
+for(let i=0;i<herbs.count;i++){
+  assert(herbs.getX(i)<.5 && herbs.getY(i)<.5);
+}
 assert(shader.uniforms.barkMap.value.generateMipmaps);
 let disposed=false;
 shader.uniforms.barkMap.value.addEventListener('dispose',()=>disposed=true);

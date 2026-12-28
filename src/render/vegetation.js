@@ -30,7 +30,16 @@ export function vegetation({ texture, track, scene, hill, rand, mesh, filter }) 
         d = pixels.data;
       for (let j = 0; j < d.length; j += 4) {
         const spill = min(d[j], d[j + 2]) - d[j + 1];
-        if (spill > 33) {
+        if (track.urban) {
+          // Key the purple background before mip generation. Retain the
+          // coverage of small leaves and suppress violet fringes at distance.
+          const green=d[j+1], blue=d[j+2];
+          const coverage=Math.max(0,Math.min(1,(green-blue+38)/68));
+          d[j+3]=Math.round(coverage*255);
+          d[j]=min(d[j],green*1.14+11);
+          d[j+2]=min(blue,green*.81);
+          if (!coverage) d[j]=d[j+1]=d[j+2]=0;
+        } else if (spill > 33) {
           d[j + 3] = 0;
           d[j] = d[j + 1] = d[j + 2] = 0;
         } else if (spill > 0) {
@@ -50,7 +59,7 @@ export function vegetation({ texture, track, scene, hill, rand, mesh, filter }) 
     foliage.visible = true;
     foliage.needsUpdate = true;
   };
-  atlas.src = alpineAtlas;
+  atlas.src = track.urban ? new URL('../../assets/cityTrees.webp',import.meta.url).href : alpineAtlas;
   // Face each tree toward the observer, including the rear camera and side windows.
   const wind={value:0};
   function setWindTime(seconds) { wind.value=Number.isFinite(seconds)?seconds:0; }
@@ -107,10 +116,10 @@ export function vegetation({ texture, track, scene, hill, rand, mesh, filter }) 
     // Broadleaf street tree. Tapered stems and three forks share the atlas
     // material. The crown clusters have fixed world axes so passing close to
     // a tree produces parallax instead of rotating the trunk toward the car.
-    function deciduous(x,ground,z,h,phase) {
+    function deciduous(x,ground,z,h,phase,street) {
       const T=THREE;
       const root=new T.Vector3(x,ground-.16,z);
-      const fork=root.clone().add(new T.Vector3(.08*Math.cos(phase),h*.304,.1*Math.sin(phase)));
+      const fork=root.clone().add(new T.Vector3(.024*h*Math.cos(phase),h*(.275+.039*Math.sin(phase)),.021*h*Math.sin(phase)));
       function stem(a,b,r0,r1,sides,start=0) {
         const base=vertices.length/3;
         const axis=b.clone().sub(a).normalize();
@@ -138,42 +147,61 @@ export function vegetation({ texture, track, scene, hill, rand, mesh, filter }) 
       stem(flare,fork,.021*h,.014*h,8,root.distanceTo(flare)*.86);
       for(let j=0;j<3;j++) {
         const angle=phase+j*2.094395;
-        const end=fork.clone().add(new T.Vector3(.147*h*Math.cos(angle),.244*h,.147*h*Math.sin(angle)));
-        stem(fork,end,.012*h,.005*h,4);
+        const elbow=fork.clone().add(new T.Vector3(.087*h*Math.cos(angle),.114*h,.087*h*Math.sin(angle)));
+        const end=elbow.clone().add(new T.Vector3(.091*h*Math.cos(angle+.39),.145*h,.091*h*Math.sin(angle+.39)));
+        stem(fork,elbow,.012*h,.008*h,4);
+        stem(elbow,end,.008*h,.004*h,4);
+        if(street) {
+          const branch=elbow.clone().add(new T.Vector3(.13*h*Math.cos(angle-.71),.073*h,.13*h*Math.sin(angle-.71)));
+          stem(elbow,branch,.006*h,.002*h,3);
+        }
       }
-      for(let i=0;i<7;i++) {
-        const a=phase+2.39996*i,high=i>=4;
-        const radius=h*(high ? .098:.187);
+      const species=Math.sin(phase)>.26 ? 0 : Math.cos(phase)>.08 ? 1 : 3;
+      // The seven inner clusters use only the leafy part of a full tree.
+      // Small, oblique sprays outside the crown break up its silhouette.
+      for(let i=0;i<(street?17:7);i++) {
+        const a=phase+2.39996*i, spray=i>=7, high=i>=4 && !spray;
+        const radius=h*(spray ? .29+.046*Math.cos(a*3) : high ? .091:.178);
         const cx=x+Math.cos(a)*radius,cz=z+Math.sin(a)*radius;
-        const y=ground+h*((high ? .532:.347)+.037*Math.cos(2*a));
-        const top=y+h*(.43+.028*Math.sin(a));
-        const width=h*(.239+.03*Math.sin(3*a));
+        const y=ground+h*(spray ? .515+.12*Math.cos(2*a) : (high ? .524:.323)+.047*Math.cos(2*a));
+        const top=y+h*(spray ? .148 : .44+.042*Math.sin(a));
+        const width=h*(spray ? .092 : .254+.048*Math.sin(3*a));
         const dx=width*Math.cos(a+.98),dz=width*Math.sin(a+.98);
         const k=vertices.length/3;
-        vertices.push(cx-dx,y,cz-dz,cx+dx,y,cz+dz,cx+dx,top,cz+dz,cx-dx,top,cz-dz);
+        const lean=width*.35*Math.cos(a);
+        vertices.push(cx-dx,y,cz-dz,cx+dx,y,cz+dz,cx+dx+lean,top,cz+dz,cx-dx+lean,top,cz-dz);
         offsets.push(0,0,0,0);
-        sway.push(.012,.012,h*.007,h*.007);
-        uv.push(.754,.009,.996,.009,.996,.487,.754,.487);
+        const wind=h*(spray ? .009 : .005);
+        sway.push(.012,.012,wind,wind);
+        const slot=spray ? 6+i%2 : species;
+        const left=(slot%4)*.25+.004, right=left+.242;
+        const low=spray ? .008 : species===3 ? .602 : .614;
+        const upper=spray ? .49 : .996;
+        const [u,v]=i%2 ? [left,right] : [right,left];
+        uv.push(u,low,v,low,v,upper,u,upper);
         ids.push(k,k+1,k+2,k,k+2,k+3);
-        const sun=.74+.28*Math.cos(a+.785);
-        for(const light of [.43,.51,1.07,.94]) {
+        const sun=.71+.39*Math.cos(a+.785);
+        for(const light of [.33,.42,1.06,.89]) {
           const c=sun*light;
-          tints.push(c*(.62+.13*Math.sin(phase)),c*.91,c*.82);
+          tints.push(c*(.76+.14*Math.sin(phase)),c*.85,c*.82);
         }
       }
     }
     for(const [x,y,z,w,h,street] of trees) {
       const phase=Math.sin(x*.937+z*1.171)*347.1;
       if(track.urban && (street || Math.cos(phase)<.49))
-        deciduous(x,y-h*.5,z,h,phase);
+        deciduous(x,y-h*.5,z,h,phase,street);
       else {
         const slot=Math.floor(Math.abs(phase*19)%4);
-        add(x,y-h*.51,z,h*.94,h,slot,.88+.16*Math.sin(phase));
+        add(x,y-h*(track.urban ? .52 : .51),z,h*.94,h,slot,(track.urban ? .82 : .88)+.16*Math.sin(phase));
       }
     }
     for (const [x, y, z, r] of rocks) add(x, 0 - 0.29, z, r * 2.7, r * 2.2, rand() < 0.5 ? 4 : 5, 0.63);
-    for (const [x, y, z, w, h] of tufts)
-      add(x, y - 0.58 * h, z, w * 0.78, h * 1.18, (track.urban ? Math.sin(x*35+z*3)<.51 : rand()<.72) ? 6 : 7, .73);
+    for (const [x, y, z, w, h] of tufts) {
+      const slot=track.urban ? (Math.sin(x*35+z*3)<.51 ? 4 : 5) : (rand()<.72 ? 6 : 7);
+      const width=track.urban ? Math.min(w*.82,h*2.35) : w*.78;
+      add(x,y-.58*h,z,width,h*1.18,slot,.73);
+    }
     const g = new T.BufferGeometry();
     g.setIndex(ids);
     for (const [key, arr, size] of [

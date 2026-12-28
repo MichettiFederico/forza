@@ -1,7 +1,7 @@
-# Sur 40 · Autos estacionados · 28 de diciembre de 2026
+# Sur 40 · Fachadas y vegetación · 28 de diciembre de 2026
 
-Base 520b1b7 en main. Se conserva la versión jugable para PC de Three.js y la rama Unreal separada.
+Base eff9ecb en main. Se conserva Three.js para PC y la rama Unreal separada.
 
-- Se revisaron la silueta de los compactos y sedanes, el perfil de las ventanillas, el techo, los paragolpes, los reflejos y las sombras bajo las cubiertas. Las llantas, los discos y las ópticas usan una textura generada compartida. Las patentes ficticias se conservan. Las dimensiones máximas y las colisiones se mantienen.
-- Chromium con SwiftShader permitió comparar tomas fijas de los autos y General Pinto desde la Amarok. tests/parked.py verifica que no se mezcle la textura de las ruedas con las luces y la patente. tests/scenery.mjs comprueba las coordenadas de las ópticas, la geometría y la reutilización de recursos. Se probaron sobrepasos y colisiones con tests/contact.mjs.
-- Dos carrocerías compartidas con 2416 y 2374 triángulos por compacto y sedán respectivamente. El vidrio aproxima los reflejos y el interior con un shader. Aún se distinguen aristas y faltan modelos adicionales. No se midió el rendimiento en una GPU física. Pendiente probar Windows nativo. El ejecutable no está firmado.
+- Nuevas medianeras de ladrillo y revoque, huecos en puertas y ventanas residenciales, marcos, desagües, sombras bajo balcones y proyección de la máscara solar sobre los muros. El arbolado urbano usa texturas propias, ramas secundarias y copas en capas. El pasto y los arbustos tienen celdas separadas. Se añadieron canteros de plaza y vegetación en laterales libres. Los edificios y árboles individuales son ilustrativos.
+- Pruebas locales con Node y Chromium sobre SwiftShader. Se compararon las tomas de General Pinto y RN 226. Pasaron 512 casos de fachadas, comprobación de los sectores de la textura vegetal, sombras y 87 rutas de recursos. Se convirtió andes.png a WebP sin pérdida y se verificó la igualdad de los píxeles. Se recompiló el ejecutable con Go 1.24.1 y se comprobó el contenido del ZIP integrado.
+- Aún se repiten algunas medianeras y las copas combinan geometría con planos texturados. Pendientes medir el rendimiento en GPU física y probar el ejecutable sin firma en Windows nativo.
