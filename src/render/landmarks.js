@@ -1,3 +1,4 @@
+import { historicCentre, plazaDetails } from './centro.js';
 import { obstacle } from '../vehicle/contact.js';
 import { reservoirReflection } from './reservoirReflection.js';
 import { ripples } from './ripples.js';
@@ -35,6 +36,7 @@ export function landmarks(w, track, panorama, solids=[]) {
       o.updateMatrix();
       parts.get(shape).push([o.matrix, col]);
     }
+    add.root=root;
     add.finish = () => {
       for (const [shape, objects] of parts) {
         const batch = new T.InstancedMesh(shape, new T.MeshLambertMaterial(), objects.length);
@@ -93,40 +95,9 @@ export function landmarks(w, track, panorama, solids=[]) {
     }
   }
   castle.finish();
-  const hall = site(16, -200, Math.PI - 0.447);
-  hall(0, 5, 0, 48, 15, 20, stone);
-  hall(0, 13, 0, 49, 1, 21, white);
-  hall(0, 16, 0, 13, 9, 10, stone);
-  hall(0, 22, 0, 14, 6, 12, 0x485751, roof);
-  for (let i = -5; i <= 5; i++) {
-    hall(i * 4.25, 4, 10, 1, 11, 1, white, unit);
-    hall(i * 4.25, 10.4, 10, 1.5, 1.2, 1.5, white);
-    if (i < 5) for (const y of [2, 8]) hall(i * 4.25 + 2.1, y, 10, 2.35, 4, 0.4, black);
-  }
-  hall.finish();
-  const church = site(80, -174, Math.PI - 0.447);
-  church(0, 5, 0, 17, 15, 24, white);
-  church(0, 4, 12, 5, 9, 0.42, black);
-  for (const x of [-6, 6]) {
-    church(x, 11, 8, 5, 24, 6, stone);
-    church(x, 18, 11, 2, 5, 0.3, black);
-    church(x, 27, 8, 6, 9, 6, 0x58645d, roof);
-    church(x, 32, 8, 0.34, 3, 0.34, black);
-    church(x, 32.6, 8, 2, 0.3, 0.3, black);
-  }
-  church.finish();
-  const plaza = site(14, -71);
-  plaza(0, 0.25, 0, 18, 1, 18, 0x947968, unit);
-  plaza(0, 2, 0, 5, 4, 5, 0xb19579);
-  plaza(0, 5, 0, 2, 4, 2, 0x4e5143, unit);
-  for (let i = 0; i < 20; i++) {
-    const x = Math.cos(i * Math.PI * 0.1) * 41,
-      s = Math.sin(i * Math.PI * 0.1) * 41,
-      y = height(x + 14, s - 71) - height(14, -71);
-    plaza(x, y + 2.3, -s, 0.16, 4.7, 0.16, black, unit);
-    plaza(x, y + 4.8, -s, 0.69, 0.79, 0.69, white, rock);
-  }
-  plaza.finish();
+  const owned=[];
+  historicCentre({site,unit,rock,w,owned});
+  plazaDetails({site,unit,rock,owned,height,solids});
   for (const [x, s] of [
     [-1591, -93],
     [1570, -569],
@@ -331,7 +302,7 @@ export function landmarks(w, track, panorama, solids=[]) {
         if(!item.isInstancedMesh) item.geometry.dispose();
       }
     }
-    for(const g of [unit,roof,rock,stoneMesh,stalk,lake.geometry,seeds]) g.dispose();
+    for(const g of [...owned,unit,roof,rock,stoneMesh,stalk,lake.geometry,seeds]) g.dispose();
     lake.removeFromParent();
     plume.removeFromParent();
     surface.dispose();

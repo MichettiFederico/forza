@@ -28,3 +28,19 @@ Mesa inspection used two separate passes with the project mirror camera, water s
 Con Playwright y Chromium, ejecutar `python tests/parked.py`. Captura el compacto y el sedán aislados en un plano gris, usando los mismos materiales de la escena de Tandil. Comprueba la óptica trasera roja y el fondo claro de la patente sobre los píxeles que WebGL dibuja. Para verificar las sombras en la calzada usar `python tests/run.py roads`. Las dos pruebas usan CHROMIUM para elegir el ejecutable.
 
 El archivo optics.webp contiene dos ruedas y dos ópticas generadas para el juego. La carga conserva las patentes y actualiza una sola textura compartida. Si la imagen no se decodifica, se conserva el dibujo procedural. Las llantas y los discos son texturas sobre la geometría de las cubiertas. Las imágenes de los vidrios aproximan la calle a partir de la panorámica y las fachadas, sin una cámara por vehículo.
+
+## Centro histórico de Tandil
+
+Referencias para las formas y materiales del [Palacio Municipal](https://www.tandil.tur.ar/atractivo-palacio-municipal-36), la [parroquia del Santísimo Sacramento](https://www.argentina.gob.ar/capital-humano/cultura/monumentos/iglesia-parroquial-matriz-santisimo-sacramento-tandil) y la [Plaza Independencia](https://www.tandil.com.ar/Turismo/107901/Plaza-Independencia.html). Se usaron vistas de conjunto para estimar las proporciones. Las superficies se generan localmente sin distribuir las fotografías.
+
+En la escena de ciudad, ocultar el vehículo y mirar al punto destino con campo vertical de 55° a 864 × 486. Cada altura se suma al terreno en el punto correspondiente. Son posiciones de inspección, no puntos de viaje rápido.
+
+| Vista | Cámara este, norte, altura | Destino este, norte, altura |
+| --- | --- | --- |
+| Frente cívico | 27, −126, 2 | 49, −169, 10 |
+| Iglesia | 65, −92, 2 | 85, −151, 12 |
+| Pirámide | −21, −86, 2 | 14, −71, 5 |
+| Fuente este | 43, −82, 2.1 | 68, −45, 2 |
+| Belgrano | 6, −172, 1.68 | 60, −148, 7 |
+
+Ejecutar `node tests/scenery.mjs` para verificar ambos bordes circulares y el paso libre fuera de ellos.

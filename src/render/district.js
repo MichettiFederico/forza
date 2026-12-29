@@ -1,3 +1,4 @@
+import { civicLot, clearWalk, point } from './centro.js';
 import { obstacle } from '../vehicle/contact.js';
 import { shoreline } from './shore.js';
 import { streetLight } from './sunlight.js';
@@ -324,6 +325,11 @@ export function district(w, t) {
       marks = [],
       shade = [],
       casters = [];
+    if(inTile(14,-71)){
+      casters.push(['wall',14,-71,15.3,.7,-.7]);
+      for(const u of [-34,-12,12,34])for(const v of [-6,6])
+        casters.push(['lamp',...point(u,v),4.74,0,0]);
+    }
     const box = (x, y, s, width, h, d, angle, color) =>
       boxes.push([x, y, -s, width, h, d, angle, color]);
     const details = [];
@@ -332,6 +338,7 @@ export function district(w, t) {
     let seed = (X * 7841 + Y * 3111 + 1000000) >>> 0;
     const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
     function tree(x, s, h, street=false) {
+      if(clearWalk(x,s))return;
       const trunk=Math.max(.19,h*.029);
       solids.push(obstacle(x,s,1,0,trunk,trunk));
       trees.push([x, surfaceY(x, s) + 0.5 * h, -s, h, h, street]);
@@ -414,6 +421,7 @@ export function district(w, t) {
             bs = as + ns * (width + 3.1);
           const cx = bx + nx * 5,
             cs = bs + ns * 5;
+          if(civicLot(cx,cs)) continue;
           const center = Math.hypot(cx, cs);
           const local = nearest(cx, cs, list);
           if (local.d < width + 6 || nearest(bx, bs, list).d < width + 2.5) continue;
@@ -446,7 +454,7 @@ export function district(w, t) {
             const variation=planted ? rand() : .5+.5*Math.sin(ax+as);
             const h=mature ? 12+variation*3 : 6+variation*7;
             // Keep street planting out of the kerb ramps and crossing roads.
-            if (profile.urban && clearance(x,s)>1.1 && u>profile.start+1 && e.len-u>profile.end+1) {
+            if (profile.urban && !clearWalk(x,s) && clearance(x,s)>1.1 && u>profile.start+1 && e.len-u>profile.end+1) {
               tree(x,s,h,true);
               const y=height(x,s), parts=[];
               details.push({x,s,parts});
@@ -543,6 +551,12 @@ export function district(w, t) {
         bed(x,s,ds,-dx,1.16+.23*Math.sin(x+s));
       }
     }
+    // Paired planting along the long east-west walk.
+    for(const sign of [-1,1])for(const flank of [-1,1])
+      for(const u of [19,26,39,46,74,83,94]){
+        const [x,s]=point(u*sign,flank*(9+Math.sin(u)));
+        if(inTile(x,s))tree(x,s,11+Math.sin(x)*2,true);
+      }
     for (let i = 0; i < 54; i++) {
       const a = i * 2.39996,
         r = 28 + rand() * 46,
@@ -553,7 +567,7 @@ export function district(w, t) {
     for (let i = 0; i < 80; i++) {
       const x = x0 + rand() * size,
         s = y0 + rand() * size;
-      if (nearest(x, s, list)?.d < 10) continue;
+      if (civicLot(x,s) || nearest(x, s, list)?.d < 10) continue;
       if (areas.some(({ p }) => p[0] === 1 && contains(p, x, s))) continue;
       if (park(x, s) || rand() < 0.11) tree(x, s, 7 + rand() * 10);
     }

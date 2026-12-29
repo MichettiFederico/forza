@@ -124,3 +124,31 @@ shader.uniforms.barkMap.value.addEventListener('dispose',()=>disposed=true);
 foliage.dispose();
 assert(disposed);
 console.log('Scenery tests passed');
+
+// Both fountains must stop the truck at the rim, leaving the outer walk
+// passable. Probe between segments too, in both plaza orientations.
+import {civicLot,clearWalk,point,plazaDetails} from '../src/render/centro.js';
+import {resolveContact} from '../src/vehicle/contact.js';
+{
+  assert(civicLot(27,-181) && civicLot(71,-164));
+  assert(!civicLot(14,-71));
+  const solids=[],owned=[];
+  const site=()=>Object.assign(()=>{},{finish(){}});
+  plazaDetails({site,unit:{},rock:{},owned,height:()=>0,solids});
+  assert.equal(solids.length,48);
+  for(const u of [-59,59]){
+    const [x,s]=point(u,0);
+    assert(clearWalk(x,s));
+    for(let i=0;i<96;i++){
+      const yaw=i*Math.PI/48;
+      function touch(d){
+        const car={x:x-d*Math.sin(yaw),s:s-d*Math.cos(yaw),yaw,v:2,lateral:0,time:1,collisions:0};
+        return solids.some(o=>resolveContact(car,o,true)==='body');
+      }
+      assert(touch(9.3));
+      assert(!touch(10));
+    }
+  }
+  for(const g of owned)g.dispose();
+  console.log('Plaza Independencia: both rims, outer walks and civic lots passed');
+}

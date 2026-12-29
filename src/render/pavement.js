@@ -1,3 +1,4 @@
+import { plazaGround } from './centro.js';
 import { wear } from '../maps/wear.js';
 import { roadProfile, shoulderInset } from '../maps/roadProfile.js';
 const T = THREE;
@@ -36,26 +37,7 @@ export function pavement({
       c.fillStyle = bank?'#5b5147':p[0]===1?'#427b89':'#698548';
       c.fill();
     }
-    c.save();
-    c.translate(14, -71);
-    c.rotate(0.448);
-    c.fillStyle = '#728649';
-    c.fillRect(-75, -75, 150, 150);
-    c.strokeStyle = '#dcc7ab';
-    c.lineWidth = 3.5;
-    for (let j = 0; j < 4; j++) {
-      c.beginPath();
-      c.moveTo(-72, 0);
-      c.lineTo(72, 0);
-      c.stroke();
-      c.rotate(Math.PI / 4);
-    }
-    for (const r of [14, 38, 65]) {
-      c.beginPath();
-      c.arc(0, 0, r, 0, 7);
-      c.stroke();
-    }
-    c.restore();
+    if(x0<170 && x0+size>-144 && y0<75 && y1>-230) plazaGround(c);
     function stroke(e, extra, col, offset = 0) {
       c.beginPath();
       c.moveTo(e.a.x + e.ds * offset, e.a.s - e.dx * offset);
