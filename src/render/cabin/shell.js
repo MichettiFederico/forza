@@ -15,9 +15,30 @@ export function shell({ box, body, blue, black, env, chrome, mesh }) {
   });
   glazing.forceSinglePass = true;
   function pane(points) {
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(points.flat(), 3));
-    g.setIndex([0, 1, 2, 0, 2, 3]);
+    // A shallow compound curve rolls reflections across the glass while
+    // the perimeter stays seated against the seals and pillars.
+    const [a,b,c,d]=points.map(v=>new T.Vector3(...v));
+    const wind=a.z < -1 && a.x !== b.x;
+    const side=a.x===b.x;
+    const pos=[],uv=[],idx=[];
+    for(let j=0;j<=8;j++){
+      const v=j/8;
+      const left=a.clone().lerp(d,v), right=b.clone().lerp(c,v);
+      for(let i=0;i<=20;i++){
+        const u=i/20, point=left.clone().lerp(right,u);
+        const crown=4*u*(1-u)*4*v*(1-v);
+        if(side) point.x+=Math.sign(a.x)*.017*crown;
+        else point.z+=(wind?-.047:.012)*crown;
+        const k=pos.length/3;
+        pos.push(point.x,point.y,point.z);
+        uv.push(u,v);
+        if(i&&j) idx.push(k-22,k-21,k,k-22,k,k-1);
+      }
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    g.setIndex(idx);
     g.computeVertexNormals();
     mesh(body, g, glazing);
   }

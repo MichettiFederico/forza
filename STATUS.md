@@ -1,8 +1,9 @@
-# Sur 40 · Exterior de la Amarok · 28 de diciembre de 2026
+# Sur 40 · Cristales y ópticas de la Amarok · 28 de diciembre de 2026
 
-Base 712f3dd de main. Web y portátil de Windows x64.
+Base e2d5efc de main. Web y portátil de Windows x64.
 
-- Se suavizaron los cuatro guardabarros y el capó, se estampó el portón y se modelaron revestimientos interiores de rueda. Los neumáticos llevan inscripción 255/60 R18. Se revisaron los reflectores, antinieblas, protector inferior y sombras de contacto.
-- En inspección con calidad 2 o 3 se captura el entorno desde la camioneta sin incluir su propia carrocería. Se reutiliza al girar la cámara. En marcha se conserva el panorama aproximado. Las dos camionetas más próximas comparten geometría con el jugador hasta 26 m en Ultra. En calidad baja se mantiene la versión simplificada.
-- node repo.mjs check incluye tests/convoy.mjs. Comprobación visual en Chromium con las cuatro cámaras de exterior y arranque sin red con tests/portable.py en Linux y SwiftShader. Compilación Go 1.24.1 con compresión DEFLATE adicional mediante Zopfli y verificación de los 83 archivos descomprimidos.
-- Pendientes de medición en Windows nativo y GPU física. El modelo sigue siendo una aproximación. Revisar la transición entre ópticas y guardabarros, las juntas de puertas y la precisión de los reflejos fuera del modo inspección.
+- Se modelaron caras curvas de los faros y pilotos que envuelven las esquinas. Usan el atlas local optics.webp con un material de respaldo durante la carga. Las bandas LED conservan el control de frenado. Las formas y los reflectores son una aproximación artística.
+- Se curvaron los vidrios con el perímetro fijo y se diferenciaron los tintes delantero y trasero. Los cromados reflejan el entorno con otro acabado. En inspección Ultra la captura del entorno subió de 192 a 384 píxeles por cara. En marcha se conserva el panorama aproximado.
+- Se ajustaron guardabarros, parrilla, espejos, manijas y molduras. Se añadieron discos de freno texturados, válvulas, bulones y una lona de caja con tensión y costuras.
+- Pruebas con node repo.mjs check, Chromium y SwiftShader en Linux. Comparación de frente, perfil, trasera y tránsito con tests/run.py exterior. Prueba del contenido del portátil con tests/portable.py. Compilación Go 1.24.1 y DEFLATE adicional con Zopfli.
+- Pendientes de validación en Windows nativo y GPU física. Revisar en futuras pasadas el espesor de los pilares y la correspondencia de las ópticas con el modelo de serie.

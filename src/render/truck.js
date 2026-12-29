@@ -77,7 +77,23 @@ export function truck(w) {
   for (let j=0; j<8; j++)
     box(0,1.279+j*0.047,0.768,1.521,0.0018,0.002,black);
   box(0, 1.21, 1.71, 1.83, 0.053, 1.76, black, 0.026);
-  for (let j = 0; j < 18; j++) box(0, 1.24, 0.91 + j * 0.095, 1.77, 0.009, 0.012, rubber);
+  // Tensioned vinyl between the bed rails, with reinforced folded edges.
+  const cover=new T.PlaneGeometry(1.777,1.65,32,64);
+  const cv=cover.attributes.position;
+  for(let i=0;i<cv.count;i++){
+    const x=cv.getX(i),z=cv.getY(i),edge=abs(x)/.889;
+    const tension=.014*(1-edge**2)*(.65+.35*cos(11*z));
+    const wrinkles=.002*edge**5*sin(102*z+11*x);
+    cv.setZ(i,tension+wrinkles);
+  }
+  cover.computeVertexNormals();
+  const vinyl=new T.MeshStandardMaterial({color:0x24252a,roughness:.56,
+    metalness:.03,envMap:env,envMapIntensity:.46});
+  mesh(body,cover,vinyl,0,1.239,1.705).rotation.x=-PI/2;
+  for(const side of [-1,1]){
+    rail([side*.878,1.244,.89],[side*.878,1.244,2.525],.008,rubber);
+    rail([side*.864,1.244,.89],[side*.864,1.244,2.525],.002,black);
+  }
   box(0, 1.17, 2.585, 1.86, 0.055, 0.09, black, 0.025);
   // Bow the tailgate, pressing a recessed field around the lower badges.
   const gate = new T.PlaneGeometry(1.53,.565,56,40);
@@ -294,7 +310,7 @@ export function truck(w) {
       return;
     }
     if (!camera) {
-      const target = new T.WebGLCubeRenderTarget(192, {
+      const target = new T.WebGLCubeRenderTarget(p.options.quality===3 ? 384 : 192, {
         generateMipmaps:true, minFilter:T.LinearMipmapLinearFilter,
       });
       camera = new T.CubeCamera(.2,600,target);
@@ -340,21 +356,30 @@ export function truck(w) {
    if(probeWeight>0.) street=mix(street,textureCube(bodyProbe,dir,0.65).rgb,probeWeight);
    edge=clamp(edge,0.,1.);
    ${material===glazing ? `
-   outgoingLight=outgoingLight*.21+street*(.32+.40*edge);
-   diffuseColor.a=.63+.28*edge;
+   float skyBand=smoothstep(1.49,1.69,h);
+   float rearTint=smoothstep(-.34,-.24,localPos.z);
+   float fresnel=pow(edge,4.);
+   outgoingLight=outgoingLight*.12+street*(.19+.52*fresnel+.09*edge);
+   outgoingLight*=mix(vec3(1.),vec3(.48,.66,.78),skyBand);
+   diffuseColor.a=.51+.16*rearTint+.24*edge+.08*skyBand;
+   ` : material===chrome ? `
+   outgoingLight=outgoingLight*.56+street*(.54+.34*edge);
    ` : `
    float sidePanel=smoothstep(.86,.96,abs(localPos.x));
    float base=smoothstep(.35,1.16,h);
    float sill=1.-.38*exp(-abs(h-.46)*12.);
    float recess=1.-.21*exp(-abs(h-1.208)*35.);
    outgoingLight*=(.50+.54*base)*sill*recess;
-   outgoingLight+=street*(.155+.64*pow(edge,3.))*(.42+.58*base);
+   outgoingLight+=street*(.105+.70*pow(edge,3.))*(.42+.58*base);
    outgoingLight+=sidePanel*vec3(.022,.038,.054)*exp(-abs(h-1.114)*43.);
    `}
    #include <opaque_fragment>
   `);
     };
   }
+  // The metal and painted panels use the same physical shader template.
+  chrome.customProgramCacheKey=()=>'amarok-polished-trim';
+  finishPaint(chrome);
   finishPaint(blue);
   finishPaint(copper);
   finishPaint(glazing);

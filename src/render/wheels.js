@@ -3,6 +3,30 @@ import { axles, halfTrack, tireWidth, tireRadius, rimRadius } from '../vehicle/d
 const T = THREE, { PI, sin, cos } = Math;
 export function wheelSets({ texture, box, mesh, body, car, black, blue, chrome, rubber, badge }) {
   const wheels = [];
+  // The machined brake face sits behind the spoke casting, clear of the hub.
+  const rotorMap=texture(512,512,c=>{
+    c.translate(256,256);
+    const steel=c.createConicGradient(.27,0,0);
+    for(const [t,color] of [[0,'#605e5a'],[.15,'#aaa79f'],[.29,'#4b4947'],
+        [.46,'#797977'],[.58,'#b8b7b2'],[.79,'#55534e'],[1,'#605e5a']])
+      steel.addColorStop(t,color);
+    c.fillStyle=steel;
+    c.fillRect(-256,-256,512,512);
+    for(let i=130;i<256;i+=2) {
+      c.beginPath();
+      c.arc(0,0,i,0,2*PI);
+      c.strokeStyle=i%6?'#12100c45':'#fafaf332';
+      c.stroke();
+    }
+    for (let i=0;i<30;i++){
+      c.rotate(PI/15);
+      for(const [x,y] of [[209,0],[231,8],[183,-7]]){
+        c.beginPath();c.arc(x,y,3.4,0,PI*2);
+        c.fillStyle='#191713';c.fill();
+      }
+    }
+  });
+  const rotor=new T.MeshBasicMaterial({map:rotorMap,color:0xb6b7ba});
   // Disk projection keeps the lettering rigid as the wheel turns.
   const sidewall = texture(768,768,c=>{
     c.fillStyle='#303035';
@@ -79,8 +103,9 @@ export function wheelSets({ texture, box, mesh, body, car, black, blue, chrome, 
       };
       disc(rimRadius+0.009,0.218,0,black);
       disc(.182,.012,.106,graphite);
-      for(const r of [.148,.167,.178])
-        mesh(wheel,new T.TorusGeometry(r,.0015,4,40),alloy,s*.112).rotation.y=PI/2;
+      mesh(wheel,new T.CircleGeometry(.181,56),rotor,s*.113).rotation.y=s*PI/2;
+      for(const r of [.106,.178])
+        mesh(wheel,new T.TorusGeometry(r,.0015,4,40),graphite,s*.114).rotation.y=PI/2;
       for(let k=0;k<48;k++){
         const a=2*PI*k/48;
         for(const d of [-1,1]){
@@ -88,6 +113,7 @@ export function wheelSets({ texture, box, mesh, body, car, black, blue, chrome, 
           tread.rotation.set(a,d*.23,0);
         }
       }
+      disc(.102,.012,.11,graphite);
       disc(0.095,0.01,0.113,rubber);
       disc(0.076,0.035,0.115,alloy);
       for (const [r,t,x,m] of [[rimRadius,0.009,0.116,alloy],[0.251,0.003,0.12,black],
@@ -100,11 +126,15 @@ export function wheelSets({ texture, box, mesh, body, car, black, blue, chrome, 
           face.rotation.set(angle+PI/2,s*PI/2,PI/2,'XYZ');
         });
         const lug = angle+PI/5;
-        discBolt(0.059*cos(lug),0.059*sin(lug));
+        const y=.059*cos(lug), z=.059*sin(lug);
+        discBolt(y,z);
+        mesh(wheel,new T.CylinderGeometry(.007,.007,.008,6),chrome,s*.14,y,z).rotation.z=PI/2;
       }
       function discBolt(y,z) {
         mesh(wheel,new T.CylinderGeometry(0.01,0.01,0.009,6),black,s*0.133,y,z).rotation.z=PI/2;
       }
+      // Short valve stem inset from the polished rim.
+      mesh(wheel,new T.CylinderGeometry(.005,.006,.029,8),rubber,s*.135,.164,.119).rotation.z=PI/2;
       mesh(wheel,new T.CircleGeometry(0.041,24),hub,s*0.138).rotation.y = s*PI/2;
     }
   }
