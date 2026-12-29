@@ -74,8 +74,6 @@ export function truck(w) {
   hood.computeVertexNormals();
   mesh(body, hood, blue);
   box(0, 1.745, -0.22, 1.8, 0.126, 1.98, blue, 0.062);
-  for (let j=0; j<8; j++)
-    box(0,1.279+j*0.047,0.768,1.521,0.0018,0.002,black);
   box(0, 1.21, 1.71, 1.83, 0.053, 1.76, black, 0.026);
   // Tensioned vinyl between the bed rails, with reinforced folded edges.
   const cover=new T.PlaneGeometry(1.777,1.65,32,64);
@@ -127,9 +125,9 @@ export function truck(w) {
     return tag;
   }
   label('A M A R O K', 0.83, 0.077, 0.675, 2.623, 'transparent', '#e5efff');
-  label('V6', 0.34, 0.073, 0.675, 2.623, 'transparent', '#f6f7f9').position.x = -0.629;
-  label('4MOTION', 0.19, 0.046, 0.675, 2.623, '#293741', '#eeeef3').position.x = 0.609;
-  const v6 = label('V6',0.312,0.079,1.019,-2.674,'transparent','#e5efff');
+  label('V6', 0.48, 0.083, 0.675, 2.623, 'transparent', '#f6f7f9').position.x = -0.629;
+  label('4MOTION', 0.213, 0.053, 0.675, 2.623, '#293741', '#eeeef3').position.x = 0.609;
+  const v6 = label('V6',0.41,0.086,1.019,-2.674,'transparent','#e5efff');
   v6.position.x = 0.465;
   v6.rotation.y = PI;
   coachwork({ mesh, texture, plane, body, box, chrome, black, flat, blue, led, rail });
@@ -186,18 +184,34 @@ export function truck(w) {
     o.position.copy(u.add(v).multiplyScalar(0.5));
     o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
   }
+  // Continuous bends on the polished sports bar and roof rails. The
+  // tube ends terminate inside the mounting boots, below the visible lip.
+  function bentTube(points, radius, steps) {
+    const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
+    mesh(body,new T.TubeGeometry(curve,steps,radius,16,false),chrome);
+  }
+  bentTube([[-.866,1.25,1.03],[-.79,1.585,.98],[-.755,1.664,.966],
+    [-.68,1.706,.96],[-.53,1.71,.96],[.53,1.71,.96],[.68,1.706,.96],
+    [.755,1.664,.966],[.79,1.585,.98],[.866,1.25,1.03]],.046,56);
   const trim = chrome;
   for (let side of [-1, 1]) {
     const xx = side * 0.866;
-    rail([xx, 1.24, 1.03], [xx * 0.875, 1.708, 0.96], 0.047, trim);
-    rail([xx, 1.24, 1.69], [xx * 0.875, 1.708, 0.96], 0.043, trim);
+    for(const z of [1.04,1.665])
+      box(xx,1.289,z,.135,.044,.164,black,.019);
+    rail([xx, 1.24, 1.69], [side*.768,1.641,.972], 0.043, trim);
     box(xx, 1.256, 1.42, 0.155, 0.055, 0.91, black, 0.025);
     box(0.793 * side, 0.385, 2.659, 0.16, 0.026, 0.014, red, 0.006);
     box(0.83 * side, 0.313, 1.989, 0.29, 0.34, 0.045, black, 0.02);
-    box(0.77 * side, 1.829, -0.19, 0.054, 0.047, 1.59, trim, 0.022);
+    const x=.756*side;
+    bentTube([[x,1.806,-1.02],[x,1.849,-.936],[x,1.858,-.821],
+      [x,1.858,.418],[x,1.849,.531],[x,1.806,.615]],.023,36);
+    for(const z of [-.995,.59]){
+      box(x,1.807,z,.084,.036,.215,black,.016);
+      box(x,1.821,z,.068,.041,.155,trim,.019);
+    }
   }
-  rail([-0.757, 1.71, 0.96], [0.757, 1.71, 0.96], 0.048, trim);
-  box(0, 1.711, 1.008, 0.41, 0.032, 0.011, led);
+  box(0,1.71,1.001,.451,.049,.025,black,.012);
+  box(0, 1.711, 1.016, 0.41, 0.032, 0.011, led);
   box(0, 1.042, 2.672, 0.031, 0.019, 0.012, black);
   for (const side of [-1,1])
     for (const x of [0.375,0.668])
@@ -335,16 +349,16 @@ export function truck(w) {
   function finishPaint(material) {
     material.onBeforeCompile = (shader) => {
       shader.vertexShader =
-        'varying vec3 worldOffset; varying vec3 localPos;\n' +
+        'varying vec3 worldOffset; varying vec3 localPos; varying vec2 paneUV;\n' +
         shader.vertexShader.replace(
           '#include <begin_vertex>',
-          '#include <begin_vertex>\n localPos=position; worldOffset=position;\n#ifdef USE_INSTANCING\n worldOffset=mat3(instanceMatrix)*worldOffset;\n#endif\n worldOffset=mat3(modelMatrix)*worldOffset;',
+          '#include <begin_vertex>\n paneUV=uv; localPos=position; worldOffset=position;\n#ifdef USE_INSTANCING\n worldOffset=mat3(instanceMatrix)*worldOffset;\n#endif\n worldOffset=mat3(modelMatrix)*worldOffset;',
         );
       shader.uniforms.bodyProbe = probe;
       shader.uniforms.probeWeight = weight;
       shader.uniforms.streetLight={value:streets};
       shader.fragmentShader =
-        'uniform samplerCube bodyProbe; uniform float probeWeight; uniform sampler2D streetLight; varying vec3 worldOffset; varying vec3 localPos;\n' +
+        'uniform samplerCube bodyProbe; uniform float probeWeight; uniform sampler2D streetLight; varying vec3 worldOffset; varying vec3 localPos; varying vec2 paneUV;\n' +
         shader.fragmentShader.replace('#include <opaque_fragment>', `
    float h=localPos.y;
    float edge=1.-abs(dot(normal,normalize(vViewPosition)));
@@ -356,12 +370,33 @@ export function truck(w) {
    if(probeWeight>0.) street=mix(street,textureCube(bodyProbe,dir,0.65).rgb,probeWeight);
    edge=clamp(edge,0.,1.);
    ${material===glazing ? `
-   float skyBand=smoothstep(1.49,1.69,h);
-   float rearTint=smoothstep(-.34,-.24,localPos.z);
+   // Use the actual pane boundary so tint and ceramic masking follow the curved glass.
+   bool windscreen=paneUV.x>1.5;
+   bool backlight=localPos.z>.70;
+   float rearTint=step(-.278,localPos.z);
+   float skyBand=windscreen ? smoothstep(.78,1.,paneUV.y) : 0.;
    float fresnel=pow(edge,4.);
    outgoingLight=outgoingLight*.12+street*(.19+.52*fresnel+.09*edge);
    outgoingLight*=mix(vec3(1.),vec3(.48,.66,.78),skyBand);
    diffuseColor.a=.51+.16*rearTint+.24*edge+.08*skyBand;
+   vec2 pane=paneUV-vec2(windscreen ? 2. : 0.,0.);
+   vec2 rim=min(pane,1.-pane);
+   vec2 width=(windscreen || backlight) ? vec2(.027,.067) : vec2(.014,.036);
+   vec2 d=rim/width;
+   float border=min(d.x,d.y);
+   float aa=max(.01,fwidth(border)*.55);
+   float seal=1.-smoothstep(1.-aa,1.+aa,border);
+   outgoingLight=mix(outgoingLight,vec3(.006,.009,.013)+street*.075,seal);
+   diffuseColor.a=mix(min(diffuseColor.a,1.),1.,seal);
+   // Antialiased rear defroster traces. Fade when the pitch becomes subpixel.
+   float row=paneUV.y*9.;
+   float pixel=max(fwidth(row),.001);
+   float wire=1.-smoothstep(.018,.018+pixel*.65,abs(fract(row+.5)-.5));
+   if(backlight){
+     wire*=min(1.,.042/pixel)*(1.-smoothstep(.25,.55,pixel))*(1.-seal);
+     outgoingLight=mix(outgoingLight,vec3(.085,.038,.019),wire);
+     diffuseColor.a=mix(diffuseColor.a,1.,wire);
+   }
    ` : material===chrome ? `
    outgoingLight=outgoingLight*.56+street*(.54+.34*edge);
    ` : `

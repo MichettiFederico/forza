@@ -21,18 +21,20 @@ export function shell({ box, body, blue, black, env, chrome, mesh }) {
     const wind=a.z < -1 && a.x !== b.x;
     const side=a.x===b.x;
     const pos=[],uv=[],idx=[];
+    const columns=side ? 10 : 20;
     for(let j=0;j<=8;j++){
       const v=j/8;
       const left=a.clone().lerp(d,v), right=b.clone().lerp(c,v);
-      for(let i=0;i<=20;i++){
-        const u=i/20, point=left.clone().lerp(right,u);
+      for(let i=0;i<=columns;i++){
+        const u=i/columns, point=left.clone().lerp(right,u);
         const crown=4*u*(1-u)*4*v*(1-v);
-        if(side) point.x+=Math.sign(a.x)*.017*crown;
+        if(side) point.x+=Math.sign(a.x)*.009*crown;
         else point.z+=(wind?-.047:.012)*crown;
         const k=pos.length/3;
         pos.push(point.x,point.y,point.z);
-        uv.push(u,v);
-        if(i&&j) idx.push(k-22,k-21,k,k-22,k,k-1);
+        // Store the windshield in the next UV tile to identify it after body forming.
+        uv.push(wind ? u+2 : u,v);
+        if(i&&j) idx.push(k-columns-2,k-columns-1,k,k-columns-2,k,k-1);
       }
     }
     const g=new T.BufferGeometry();
@@ -76,14 +78,23 @@ export function shell({ box, body, blue, black, env, chrome, mesh }) {
     box(0.925 * side, 1.175, -0.486, 0.014, 0.017, 2.54, chrome);
     box(0.87 * side, 1.67, -0.245, 0.065, 0.05, 1.902, black, 0.021);
     box(0.82 * side, 1.435, 0.713, 0.155, 0.55, 0.179, blue, 0.045);
-    box(0.883 * side, 1.439, -0.284, 0.055, 0.48, 0.118, black, 0.023);
+    // Two flush door frames with a recessed joint over the structural post.
+    box(.857*side,1.438,-.278,.059,.485,.109,black,.014);
+    for (const z of [-.31,-.246])
+      box(.888*side,1.438,z,.029,.476,.059,black,.006);
     pane([
       [x, 1.2, -1.756],
-      [x, 1.2, 0.69],
-      [x, 1.69, 0.69],
+      [x, 1.2, -.305],
+      [x, 1.69, -.305],
       [x, 1.69, -1.13],
     ]);
-    box(0.853 * side, 1.445, -1.459, 0.105, 0.103, 0.881, blue, 0.048).rotation.x = -0.664;
+    pane([
+      [x, 1.2, -.251],
+      [x, 1.2, .657],
+      [x, 1.69, .657],
+      [x, 1.69, -.251],
+    ]);
+    box(0.853 * side, 1.445, -1.459, 0.096, 0.094, 0.916, blue, 0.039).rotation.x = -0.664;
     box(0.802 * side, 1.44, -1.437, 0.038, 0.087, 0.841, black, 0.018).rotation.x = -0.664;
     box(0.43 * side, 1.246, -1.715, 0.761, 0.014, 0.025, black).rotation.y = side * 0.039;
     box(0.97 * side, 1.244, -1.21, 0.172, 0.071, 0.13, black, 0.03);

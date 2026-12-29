@@ -1,9 +1,9 @@
-# Sur 40 · Cristales y ópticas de la Amarok · 28 de diciembre de 2026
+# Sur 40 · Exterior de la Amarok · 29 de diciembre de 2026
 
-Base e2d5efc de main. Web y portátil de Windows x64.
+Base f39cc7d en main. El modelo del jugador y el de tránsito comparten las modificaciones.
 
-- Se modelaron caras curvas de los faros y pilotos que envuelven las esquinas. Usan el atlas local optics.webp con un material de respaldo durante la carga. Las bandas LED conservan el control de frenado. Las formas y los reflectores son una aproximación artística.
-- Se curvaron los vidrios con el perímetro fijo y se diferenciaron los tintes delantero y trasero. Los cromados reflejan el entorno con otro acabado. En inspección Ultra la captura del entorno subió de 192 a 384 píxeles por cara. En marcha se conserva el panorama aproximado.
-- Se ajustaron guardabarros, parrilla, espejos, manijas y molduras. Se añadieron discos de freno texturados, válvulas, bulones y una lona de caja con tensión y costuras.
-- Pruebas con node repo.mjs check, Chromium y SwiftShader en Linux. Comparación de frente, perfil, trasera y tránsito con tests/run.py exterior. Prueba del contenido del portátil con tests/portable.py. Compilación Go 1.24.1 y DEFLATE adicional con Zopfli.
-- Pendientes de validación en Windows nativo y GPU física. Revisar en futuras pasadas el espesor de los pilares y la correspondencia de las ópticas con el modelo de serie.
+- Se separaron los cristales laterales y los marcos de las puertas. El tinte cambia detrás del pilar central. Los bordes y las resistencias de la luneta siguen la curvatura de cada vidrio. Se conservan 1280 triángulos de vidrio antes de deformar la carrocería.
+- Se modelaron la barra curvada de la caja, los rieles del techo con sus apoyos y el enganche con bocha y argollas. Se ajustaron los emblemas.
+- Pruebas en Linux con Chromium 133 y SwiftShader. node repo.mjs check, control de simetría y normales de las ventanillas y comparación con tests/exterior.py en General Pinto de frente, atrás, perfil y tránsito.
+- Portátil Windows x64 con Go 1.24.1. tests/portable.py verificó teclado, funcionamiento local y cierre. Se cotejaron los 83 archivos con el paquete final recomprimido con Zopfli y se comprobó su inclusión en el ejecutable.
+- Pendientes de validación en Windows nativo y GPU física. Revisar la continuidad entre el capó, los guardabarros y la parte superior de los faros.

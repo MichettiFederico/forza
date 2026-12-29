@@ -250,7 +250,7 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     // Outer seals and the relief at the base of the window.
     part(0.909,1.208,-0.482,0.064,0.026,2.395,black,0.011);
     part(0.927,1.188,-0.482,0.022,0.011,2.398,chrome);
-    part(0.899,1.447,-0.286,0.024,0.469,0.012,graphite);
+    part(.894,1.439,-.278,.009,.455,.005,graphite);
     part(0.884,1.449,0.605,0.025,0.477,0.026,black);
     part(0.948,0.891,2.498,0.047,0.445,0.132,reflector,0.023);
     // Rear lens. Running light surrounds a dark central reflector.
@@ -288,7 +288,6 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     rail([side*.952,1.314,-1.314],[side*1.069,1.32,-1.314],.0055,white);
     rail([side*1.069,1.32,-1.314],[side*1.108,1.324,-1.299],.0055,white);
     rail([side*1.108,1.324,-1.299],[side*1.12,1.326,-1.261],.005,white);
-    rail([side*.935,1.21,-.263],[side*.901,1.666,-.263],.006,black);
     part(0.971,1.043,-1.332,0.013,0.07,0.193,black);
     for (const y of [1.029,1.054]) part(0.981,y,-1.332,0.01,0.008,0.15,chrome);
     rail([side*0.961,1.149,0.829],[side*0.961,1.149,2.491],0.009,chrome);
@@ -360,5 +359,14 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
   box(0,1.128,2.63,1.434,.034,.025,blue,.012);
   box(0,.324,2.554,.42,.111,.199,black,.034);
   box(0,.279,2.681,.091,.085,.182,graphite,.008);
-  box(0,.279,2.774,.068,.061,.004,black);
+  // Receiver collar, drawbar, safety chain loops and polished tow ball.
+  box(0,.279,2.756,.105,.098,.026,black,.009);
+  box(0,.28,2.785,.062,.052,.128,graphite,.008);
+  box(0,.307,2.823,.084,.019,.095,graphite,.009);
+  mesh(body,new T.CylinderGeometry(.022,.029,.017,16),chrome,0,.325,2.83);
+  mesh(body,new T.SphereGeometry(.025,16,12),chrome,0,.351,2.83);
+  for(const side of [-1,1]){
+    mesh(body,new T.TorusGeometry(.029,.007,8,18),graphite,.086*side,.278,2.637);
+    mesh(body,new T.CylinderGeometry(.011,.011,.017,12),chrome,.052*side,.279,2.707).rotation.z=Math.PI/2;
+  }
 }
