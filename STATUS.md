@@ -1,7 +1,8 @@
-# Sur 40 · Exterior de la Amarok · 28 de diciembre de 2026
+# Sur 40 · Circulación libre en Tandil · 28 de diciembre de 2026
 
-Base 5d6b3dc en main. Se conserva la edición web y portátil en Three.js y el trabajo separado en Unreal.
+Base 8a7fd44 en main. Web y portátil de Windows x64.
 
-- Referencia visual argentina V6 MY25 en docs/amarok.md. Se corrigieron sombras diagonales en la chapa, se modelaron las puertas y la caída del guardabarros delantero, se ajustaron parrilla, ópticas, emblemas, llantas y neumáticos. La pintura y los vidrios comparten un panorama con recursos del juego y las fachadas se agregan solo en mapas urbanos. Se mantienen las medidas de ruedas, los ejes y la transmisión.
-- Pruebas con node repo.mjs check (87 rutas), inspección exterior en Chromium con SwiftShader y comparación de vistas fijas. Ejecutable recompilado con Go 1.24.1. Se comprobó el código del ZIP integrado, el arranque local sin red, el teclado, el mapa, las cámaras, la marcha atrás y el cierre con tests/portable.py en Linux.
-- El panorama aproxima reflejos y no captura objetos vecinos en tiempo real. Faltan afinar las uniones del frente y la forma de los pasos de rueda, medir en GPU física y validar el ejecutable sin firma en Windows.
+- Se retiraron el rebote lateral por distancia a la calle y la reubicación automática lejos de la red vial. R conserva la recuperación voluntaria. El GPS mantiene el destino al circular por terreno abierto. Se limita el recorrido a la grilla de elevación.
+- La física toma cuatro muestras de suelo, reparte el agarre y la resistencia entre ejes y aplica un momento de giro durante la frenada con adherencia desigual. El cordón sigue la franja de hormigón de 14 cm y deja libres los cruces. La suspensión, las ruedas y la cámara comparten los datos de contacto. Los sectores cargados aportan volúmenes de choque para fachadas, troncos, postes, bancos y edificios destacados. Se delimitan las orillas con excepciones en caminos.
+- Pasaron node repo.mjs check y node tests/contact.mjs. En Chromium con SwiftShader se probó la salida desde General Pinto y RN 226 al pasto. Se recompiló Sur40.exe con Go 1.24.1 y se probó el paquete sin conexión con tests/portable.py en Linux.
+- Las dimensiones de choque y las superficies son aproximadas. La respuesta de los neumáticos no se calibró con mediciones de una Amarok. Falta revisar puntualmente las orillas y los cruces de caminos, y probar Windows nativo y GPU física.

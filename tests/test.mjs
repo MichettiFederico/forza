@@ -432,3 +432,66 @@ import { parking, resolveParking } from '../src/maps/parking.js';
   }
   console.log('OK: parking clearance, repeatable placement and collisions');
 }
+
+import { obstacle, resolveContact } from '../src/vehicle/contact.js';
+{
+  const p=createState();
+  p.track={ ...resolveMap(city), drive() {} };
+  reset(p);
+  const q=locate(-111,-47), {dx,ds,width}=q.e;
+  const across=d=>[q.x+ds*d,q.s-dx*d];
+  assert.equal(city.contact(...across(0)).nombre,'Asfalto');
+  assert.equal(city.contact(...across(width+1.8)).nombre,'Vereda');
+  assert.equal(city.contact(...across(width+5)).nombre,'Pasto');
+  assert(Math.abs(city.wheelRelief(...across(width+.13))-.14)<1e-5);
+  p.yaw=Math.atan2(ds,-dx);
+  [p.x,p.s]=across(0);
+  p.v=4;
+  p.keys.KeyW=true;
+  let front=0,rear=0;
+  for(let i=0;i<250;i++) {
+    step(p,1/120);
+    if(!front && p.terrainOffsets[0]>.1) front=i;
+    if(!rear && p.terrainOffsets[2]>.1) rear=i;
+  }
+  assert(front>0 && rear>front);
+  assert(p.v>0 && p.ground.nombre==='Pasto' && p.collisions===0);
+  assert((p.x-q.x)*ds-(p.s-q.s)*dx>12);
+  p.yaw+=Math.PI;
+  for(let i=0;i<300 && p.ground.nombre!=='Asfalto';i++) step(p,1/120);
+  assert.equal(p.ground.nombre,'Asfalto');
+  p.x=9000; p.s=7000; p.v=8;
+  city.constrain(p);
+  assert.deepEqual([p.x,p.s,p.v,p.street],[9000,7000,8,'Fuera de camino']);
+  recover(p,true);
+  assert(nearest(p.x,p.s).d<2 && p.v===0);
+  // Offset the impact far from the centre of a long facade.
+  const wall=obstacle(0,0,1,0,30,10);
+  Object.assign(p,{x:12,s:-7.5,yaw:0,v:7,lateral:2});
+  assert.equal(resolveContact(p,wall,true),'body');
+  assert(p.s<=-7.675 && p.v<=0 && p.lateral>0);
+  assert.equal(resolveContact(p,wall,true),undefined);
+  console.log('OK: curb axle sequence, grass, return, free terrain, recovery and glancing wall impact');
+}
+
+// Flat test strip with the same surfaces as Tandil, no traffic or gradient.
+function brakeRun(surface) {
+  const p=createState(), grass=city.contact(9000,7000);
+  p.track={...resolveMap(city),drive(){},gradient:()=>0,height:()=>0,
+    wheelRelief:()=>0,constrain(){},
+    contact:x=>surface==='grass'||(surface==='split'&&x>0)?grass:city.superficies[0]};
+  reset(p);
+  p.v=50/3.6;
+  p.s=p.x=p.yaw=0;
+  p.keys.KeyS=true;
+  p.options.abs=true;
+  for(let i=0;i<1200 && p.v>0;i++) step(p,1/120);
+  assert.equal(p.v,0);
+  return p;
+}
+{
+  const road=brakeRun('road'), mixed=brakeRun('split'), field=brakeRun('grass');
+  assert(road.s<mixed.s && mixed.s<field.s);
+  assert(road.yaw===0 && mixed.yaw<0 && field.yaw===0);
+  console.log('OK: 50 km/h braking on asphalt, split grip and grass');
+}

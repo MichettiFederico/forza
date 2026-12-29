@@ -160,7 +160,7 @@ export function createWorld(track) {
       grass,
       asphalt,
     };
-    return { ...helpers, ...district(helpers, track) };
+    return { ...helpers, urban:true, ...district(helpers, track) };
   }
   const [lane, shoulder] = surfaces.map((v) => v.hasta);
   const scenery = track.scenery?.({

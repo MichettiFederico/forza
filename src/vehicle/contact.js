@@ -74,10 +74,10 @@ function report(p,c,kind,impact) {
 // A vehicle on rails can exchange momentum only along its lane.
 export function resolveContact(p,c,parked=false) {
   const x=p.x-c.x,s=p.s-c.s;
-  if(x*x+s*s>36) return;
+  if(x*x+s*s>(c.solid?.radius2 ?? 36)) return;
   const ax=Math.sin(p.yaw),as=Math.cos(p.yaw);
   const bx=parked?c.dx:Math.sin(c.yaw),bs=parked?c.ds:Math.cos(c.yaw);
-  const b=parked?(c.hatch?compact:sedan):pickup;
+  const b=c.solid || (parked?(c.hatch?compact:sedan):pickup);
   const speed=parked?0:c.speed;
   const vx=ax*p.v+as*p.lateral-bx*speed,vs=as*p.v-ax*p.lateral-bs*speed;
   let contact=overlap(x,s,ax,as,pickup,bx,bs,b);
@@ -96,7 +96,7 @@ export function resolveContact(p,c,parked=false) {
     if(!parked) include(overlap(x+2.686*bx,s+2.686*bs,ax,as,pickup,bx,bs,hitch));
   }
   if(!contact) {
-    if(!mirrors(x,s,ax,as,bx,bs,b)) return;
+    if(c.solid || !mirrors(x,s,ax,as,bx,bs,b)) return;
     report(p,c,'mirror',Math.hypot(vx,vs));
     return 'mirror';
   }
@@ -132,4 +132,11 @@ export function resolveContact(p,c,parked=false) {
   }
   report(p,c,'body',approach);
   return 'body';
+}
+
+// An oriented obstacle uses the same normal impulse as a parked car.
+// Keep its broad phase large enough for walls longer than a vehicle.
+export function obstacle(x,s,dx,ds,length,width) {
+  const l=length/2, w=width/2;
+  return {x,s,dx,ds,solid:{l,w,end:0,edge:0,radius2:(Math.hypot(l,w)+3)**2}};
 }

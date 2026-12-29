@@ -335,12 +335,15 @@ export function truck(w) {
         const ripple = 0.0021 * sin(z * 2.3) + rough * (0.019 * sin(z * 4.5) + 0.009 * sin(z * 12.3));
         const ground = urban ? p.track.height(wheelX, z)
           : p.track.elevation ? p.track.elevation(wheelX, z) : pavement(z);
-        const h = clamp(ground - altitude + wz * rise - wx * bank, -0.14, 0.14) + ripple;
+        const index=(wz<0?0:2)+(wx<0?0:1);
+        const h = urban && p.terrainOffsets ? clamp(p.terrainOffsets[index],-.18,.18)
+          : clamp(ground - altitude + wz * rise - wx * bank, -0.14, 0.14) + ripple;
         w.position.y = tireRadius + h;
-        if (wz < 0) nose += h;
-        else back += h;
-        if (wx < 0) left += h;
-        else right += h;
+        const sprung=urban ? p.wheelTravel[index] : h;
+        if (wz < 0) nose += sprung;
+        else back += sprung;
+        if (wx < 0) left += sprung;
+        else right += sprung;
       }
       body.position.y = (nose + back) * 0.25 + heave;
       body.rotation.x = pitch + (nose - back) / (2 * wheelbase);

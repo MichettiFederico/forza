@@ -1,4 +1,4 @@
-import { tireRadius, wheelbase } from './dimensions.js';
+import { tireRadius, wheelbase, halfTrack, axles } from './dimensions.js';
 import { spawnTraffic, moveTraffic } from './traffic.js';
 import { clamp } from '../core/state.js';
 import { advanceAI } from './rival.js';
@@ -124,12 +124,21 @@ export function step(p, dt) {
   const delta = (p.steer * 0.54) / (1 + 0.009 * speed * speed);
   // Axle loads and a combined longitudinal/lateral friction budget.
   const front = clamp(0.55 - (p.accel * 0.68) / (9.81 * wheelbase), 0.32, 0.79);
-  const contact = (z) =>
-    t.urban
-      ? t.contact(p.x + sin(p.yaw) * z, p.s + cos(p.yaw) * z)
-      : t.surface(p.x + sin(p.yaw) * z - road(p.s + cos(p.yaw) * z));
-  const f = contact(1.4),
-    r = contact(-(wheelbase - 1.4));
+  const sn=sin(p.yaw), cs=cos(p.yaw);
+  function contact(z) {
+    if(!t.urban) return t.surface(p.x+sn*z-road(p.s+cs*z));
+    const x=p.x+sn*z, s=p.s+cs*z;
+    const left=t.contact(x-cs*halfTrack,s+sn*halfTrack);
+    const right=t.contact(x+cs*halfTrack,s-sn*halfTrack);
+    if(left===right) return left;
+    return {
+      agarre:(left.agarre+right.agarre)*.5,
+      pico:(left.pico+right.pico)*.5,
+      resistencia:(left.resistencia+right.resistencia)*.5,
+      split:(right.agarre-left.agarre)*.5,
+    };
+  }
+  const f=contact(-axles[0]), r=contact(-axles[1]);
   p.ground = t.urban ? t.contact(p.x, p.s) : t.surface(p.x - road(p.s));
   const gripF = axleGrip(front, f.agarre),
     gripR = axleGrip(1 - front, r.agarre);
@@ -164,7 +173,7 @@ export function step(p, dt) {
     : hand
       ? -sign(last) * gripR
       : drive;
-  const drag = p.ground.resistencia + 0.00075 * speed * speed;
+  const drag = front*f.resistencia+(1-front)*r.resistencia + 0.00075 * speed * speed;
   p.v +=
     (p.accel -
       (speed > 0.55
@@ -190,7 +199,10 @@ export function step(p, dt) {
   const ry = (tire(ar, r.pico) * gripR * reserveR * (hand ? 0.24 : 1)) / (1 + p.spin * 0.31);
   p.slip = ar;
   const low = clamp((speed - 3) / 5, 0, 1);
-  const yawAccel = (fy * 1.4 - ry * (wheelbase - 1.4)) / 2.55;
+  // Braking harder on the high-grip side yaws the pickup towards it.
+  const splitBrake=slowing ? -p.accel*halfTrack*
+    (front*(f.split||0)+(1-front)*(r.split||0))/(front*f.agarre+(1-front)*r.agarre) : 0;
+  const yawAccel = (fy * 1.4 - ry * (wheelbase - 1.4) + splitBrake) / 2.55;
   p.angular +=
     dt *
     (low * (yawAccel - p.angular * (o.stm && !hand ? 1.55 : 0.28)) +
@@ -254,6 +266,17 @@ export function step(p, dt) {
   // Sample terrain under each wheel; each damper reacts to its own contact height.
   const profile = t.elevation || t.height ? roadProfile(t, p.x, p.s, p.yaw) : null;
   const wheelOffsets = profile?.offsets ?? [0, 0, 0, 0];
+  // Budget part of the kinetic energy for climbing a raised lip. The
+  // damper dissipates the drop, and a slow crawl can still make progress.
+  if(t.urban && p.terrainOffsets) {
+    let rise=0;
+    for(let i=0;i<4;i++) {
+      const lift=max(0,wheelOffsets[i]-.035)-max(0,p.terrainOffsets[i]-.035);
+      rise+=max(0,lift)*(i<2?front:1-front)*.5;
+    }
+    p.v-=sign(p.v)*min(abs(p.v)*.35,dt*9,9.81*rise/max(1.5,abs(p.v)));
+  }
+  p.terrainOffsets=wheelOffsets;
   const suspension = wheelSuspensionStep(p.wheelTravel || [0, 0, 0, 0],
     p.wheelVelocity || [0, 0, 0, 0], wheelOffsets, dt);
   p.wheelTravel = suspension.travel;

@@ -14,7 +14,8 @@ export function updateCamera(cam, p, dt) {
   } = p;
   const { sin, cos, min, abs, PI } = Math,
     speed = abs(p.v) * 3.6;
-  const altitude = p.track.urban ? p.track.height(x, s) : (p.track.elevation ? p.track.elevation(x, s) : hill(s));
+  const lift=p.track.urban && p.wheelTravel ? p.wheelTravel.reduce((a,b)=>a+b,0)*.25 : 0;
+  const altitude = p.track.urban ? p.track.height(x, s)+lift : (p.track.elevation ? p.track.elevation(x, s) : hill(s));
   const damping = 1 - Math.exp(-dt * 11);
   look.pan += (look.tx - look.pan) * damping;
   look.tilt += (look.ty - look.tilt) * damping;

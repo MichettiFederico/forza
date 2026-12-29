@@ -65,7 +65,7 @@ export function nearby(x, s, r) {
       for (const e of grid.get(index(i, j)) || []) found.add(e);
   return [...found];
 }
-export function nearest(x, s, list = nearby(x, s, 22)) {
+export function nearest(x, s, list = nearby(x, s, 22), byMargin = false) {
   let best = null,
     d = Infinity;
   for (const e of list) {
@@ -73,8 +73,9 @@ export function nearest(x, s, list = nearby(x, s, 22)) {
     const px = e.a.x + u * e.dx,
       ps = e.a.s + u * e.ds,
       dd = (x - px) ** 2 + (s - ps) ** 2;
-    if (dd < d) {
-      d = dd;
+    const score=byMargin ? Math.sqrt(dd)-e.width : dd;
+    if (score < d) {
+      d = score;
       best = { e, x: px, s: ps, u, d: Math.sqrt(dd) };
     }
   }

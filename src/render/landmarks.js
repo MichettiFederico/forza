@@ -1,10 +1,11 @@
+import { obstacle } from '../vehicle/contact.js';
 import { reservoirReflection } from './reservoirReflection.js';
 import { ripples } from './ripples.js';
 import { atmosphere } from './atmosphere.js';
 import { height } from '../maps/network.js';
 // Facades are interpretations, oriented to the street grid. The XY coordinates
 // below are local metres, with north becoming negative Z in the renderer.
-export function landmarks(w, track, panorama) {
+export function landmarks(w, track, panorama, solids=[]) {
   const T = THREE,
     { scene, mesh, cube } = w;
   const stone = 0xe6c790,
@@ -16,6 +17,7 @@ export function landmarks(w, track, panorama) {
   const rock = new T.DodecahedronGeometry(0.5, 1);
   const groups = [];
   function site(x, s, yaw = 0) {
+    const east=x,north=s,dx=Math.cos(yaw),ds=Math.sin(yaw);
     const root = new T.Group();
     root.position.set(x, height(x, s), -s);
     root.rotation.y = yaw;
@@ -23,6 +25,8 @@ export function landmarks(w, track, panorama) {
     groups.push(root);
     scene.add(root);
     function add(x, y, z, a, b, c, col, shape = cube, angle = 0) {
+      if(y-b/2<1.6 && y+b/2>.45 && !angle && a<100 && c<100 && Math.min(a,c)>.12)
+        solids.push(obstacle(east+dx*x+ds*z,north+ds*x-dx*z,dx,ds,a,c));
       if (!parts.has(shape)) parts.set(shape, []);
       const o = new T.Object3D();
       o.position.set(x, y, z);

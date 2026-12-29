@@ -1,3 +1,4 @@
+import { obstacle } from '../vehicle/contact.js';
 import { shoreline } from './shore.js';
 import { streetLight } from './sunlight.js';
 import { atmosphere } from './atmosphere.js';
@@ -238,7 +239,21 @@ export function district(w, t) {
     sky.position.copy(c.position);
     sky.updateMatrixWorld(true);
   };
-  const animate = landmarks(w, t, panorama);
+  const fixed = [];
+  const animate = landmarks(w, t, panorama, fixed);
+  // Clip at the shoreline, except where a mapped road crosses the water.
+  for(const poly of t.areas) if(poly[0]===1) {
+    for(let i=1,j=poly.length-2;i<poly.length;j=i,i+=2) {
+      const dx=poly[i]-poly[j], ds=poly[i+1]-poly[j+1], len=Math.hypot(dx,ds);
+      const count=Math.ceil(len/4);
+      for(let k=0;k<count;k++) {
+        const u=(k+.5)/count, x=poly[j]+dx*u, s=poly[j+1]+ds*u;
+        const q=nearest(x,s);
+        if(!q || q.d>q.e.width+1)
+          fixed.push(obstacle(x,s,dx/len,ds/len,len/count,.15));
+      }
+    }
+  }
   const tileAreas = t.areas.map((p) => {
     const x = [],
       s = [];
@@ -283,7 +298,7 @@ export function district(w, t) {
       const y=height(x,s);
       return bank?bank(x,s,y,clearance):y;
     }
-    const parked = [], foundations = [];
+    const parked = [], foundations = [], solids = [];
     // Keep clusters on the far side of the walk. The individual leaves
     // share the grove mesh and follow the slope independently.
     function bed(x,s,dx,ds,scale) {
@@ -317,6 +332,8 @@ export function district(w, t) {
     let seed = (X * 7841 + Y * 3111 + 1000000) >>> 0;
     const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
     function tree(x, s, h, street=false) {
+      const trunk=Math.max(.19,h*.029);
+      solids.push(obstacle(x,s,1,0,trunk,trunk));
       trees.push([x, surfaceY(x, s) + 0.5 * h, -s, h, h, street]);
       shade.push([x, s, h * 0.42]);
       casters.push(['tree',x,s,h]);
@@ -404,6 +421,7 @@ export function district(w, t) {
             const x = ax + nx * (width + 1),
               s = as + ns * (width + 1),
               y = height(x, s);
+            solids.push(obstacle(x,s,dx,ds,.105,.105));
             casters.push(['lamp',x,s,7.4,-1.36*nx,-1.36*ns]);
             box(x, y + 3.7, s, 0.105, 7.5, 0.105, angle, 0x47505a);
             box(x - nx * 0.6, y + 7.4, s - ns * 0.6, 0.32, 0.15, 1.55, angle, 0xc6c8c1);
@@ -449,6 +467,7 @@ export function district(w, t) {
           // Benches on the grass side of the central square, facing the walk.
           const px=ax+nx*(width+4.25), ps=as+ns*(width+4.25);
           if (open && j%2===0 && Math.hypot(px-14,ps+71)<94 && clearance(px,ps)>3.5) {
+            solids.push(obstacle(px,ps,dx,ds,1.94,.48));
             const parts=[], y=height(px,ps);
             details.push({x:px,s:ps,parts});
             const piece=(u,v,z,w,t,d,color)=>parts.push(
@@ -496,6 +515,7 @@ export function district(w, t) {
           for (const k of [-1, 1])
             facade(cx + dx * k * len * 0.502, y, cs + ds * k * len * 0.502, k * ds, -k * dx, 10, h, id);
           facade(cx + nx * 5, y, cs + ns * 5, -dx * side, -ds * side, len, h, id);
+          solids.push(obstacle(cx,cs,dx,ds,len,10));
           foundations.push({cx,cs,dx,ds,len});
           shade.push([bx, bs, 7]);
           if (nx + ns > 0) casters.push(['wall',bx,bs,h-.5,dx*len/2,ds*len/2]);
@@ -656,7 +676,7 @@ export function district(w, t) {
       owned.push(sign, m, plane);
     }
     return {
-      group, details, casters,
+      group, details, casters, solids,
       release() {
         group.removeFromParent();
         for (const o of group.children) if (o.geometry?.attributes.offsetX) o.geometry.dispose();
@@ -678,8 +698,12 @@ export function district(w, t) {
     if(east===lastEast && north===lastNorth) return;
     lastEast=east;
     lastNorth=north;
+    // Refresh well beyond the 8 m cell so collisions persist at tile seams.
     const close=[];
+    const near=o=>(o.x-east)**2+(o.s-north)**2 < 55**2;
+    p.obstacles=fixed.filter(near);
     for(const tile of blocks.values()) {
+      for(const solid of tile.solids) if(near(solid)) p.obstacles.push(solid);
       for(const facade of tile.details) {
         const r2=(facade.x-east)**2+(facade.s-north)**2;
         if(r2<112**2) close.push({r2,parts:facade.parts});
