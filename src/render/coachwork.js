@@ -122,7 +122,7 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
   }
   // Shoulders, upper grille, trapezoidal air intake and the silver undertray.
   box(0, 0.745, -2.466, 1.918, 0.724, 0.344, blue, 0.102);
-  box(0, 1.112, -2.509, 1.81, 0.098, 0.184, blue, 0.048);
+
   box(0, 0.389, -2.502, 1.796, 0.096, 0.266, graphite, 0.044);
   panel([[-0.91,1.108],[0.91,1.108],[0.91,0.926],[0.722,0.814],
     [-0.722,0.814],[-0.91,0.926]], -2.64, 0.076, graphite, 0.012);
@@ -144,7 +144,9 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
   for(let k=-4;k<=4;k++) box(k*.129,.403,-2.686,.086,.017,.006,graphite);
   box(0,.732,-2.66,1.137,.038,.032,chrome,.01);
   box(0,1.113,-2.644,1.802,0.026,0.028,chrome,0.009);
-  box(0,1.098,-2.663,1.84,0.014,0.013,white);
+  // End the crossbar inside the inboard lens bezels, leaving one DRL per side.
+  box(0,1.098,-2.663,1.19,0.013,0.013,white);
+  for(const x of [-.592,.592]) box(x,1.099,-2.676,.019,.021,.028,graphite,.004);
   box(0,0.411,-2.602,1.432,0.074,0.127,chrome,0.033);
   box(0,0.599,-2.65,0.556,0.168,0.039,black,0.016);
   for (const side of [-1,1]) {
@@ -332,10 +334,8 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
            [.969,1.023],[.966,1.033]],blue);
       }
       if(start < -2){
-        // Sample the fillet into the headlamp instead of spanning the
-        // whole corner with a single triangle and a hard reflection.
-        stamping([[-2.55,1],[-2.49,1],[-2.43,1],[-2.37,1],[-2.31,1],
-          [-2.25,1],[-2.19,1],[-2.13,1],[-2.07,1],[-1.8,1],
+        // The hood now carries the front shoulders down to the arch.
+        stamping([[-1.77,.35],[-1.68,.66],[-1.6,.94],[-1.55,1],
           [end-.038,1],[end-.008,.98],[end-.002,0]],shoulder,blue);
         continue;
       }
@@ -345,10 +345,22 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
         stamping([[start+.004,0],[start+.025,.75],[start+.062,1],[end-.055,1],[end-.021,.75],[end-.004,0]],
           [[.961,.491],[.969,.52],[.98,.581],[.98,.596],[.975,.613],[.965,.643]],blue);
     }
-    // Edge of the hood and blade wipers with separate pivot arms.
-    rail([side*.824,1.159,-2.48],[side*.857,1.212,-1.746],.005,black);
-    rail([side*.41-.31,1.277,-1.702],[side*.41+.32,1.295,-1.679],.009,black);
-    rail([side*.41+.235,1.24,-1.765],[side*.41,1.283,-1.701],.011,graphite);
+    // Follow the crowned windshield with bowed blades, low pivots and clips.
+    const blade=t=>{
+      const x=side*.406+.635*t, y=1.311+.023*t;
+      const v=(y-1.194)/.506, crown=(1-(x/(.88-.056*v))**2)*4*v*(1-v);
+      return new T.Vector3(x,y,-1.787+.644*v-.047*crown-.009);
+    };
+    const path=new T.CatmullRomCurve3([-.5,-.25,0,.25,.5].map(blade));
+    mesh(body,new T.TubeGeometry(path,14,.008,6,false),black);
+    const pivot=[side*.406+.223,1.266,-1.694], tip=blade(0);
+    mesh(body,new T.CylinderGeometry(.018,.019,.025,12),graphite,...pivot);
+    rail(pivot,[tip.x,tip.y,tip.z-.011],.008,graphite);
+    box(tip.x,tip.y,tip.z-.009,.066,.018,.023,black,.006);
+    // Flush rings on the bumper and a washer cover below each projector.
+    mesh(body,new T.TorusGeometry(.014,.0024,6,20),graphite,side*.504,.786,-2.639).rotation.y=Math.PI;
+    box(side*.793,.801,-2.641,.107,.035,.012,graphite,.006);
+    box(side*.793,.801,-2.646,.102,.03,.009,blue,.004);
     for (const z of [-.64,.41])
       for(let k=0;k<12;k++) box(side*1.008,.425,z+.031*k-.185,.061,.006,.012,graphite);
     box(side*.863,.348,2.238,.115,.062,.55,black,.027);

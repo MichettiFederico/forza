@@ -61,18 +61,59 @@ export function truck(w) {
   const glazing = shell({ box, body, blue, black, env, chrome, mesh });
   const upholstery = seats({ texture, mesh, box, combineParts, chrome, black });
   body.add(upholstery);
-  // One continuous bonnet with stamped shoulders. The creases converge at the nose.
-  const hood = new T.BoxGeometry(1, 1, 1, 40, 1, 18);
-  const hp = hood.attributes.position;
-  for (let i = 0; i < hp.count; i++) {
-    const u = hp.getX(i) * 2, t = hp.getZ(i) + 0.5, a = abs(u);
-    const crest = Math.exp(-(((a - 0.64 - t * 0.14) / 0.095) ** 2));
-    const y = 1.18 - .028*Math.exp(-t*34) + 0.085 * t + (0.012 + 0.024*t) * crest - (0.044+.034*t) * a ** 6;
-    hp.setXYZ(i, u * (0.925 + t * 0.022), hp.getY(i) > 0 ? y : 1.066,
-      -2.638 + t * 1.053 + a ** 6 * 0.056);
+  // A single transverse profile controls the hood, folded edge and both
+  // fenders. The later body press wraps all three around the lamp corners.
+  const rows=[
+    // z, centre height, outside shoulder height, crease strength
+    [-2.632,1.105,1.068,0],[-2.655,1.128,1.091,.06],
+    [-2.656,1.14,1.105,.12],[-2.649,1.151,1.116,.24],
+    [-2.63,1.163,1.124,.42],[-2.59,1.173,1.134,.57],
+    [-2.53,1.183,1.144,.7],[-2.44,1.194,1.156,.82],
+    [-2.32,1.207,1.167,.91],[-2.18,1.222,1.178,.98],
+    [-2.04,1.236,1.186,1],[-1.9,1.25,1.19,1],
+    [-1.78,1.26,1.193,.94],[-1.69,1.266,1.195,.72],
+    [-1.605,1.269,1.196,.36],[-1.59,1.267,1.195,.25],
+    [-1.585,1.25,1.18,0],[-1.585,1.15,1.12,0],
+  ];
+  const skin=[],tex=[],faces=[],joints=[[],[]];
+  for (const [z,h,outer,strength] of rows) {
+    const t=clamp((z+2.65)/1.06,0,1);
+    const seam=.791+.077*t, ridge=.566+.139*t;
+    const xMax=.957+.022*Math.min(1,t*3)-.022*clamp((z+1.76)/.17,0,1);
+    const half=[];
+    for(let i=0;i<=32;i++){
+      const x=(seam-.012)*i/32;
+      const peak=Math.exp(-(((x-ridge)/.065)**2));
+      const valley=Math.exp(-(((x-ridge+.105)/.095)**2));
+      half.push([x,h-.012*(x/seam)**2+strength*(.021*peak-.006*valley)]);
+    }
+    // Recessed shut line and a radiused return below the headlight brow.
+    const y=h-.012, drop=y-outer;
+    half.push([seam-.004,y-.001],[seam-.0025,y-.006],
+      [seam+.0025,y-.006],[seam+.004,y-.002],[seam+.012,y-.0025]);
+    for(const f of [.35,.56,.73,.85,.94,.986,1]){
+      half.push([seam+(xMax-seam)*f,y-.003-(drop-.003)*f**2.5]);
+    }
+    half.push([xMax-.002,outer-.012],[xMax-.01,outer-.032],
+      [xMax-.018,outer-.091],[xMax-.03,outer-.135]);
+    const stride=2*half.length-1;
+    for(let i=1-half.length;i<half.length;i++){
+      const [x,height]=half[abs(i)];
+      const k=skin.length/3;
+      skin.push(Math.sign(i)*x,height,z);
+      tex.push(.5+.5*Math.sign(i)*x,t);
+      if(k>=stride && k%stride) faces.push(k-stride-1,k-1,k,k-stride-1,k,k-stride);
+    }
+    for(const [i,s] of [-1,1].entries()) joints[i].push(new T.Vector3(s*seam,y-.003,z));
   }
+  const hood=new T.BufferGeometry();
+  hood.setAttribute('position',new T.Float32BufferAttribute(skin,3));
+  hood.setAttribute('uv',new T.Float32BufferAttribute(tex,2));
+  hood.setIndex(faces);
   hood.computeVertexNormals();
-  mesh(body, hood, blue);
+  mesh(body,hood,blue);
+  for(const points of joints)
+    mesh(body,new T.TubeGeometry(new T.CatmullRomCurve3(points),64,.0025,6,false),black);
   box(0, 1.745, -0.22, 1.8, 0.126, 1.98, blue, 0.062);
   box(0, 1.21, 1.71, 1.83, 0.053, 1.76, black, 0.026);
   // Tensioned vinyl between the bed rails, with reinforced folded edges.
@@ -158,22 +199,26 @@ export function truck(w) {
       c.stroke();
     }
   });
-  const medallion = new T.MeshBasicMaterial({ map: badge, alphaTest: 0.5 });
-  for (let s of [-1, 1]) {
-    let o = mesh(
-      body,
-      plane,
-      medallion,
-      0,
-      s > 0 ? 0.875 : 0.95,
-      s > 0 ? 2.65 : -2.675,
-    );
-    o.rotation.y = s === 1 ? 0 : PI;
-    const size = s > 0 ? .163 : .203;
-    o.scale.setScalar(size);
-    mesh(body,new T.TorusGeometry(size*.456,.006,8,48),chrome,0,o.position.y,o.position.z+s*.001);
-    mesh(body,new T.CylinderGeometry(size*.49,size*.49,.025,48),black,
-      0,o.position.y,o.position.z-s*.014).rotation.x=PI/2;
+  // Raised, bevelled lettering shares the polished trim shader. Keep the
+  // small bitmap only on the wheel caps where the relief would be subpixel.
+  const enamel=new T.MeshPhysicalMaterial({color:0x060d16,roughness:.23,
+    metalness:.32,envMap:env,clearcoat:1});
+  for(const s of [-1,1]){
+    const y=s>0?.875:.95,z=s>0?2.65:-2.68,r=s>0?.0815:.102;
+    const letters=[
+      [[-.51,.79],[-.324,.85],[0,.194],[.324,.85],[.51,.79],[.091,.05],[-.091,.05]],
+      [[-.92,.332],[-.807,.493],[-.404,-.54],[-.088,-.05],[.088,-.05],
+       [.404,-.54],[.807,.493],[.92,.332],[.472,-.793],[.332,-.85],[0,-.313],
+       [-.332,-.85],[-.472,-.793]],
+    ];
+    mesh(body,new T.CylinderGeometry(r,r,.026,64),enamel,0,y,z-s*.013).rotation.x=PI/2;
+    mesh(body,new T.TorusGeometry(r*.93,r*.066,10,64),chrome,0,y,z+s*.002);
+    for(const points of letters){
+      const shape=new T.Shape(points.map(([x,v])=>new T.Vector2(r*x,r*v)));
+      const relief=new T.ExtrudeGeometry(shape,{depth:.005,bevelSize:.0015,
+        bevelThickness:.0016,bevelSegments:3});
+      mesh(body,relief,chrome,0,y,z).rotation.y=s<0?PI:0;
+    }
   }
   const wheels = wheelSets({ texture, box, mesh, body, car, black, blue, chrome, rubber, badge });
   function rail(a, b, r, m) {
@@ -305,6 +350,20 @@ export function truck(w) {
       shade.addColorStop(t,'rgba(16,23,32,'+a+')');
     c.fillStyle=shade;
     c.fillRect(0,270,1536,204);
+    // The landscape is a photograph, not a seamless panorama. Crossfade
+    // the last strip into the first before generating the mip chain.
+    const strip=document.createElement('canvas');
+    strip.width=112; strip.height=streets.image.height;
+    const join=strip.getContext('2d');
+    join.drawImage(streets.image,0,0,112,768,0,0,112,768);
+    join.globalCompositeOperation='destination-in';
+    const falloff=join.createLinearGradient(0,0,112,0);
+    falloff.addColorStop(0,'transparent');
+    falloff.addColorStop(1,'black');
+    join.fillStyle=falloff;
+    join.fillRect(0,0,112,768);
+    c.drawImage(strip,1424,0);
+    c.drawImage(streets.image,112,0,1424,768,0,0,1536,768);
     streets.needsUpdate=true;
   }
   skyline.onload=facades.onload=compose;
@@ -399,6 +458,10 @@ export function truck(w) {
    }
    ` : material===chrome ? `
    outgoingLight=outgoingLight*.56+street*(.54+.34*edge);
+   // Satin lettering retains a broad highlight even when facing the road.
+   vec2 badgeOffset=vec2(localPos.x,h-(localPos.z<0. ? .95 : .875));
+   if(abs(localPos.z)>2.64 && length(badgeOffset)<(localPos.z<0. ? .103 : .083))
+     outgoingLight+=vec3(.29,.32,.34)*(.9+badgeOffset.y*2.);
    ` : `
    float sidePanel=smoothstep(.86,.96,abs(localPos.x));
    float base=smoothstep(.35,1.16,h);

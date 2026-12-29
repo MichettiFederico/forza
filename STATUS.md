@@ -1,9 +1,9 @@
-# Sur 40 · Exterior de la Amarok · 29 de diciembre de 2026
+# Sur 40 · Frente de la Amarok · 29 de diciembre de 2026
 
-Base f39cc7d en main. El modelo del jugador y el de tránsito comparten las modificaciones.
+Base 55e164d de main. Web y portátil de Windows x64.
 
-- Se separaron los cristales laterales y los marcos de las puertas. El tinte cambia detrás del pilar central. Los bordes y las resistencias de la luneta siguen la curvatura de cada vidrio. Se conservan 1280 triángulos de vidrio antes de deformar la carrocería.
-- Se modelaron la barra curvada de la caja, los rieles del techo con sus apoyos y el enganche con bocha y argollas. Se ajustaron los emblemas.
-- Pruebas en Linux con Chromium 133 y SwiftShader. node repo.mjs check, control de simetría y normales de las ventanillas y comparación con tests/exterior.py en General Pinto de frente, atrás, perfil y tránsito.
-- Portátil Windows x64 con Go 1.24.1. tests/portable.py verificó teclado, funcionamiento local y cierre. Se cotejaron los 83 archivos con el paquete final recomprimido con Zopfli y se comprobó su inclusión en el ejecutable.
-- Pendientes de validación en Windows nativo y GPU física. Revisar la continuidad entre el capó, los guardabarros y la parte superior de los faros.
+- El capó y los guardabarros comparten perfiles transversales, rebordes y juntas. Se retiraron las piezas que atravesaban el frente. Los faros y la barra central tienen guías de luz separadas.
+- Se ajustaron los brazos y escobillas al parabrisas y se modelaron emblemas en relieve, tapas y sensores del paragolpes. La imagen usada para los reflejos en marcha tiene una transición entre extremos para evitar la línea vertical sobre el capó.
+- Chromium 133 con SwiftShader en Linux. Se compararon cuatro primeros planos con la nueva prueba bodywork y cuatro ángulos en General Pinto con exterior. El intento inicial de referencia superó los 300 segundos. La prueba ahora evita repetir el mismo render cuando el reloj y la vista quedan fijos.
+- node repo.mjs check verificó 89 rutas. Se recompiló Sur40.exe con Go 1.24.1 y DEFLATE adicional con Zopfli. Se comprobó el ZIP incrustado y el servidor de prueba entregó los 83 archivos sin diferencias de contenido.
+- Falta comprobar la apertura nativa en Windows y el rendimiento con GPU física. Todavía se percibe una transición abrupta en la base del pilar delantero y el borde inferior de los faros requiere ajuste.

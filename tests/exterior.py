@@ -15,7 +15,15 @@ with sync_playwright() as pw:
     page.on('console', lambda m: errors.append(m.text) if m.type=='error' else None)
     def instrument(route):
         response = route.fetch()
-        route.fulfill(response=response,body=response.text().replace(
+        # The clock is fixed. Draw each requested still once instead of
+        # continuously rendering the same Ultra frame on software GPUs.
+        source = response.text().replace('    render();', """
+    if(window.lastView!==p.inspect || window.takeStill){
+      render();
+      window.lastView=p.inspect;
+      window.takeStill=false;
+    }""")
+        route.fulfill(response=response,body=source.replace(
             'const p = createState();','const p = createState(); window.subject=p; window.hideTruck=()=>model.car.children.forEach(o=>o.visible=false);'))
     page.route('**/src/core/main.js*',instrument)
     page.add_init_script("""{
@@ -35,10 +43,12 @@ with sync_playwright() as pw:
     page.mouse.move(420,230)
     page.mouse.up()
     assert page.evaluate('Math.abs(subject.inspect.az - 2.51) > 0.1')
+    page.wait_for_load_state('networkidle')
     for name,az,el,r in [('front',2.51,0.10,5.45),('rear',-0.54,0.12,5.55),
                          ('side',1.57,0.02,5.45),('traffic',2.51,0.10,5.45)]:
         page.evaluate("""([name,az,el,radius])=>{
           const p=window.subject;
+          window.takeStill=true;
           document.body.classList.add('inspect');
           p.inspect={az,el:Math.atan(el),radius:radius*Math.hypot(1,el)};
           if(name==='traffic'){ window.hideTruck();
@@ -46,6 +56,7 @@ with sync_playwright() as pw:
           }
         }""",[name,az,el,r])
         page.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))")
+        assert page.evaluate("window.takeStill===false")
         assert not errors, errors[:2]
         page.screenshot(path=dest/('exterior-'+name+'.png'))
         print(name,flush=True)

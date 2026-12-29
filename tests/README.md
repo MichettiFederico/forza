@@ -18,3 +18,5 @@ Para Chromium instalá Playwright con `python -m pip install playwright` y `pyth
 Las capturas y los controles simulados no miden FPS ni sustituyen una prueba con un joystick físico.
 
 - `python tests/road_surface.py` comprueba dos cruces de la cuadrícula de detalle del pavimento en Chromium. Verifica que no se regenera el mapa dentro de una misma celda, compara la opacidad del área en común y exige el mismo dibujo al volver al punto inicial. Fuerza lectura frecuente para que Chromium no cambie de rasterizador en mitad de la comparación de píxeles.
+
+Con `python tests/run.py bodywork` se comprueban índices, atributos finitos y errores de WebGL del modelo real en un estudio aislado. Compará los cuatro primeros planos con la misma versión de Chromium. Para verificar los reflejos de la calle y el tránsito usá también `exterior`.

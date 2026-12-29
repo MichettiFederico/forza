@@ -11,7 +11,7 @@ class Silent(SimpleHTTPRequestHandler):
         pass
 
 parser = argparse.ArgumentParser()
-parser.add_argument("suite", nargs="?", choices=["roads", "exterior", "transmission", "start", "keyboard", "smoke", "wheel", "screens", "cabin", "waypoint", "all"], default="all")
+parser.add_argument("suite", nargs="?", choices=["roads", "exterior", "bodywork", "transmission", "start", "keyboard", "smoke", "wheel", "screens", "cabin", "waypoint", "all"], default="all")
 suite = parser.parse_args().suite
 with ThreadingHTTPServer(("127.0.0.1", 0), Silent) as server:
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -22,7 +22,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Silent) as server:
                 subprocess.run([sys.executable, root/"tests/screens.py", url,
                                 root/"artifacts", "roads"], check=True, timeout=240)
                 continue
-            capture = name in ("screens","cabin","waypoint","exterior")
+            capture = name in ("screens","cabin","waypoint","exterior","bodywork")
             script = name+".py" if capture else name+"_test.py"
             subprocess.run([sys.executable, root/"tests"/script, url,
                             *([root/"artifacts"] if capture else [])], check=True, timeout=300)

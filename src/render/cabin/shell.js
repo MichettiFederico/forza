@@ -96,7 +96,6 @@ export function shell({ box, body, blue, black, env, chrome, mesh }) {
     ]);
     box(0.853 * side, 1.445, -1.459, 0.096, 0.094, 0.916, blue, 0.039).rotation.x = -0.664;
     box(0.802 * side, 1.44, -1.437, 0.038, 0.087, 0.841, black, 0.018).rotation.x = -0.664;
-    box(0.43 * side, 1.246, -1.715, 0.761, 0.014, 0.025, black).rotation.y = side * 0.039;
     box(0.97 * side, 1.244, -1.21, 0.172, 0.071, 0.13, black, 0.03);
     box(1.024 * side, 1.308, -1.141, 0.202, 0.096, 0.021, chrome, 0.01);
   }
