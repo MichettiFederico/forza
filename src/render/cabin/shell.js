@@ -48,7 +48,7 @@ export function shell({ box, body, blue, black, env, chrome, mesh }) {
   // formed around the wheel openings in coachwork.js.
   box(0, 0.82, 0, 1.39, 0.55, 5.14, blue, 0.07);
   box(0, 1.013, -2.12, 1.83, 0.19, 0.94, blue, 0.055);
-  box(0, 1.027, 1.686, 1.87, 0.35, 1.858, blue, 0.055);
+  box(0, 1.069, 1.686, 1.87, 0.266, 1.858, blue, 0.055);
   // Remove the central region of the rear wall by building only its frame.
   box(0, 1.207, 0.764, 1.79, 0.108, 0.12, blue, 0.044);
   box(0, 1.677, 0.764, 1.745, 0.093, 0.118, blue, 0.033);
@@ -70,10 +70,10 @@ export function shell({ box, body, blue, black, env, chrome, mesh }) {
   box(0, 1.227, -1.747, 1.71, 0.038, 0.083, black, 0.015);
   for (const side of [-1, 1]) {
     const x = side * 0.874;
-    box(0.89 * side, 1.023, -0.47, 0.10, 0.355, 2.59, blue, 0.04);
+    box(0.89 * side, 1.062, -0.47, 0.10, 0.277, 2.59, blue, 0.04);
     box(0.81 * side, 1.103, -0.385, 0.04, 0.132, 2.34, black, 0.019);
     box(0.793 * side, 1.142, -0.385, 0.018, 0.015, 2.288, chrome);
-    box(0.827 * side, 1.044, -0.444, 0.069, 0.325, 2.46, black, 0.028);
+    box(0.827 * side, 1.066, -0.444, 0.069, 0.281, 2.46, black, 0.028);
     box(0.891 * side, 1.19, -0.486, 0.065, 0.042, 2.56, black, 0.017);
     box(0.925 * side, 1.175, -0.486, 0.014, 0.017, 2.54, chrome);
     box(0.87 * side, 1.67, -0.245, 0.065, 0.05, 1.902, black, 0.021);
@@ -97,7 +97,7 @@ export function shell({ box, body, blue, black, env, chrome, mesh }) {
     box(0.853 * side, 1.445, -1.459, 0.096, 0.094, 0.916, blue, 0.039).rotation.x = -0.664;
     box(0.802 * side, 1.44, -1.437, 0.038, 0.087, 0.841, black, 0.018).rotation.x = -0.664;
     box(0.97 * side, 1.244, -1.21, 0.172, 0.071, 0.13, black, 0.03);
-    box(1.024 * side, 1.308, -1.141, 0.202, 0.096, 0.021, chrome, 0.01);
+    box(1.016 * side, 1.33, -1.113, 0.207, 0.134, 0.016, chrome, 0.008);
   }
   return glazing;
 }

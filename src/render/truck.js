@@ -126,8 +126,28 @@ export function truck(w) {
     cv.setZ(i,tension+wrinkles);
   }
   cover.computeVertexNormals();
-  const vinyl=new T.MeshStandardMaterial({color:0x24252a,roughness:.56,
-    metalness:.03,envMap:env,envMapIntensity:.46});
+  // UV-locked vinyl grain, welded edge, stitching and contact shade
+  // beneath the roll bar. Use a private seed so scenery stays identical.
+  const weave=texture(1024,1024,c=>{
+    const pixels=c.createImageData(1024,1024);
+    let seed=41;
+    for(let j=0;j<1024;j++) for(let i=0;i<1024;i++){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const edge=Math.min(i,j,1023-i,1023-j);
+      const stitch=(i===17||i===1006) && j%7<5;
+      const grain=(seed>>>24)*.055+((j+i)%3===0 ? 3 : 0);
+      const shade=clamp(edge/49,0,1)*.22+.78;
+      const l=(33+grain+(stitch?42:0)+(edge===13?18:0))*shade;
+      const k=4*(i+1024*j);
+      pixels.data[k]=l;pixels.data[k+1]=l+1;pixels.data[k+2]=l+4;pixels.data[k+3]=255;
+    }
+    c.putImageData(pixels,0,0);
+    const shade=c.createLinearGradient(0,0,0,255);
+    shade.addColorStop(0,'#050918c0');shade.addColorStop(1,'#05091800');
+    c.fillStyle=shade;c.fillRect(0,0,1024,255);
+  });
+  const vinyl=new T.MeshStandardMaterial({map:weave,roughness:.83,
+    metalness:0,envMap:env,envMapIntensity:.19});
   mesh(body,cover,vinyl,0,1.239,1.705).rotation.x=-PI/2;
   for(const side of [-1,1]){
     rail([side*.878,1.244,.89],[side*.878,1.244,2.525],.008,rubber);
@@ -165,7 +185,31 @@ export function truck(w) {
     tag.scale.set(w, h, 1);
     return tag;
   }
-  label('A M A R O K', 0.83, 0.077, 0.675, 2.623, 'transparent', '#e5efff');
+  // Individual raised letters on the pressed tailgate recess.
+  const oval=(rx,ry)=>Array.from({length:24},(_,i)=>
+    [5+rx*cos(i*PI/12),5+ry*sin(i*PI/12)]);
+  const gateLetters={
+    A:[[[0,0],[3.8,10],[6.2,10],[10,0],[7.7,0],[6.9,2.25],[3.1,2.25],[2.3,0]],
+      [[3.7,4.2],[5,7.8],[6.3,4.2]]],
+    M:[[[0,0],[0,10],[2.4,10],[5,4.5],[7.6,10],[10,10],[10,0],
+      [8,0],[8,6.4],[5.75,1.6],[4.25,1.6],[2,6.4],[2,0]]],
+    R:[[[0,0],[0,10],[7,10],[9,9.3],[10,7.3],[9.6,5.2],[7.4,3.9],
+      [10,0],[7.4,0],[5.1,3.7],[2.2,3.7],[2.2,0]],
+      [[2.2,5.6],[6.7,5.6],[7.7,6.3],[7.7,7.4],[6.8,8.1],[2.2,8.1]]],
+    O:[oval(5,5),oval(2.9,3.15)],
+    K:[[[0,0],[0,10],[2.2,10],[2.2,5.55],[6.9,10],[9.8,10],
+      [5.35,5.8],[10,0],[7.25,0],[3.9,4.3],[2.2,2.8],[2.2,0]]],
+  };
+  for(const [i,char] of Array.from('AMAROK').entries()){
+    const [outline,hole]=gateLetters[char];
+    const path=points=>points.map(([x,y])=>new T.Vector2((x-5)*.008,(y-5)*.0056));
+    const shape=new T.Shape(path(outline));
+    if(hole) shape.holes.push(new T.Path(path(hole)));
+    const letter=new T.ExtrudeGeometry(shape,{depth:.004,bevelThickness:.001,
+      bevelSize:.00085,bevelSegments:2});
+    const x=(i-2.5)*.138;
+    mesh(body,letter,chrome,x,.684,2.619-.018*x*x).rotation.y=.036*x;
+  }
   label('V6', 0.48, 0.083, 0.675, 2.623, 'transparent', '#f6f7f9').position.x = -0.629;
   label('4MOTION', 0.213, 0.053, 0.675, 2.623, '#293741', '#eeeef3').position.x = 0.609;
   const v6 = label('V6',0.41,0.086,1.019,-2.674,'transparent','#e5efff');
@@ -275,6 +319,13 @@ export function truck(w) {
     g.addColorStop(1, '#0000');
     c.fillStyle = g;
     c.fillRect(0, 0, 128, 128);
+    // A broad underbody umbra and a smaller footprint under each tyre.
+    c.save();
+    c.translate(64+128*.22/3.95,64-128*.24/7.9);
+    c.filter='blur(10px)';
+    c.fillStyle='#070811bf';
+    c.beginPath();c.roundRect(-26,-37,52,74,8);c.fill();
+    c.restore();
     for (const {position:{x,z}} of wheels) {
       c.save();
       c.translate(64+128*(x+.22)/3.95,64+128*(z-.24)/7.9);
@@ -315,22 +366,32 @@ export function truck(w) {
     c.fillStyle = g;
     c.fillRect(0, 0, 96, 96);
   });
-  function lamps(vehicle) {
+  function lamps(vehicle, suspension) {
     const light = new T.SpriteMaterial({
       map: haloTex,
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
     });
-    for (const side of [-1, 1]) {
+    const pair = [-1,1].map(side=>{
       const lamp = new T.Sprite(light);
-      lamp.position.set(side * 0.857, 0.90, 2.685);
-      lamp.scale.set(0.50, 0.72, 1);
+      // Anchor just above the pressed lens, including its corner setback.
+      const x=.84, z=2.678-.21*(2.678-2.13)*(x-.27)**2;
+      const anchor=new T.Vector3(side*x,.918,z+.004);
+      lamp.position.copy(anchor);
+      lamp.scale.set(.258,.392,1);
       vehicle.add(lamp);
-    }
-    return light;
+      return {anchor,lamp};
+    });
+    return opacity=>{
+      light.opacity=opacity;
+      // Keep the glow off the shared traffic mesh. Cloned trucks have their
+      // own brake states and must never inherit the player's halo.
+      if(suspension) for(const {lamp,anchor} of pair)
+        lamp.position.copy(anchor).applyQuaternion(suspension.quaternion).add(suspension.position);
+    };
   }
-  const playerLight = lamps(car),
+  const playerLight = lamps(car,body),
     foeLight = lamps(opponent);
   // One shared, world-aligned reflection panorama. Retain the filtered
   // environment for broad lighting and add sharper detail in the clear coat.
@@ -458,6 +519,8 @@ export function truck(w) {
    }
    ` : material===chrome ? `
    outgoingLight=outgoingLight*.56+street*(.54+.34*edge);
+   if(localPos.z>2.60 && abs(localPos.x)<.40 && h>.65 && h<.72)
+     outgoingLight+=vec3(.27,.29,.31);
    // Satin lettering retains a broad highlight even when facing the road.
    vec2 badgeOffset=vec2(localPos.x,h-(localPos.z<0. ? .95 : .875));
    if(abs(localPos.z)>2.64 && length(badgeOffset)<(localPos.z<0. ? .103 : .083))
@@ -468,7 +531,21 @@ export function truck(w) {
    float sill=1.-.38*exp(-abs(h-.46)*12.);
    float recess=1.-.21*exp(-abs(h-1.208)*35.);
    outgoingLight*=(.50+.54*base)*sill*recess;
-   outgoingLight+=street*(.105+.70*pow(edge,3.))*(.42+.58*base);
+   // Keep a broad sky reflection on vertical panels at normal incidence.
+   float shoulder=smoothstep(.57,1.12,h);
+   float paintFresnel=.078+.062*shoulder+.59*pow(edge,3.);
+   outgoingLight+=street*paintFresnel*(.44+.56*base);
+   float panelDepth=abs(localPos.x);
+   float door=1.-smoothstep(.88,.94,abs(localPos.z+.21));
+   float lipShade=exp(-abs(h-.59)*22.);
+   outgoingLight*=1.-.23*lipShade*door*sidePanel;
+   float tail=smoothstep(2.54,2.61,localPos.z);
+   float grip=1.-smoothstep(.118,.154,abs(localPos.x));
+   float bedShade=exp(-abs(h-1.17)*17.);
+   outgoingLight*=1.-tail*(.32*bedShade+.43*grip*exp(-abs(h-1.04)*26.));
+   float arch=min(abs(localPos.z+1.64),abs(localPos.z-1.457));
+   float recessDepth=1.-smoothstep(.956,.99,panelDepth);
+   outgoingLight*=1.-.34*sidePanel*recessDepth*(1.-smoothstep(.5,.57,arch))*(1.-smoothstep(.83,.99,h));
    outgoingLight+=sidePanel*vec3(.022,.038,.054)*exp(-abs(h-1.114)*43.);
    `}
    #include <opaque_fragment>
@@ -536,8 +613,8 @@ export function truck(w) {
     }
 
     wheelContact();
-    playerLight.opacity = braking ? 0.84 : 0.19;
-    foeLight.opacity = foeSpeed > 25 ? 0.77 : 0.33;
+    playerLight(braking ? .44 : .025);
+    foeLight(foeSpeed > 25 ? .44 : .025);
     led.color.set(braking ? 0xff5031 : 0xe90c1b);
 
     opponent.visible = p.racing && abs(foe - s) < 280;

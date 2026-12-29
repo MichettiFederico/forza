@@ -26,10 +26,10 @@ export function wheelSets({ texture, box, mesh, body, car, black, blue, chrome, 
       }
     }
   });
-  const rotor=new T.MeshBasicMaterial({map:rotorMap,color:0xb6b7ba});
+  const rotor=new T.MeshBasicMaterial({map:rotorMap,color:0x83858a});
   // Disk projection keeps the lettering rigid as the wheel turns.
   const sidewall = texture(768,768,c=>{
-    c.fillStyle='#303035';
+    c.fillStyle='#36363a';
     c.fillRect(0,0,768,768);
     c.translate(384,384);
     for (let j=0;j<144;j++) {
@@ -61,42 +61,80 @@ export function wheelSets({ texture, box, mesh, body, car, black, blue, chrome, 
   });
   const casing = new T.MeshStandardMaterial({map:sidewall,roughness:.8});
   casing.userData.casing = true;
+  // Use wheel-local coordinates for the moving tread and world height
+  // for the stationary shadow underneath the arch.
+  casing.onBeforeCompile=shader=>{
+    const vary='varying vec3 tyrePoint; varying float hubHeight;\n';
+    shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      tyrePoint=position.yxz;
+      hubHeight=(mat3(modelMatrix)*position).y;
+    `);
+    shader.fragmentShader=vary+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float lateral=abs(tyrePoint.x);
+      float theta=atan(tyrePoint.y,tyrePoint.z);
+      float lane=abs(lateral-.06);
+      float pitch=theta*10.185916+lane*5.8;
+      float dist=abs(fract(pitch)-.5);
+      float dx=min(.5,fwidth(pitch));
+      float groove=1.-smoothstep(.04,.085+dx*.5,dist);
+      float rib=smoothstep(.017,.026,lane);
+      float channel=1.-smoothstep(.002,.007,min(abs(lateral-.084),abs(lateral-.036)));
+      float tread=1.-smoothstep(.097,.119,lateral);
+      float cut=(.34+.51*rib)*groove*(1.-smoothstep(.22,.5,dx));
+      float height=clamp(hubHeight/.382,-1.,1.);
+      float shade=1.-.73*smoothstep(.05,.96,height)-.43*smoothstep(.65,1.,-height);
+      outgoingLight=mix(outgoingLight,vec3(.032,.033,.035)*(1.-cut)*(1.-.83*channel),tread);
+      outgoingLight*=shade;
+      #include <opaque_fragment>
+    `);
+  };
   const alloy = new T.MeshStandardMaterial({
-    color: 0xe3e6e7, envMap: chrome.envMap, metalness: 0.64, roughness: 0.28,
+    color: 0xe5e8eb, envMap: chrome.envMap, metalness: 0.64, roughness: 0.28,
   });
   const graphite = new T.MeshStandardMaterial({
-    color:0x535960,metalness:.72,roughness:.31,envMap:chrome.envMap,
+    color:0x17191e,metalness:.52,roughness:.23,envMap:chrome.envMap,
   });
-  // Machined Y-spoke face over a wider recessed gunmetal casting.
+  // Dark load-bearing arms with a separate machined facet at the tip.
+  // Leave the bolt circle exposed instead of overlapping the spoke roots.
   function fork(d, inset) {
-    const w=inset ? .016 : .006;
-    const points=[[.061,-.019-w],[.124,-.01-w],[.208,.026-w],[.225,.031-w],
-      [.224,.049+w],[.19,.04+w],[.115,.014+w],[.069,.015+w]];
+    const points=inset
+      ? [[.066,.001],[.142,.002],[.203,.017],[.222,.039],[.202,.095],
+         [.174,.11],[.158,.074],[.115,.043],[.066,.028]]
+      : [[.143,.004],[.202,.025],[.214,.042],[.197,.087],
+         [.179,.099],[.179,.055],[.15,.033]];
     const shape=new T.Shape(points.map(([r,t])=>new T.Vector2(r,t*d)));
-    return new T.ExtrudeGeometry(shape,{depth:inset ? .021 : .005,
-      bevelSize:.0015,bevelThickness:.0015,bevelSegments:1});
+    const g=new T.ExtrudeGeometry(shape,{depth:inset ? .018 : .004,
+      bevelSize:.0016,bevelThickness:.0015,bevelSegments:2});
+    const pos=g.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const r=Math.hypot(pos.getX(i),pos.getY(i));
+      pos.setZ(i,pos.getZ(i)+.009*Math.sin((r-.066)*18));
+    }
+    g.computeVertexNormals();
+    return g;
   }
   const faces=[-1,1].flatMap(d=>[fork(d,true),fork(d,false)]);
   const hub = new T.MeshBasicMaterial({ map: badge });
   for (const s of [-1, 1]) {
     box(0.923 * s, 1.225, 1.69, 0.07, 0.08, 1.82, blue, 0.034);
     box(0.84 * s, 1.482, 0.673, 0.156, 0.6, 0.2, blue, 0.07);
-    box(1.011 * s, 1.31, -1.23, 0.224, 0.158, 0.166, black, 0.067);
-    box(1.011 * s, 1.361, -1.235, 0.224, 0.077, 0.167, chrome, 0.038);
+    box(1.016 * s, 1.332, -1.23, .252, .188, .227, black, .078);
+    box(1.016 * s, 1.376, -1.239, .252, .111, .221, chrome, .055);
     for (const z of axles) {
       const wheel = new T.Group();
       wheel.position.set(halfTrack * s, tireRadius, z);
       car.add(wheel);
       wheels.push(wheel);
       // Revolve the tyre section, including shoulder radii and tread channels.
-      const section = [[0.22,-0.111],[0.298,-0.127],[0.352,-0.12],[0.377,-0.098]];
+      const section = [[.22,-.111],[.298,-.127],[.352,-.12],[.37,-.111],[.377,-.098]];
       for (const y of [-0.084,-0.036,0.036,0.084])
         section.push([tireRadius,y-0.006],[tireRadius-0.009,y],[tireRadius,y+0.006]);
-      section.push([0.377,0.098],[0.352,0.12],[0.299,tireWidth/2],[0.24,0.114],[0.22,0.111]);
+      section.push([.377,.098],[.372,.108],[.363,.116],[.346,.122],[.327,.126],[.299,tireWidth/2],[.265,.125],[.246,.12],[.24,.114],[.22,.111]);
       const tire = new T.LatheGeometry(section.map(([r,y])=>new T.Vector2(r,y)),56);
       const {position,uv}=tire.attributes;
       for(let k=0;k<position.count;k++)
-        uv.setXY(k,.5-position.getZ(k)/(2*tireRadius),.5+position.getX(k)/(2*tireRadius));
+        uv.setXY(k,.5-s*position.getZ(k)/(2*tireRadius),.5-s*position.getX(k)/(2*tireRadius));
       mesh(wheel,tire,casing).rotation.z = -s*PI/2;
       const disc = (r,depth,x,m) => {
         mesh(wheel,new T.CylinderGeometry(r,r,depth,40),m,s*x).rotation.z = PI/2;
@@ -106,23 +144,16 @@ export function wheelSets({ texture, box, mesh, body, car, black, blue, chrome, 
       mesh(wheel,new T.CircleGeometry(.181,56),rotor,s*.113).rotation.y=s*PI/2;
       for(const r of [.106,.178])
         mesh(wheel,new T.TorusGeometry(r,.0015,4,40),graphite,s*.114).rotation.y=PI/2;
-      for(let k=0;k<48;k++){
-        const a=2*PI*k/48;
-        for(const d of [-1,1]){
-          const tread=box(s*d*.063,.378*cos(a),.378*sin(a),.04,.006,.036,rubber,0,wheel);
-          tread.rotation.set(a,d*.23,0);
-        }
-      }
       disc(.102,.012,.11,graphite);
       disc(0.095,0.01,0.113,rubber);
-      disc(0.076,0.035,0.115,alloy);
-      for (const [r,t,x,m] of [[rimRadius,0.009,0.116,alloy],[0.251,0.003,0.12,black],
+      disc(.076,.035,.115,graphite);
+      for (const [r,t,x,m] of [[rimRadius,.009,.116,graphite],[.231,.002,.124,alloy],[0.251,0.003,0.12,black],
         [0.337,0.003,0.126,black],[0.362,0.003,0.117,black]])
         mesh(wheel,new T.TorusGeometry(r,t,6,48),m,s*x).rotation.y = PI/2;
       for (let i=0;i<5;i++) {
         const angle = i*2*PI/5;
         faces.forEach((geo,j)=>{
-          const face=mesh(wheel,geo,j%2?alloy:graphite,s*(j%2 ? .134 : .112));
+          const face=mesh(wheel,geo,j%2?alloy:graphite,s*(j%2 ? .135 : .115));
           face.rotation.set(angle+PI/2,s*PI/2,PI/2,'XYZ');
         });
         const lug = angle+PI/5;
@@ -131,7 +162,7 @@ export function wheelSets({ texture, box, mesh, body, car, black, blue, chrome, 
         mesh(wheel,new T.CylinderGeometry(.007,.007,.008,6),chrome,s*.14,y,z).rotation.z=PI/2;
       }
       function discBolt(y,z) {
-        mesh(wheel,new T.CylinderGeometry(0.01,0.01,0.009,6),black,s*0.133,y,z).rotation.z=PI/2;
+        mesh(wheel,new T.CylinderGeometry(0.013,0.013,0.009,12),black,s*0.133,y,z).rotation.z=PI/2;
       }
       // Short valve stem inset from the polished rim.
       mesh(wheel,new T.CylinderGeometry(.005,.006,.029,8),rubber,s*.135,.164,.119).rotation.z=PI/2;
