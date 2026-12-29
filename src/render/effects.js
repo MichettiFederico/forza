@@ -80,6 +80,7 @@ export function effects(w, vehicleModel, renderer, p) {
     const inside = view === 3 && !p.inspect;
     cockpit.hidden = !inside;
     car.visible = !inside;
+    vehicleModel.capture(renderer,p);
     document.body.classList.toggle('driving', inside);
     playerSpray(car, v, false);
     rivalSpray(opponent, foeSpeed, true);

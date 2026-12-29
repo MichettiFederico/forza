@@ -1,8 +1,42 @@
 import { axles, halfTrack, tireWidth, tireRadius, rimRadius } from '../vehicle/dimensions.js';
 
 const T = THREE, { PI, sin, cos } = Math;
-export function wheelSets({ box, mesh, body, car, black, blue, chrome, rubber, badge }) {
+export function wheelSets({ texture, box, mesh, body, car, black, blue, chrome, rubber, badge }) {
   const wheels = [];
+  // Disk projection keeps the lettering rigid as the wheel turns.
+  const sidewall = texture(768,768,c=>{
+    c.fillStyle='#303035';
+    c.fillRect(0,0,768,768);
+    c.translate(384,384);
+    for (let j=0;j<144;j++) {
+      c.rotate(PI/72);
+      c.fillStyle=j%2 ? '#404044' : '#27272b';
+      c.fillRect(-2,-367,5,19);
+    }
+    for (const r of [262,269,324,330,346]) {
+      c.beginPath();
+      c.arc(0,0,r,0,2*PI);
+      c.strokeStyle='#45454a';
+      c.lineWidth=3;
+      c.stroke();
+    }
+    c.textAlign='center';
+    c.font='900 34px sans-serif';
+    for(const [angle,label] of [[0,'ALL TERRAIN'],[PI,'255 / 60 R18']]){
+      c.save();
+      c.rotate(angle-(label.length-1)*.048);
+      for(const char of label){
+        c.fillStyle='#161619';
+        c.fillText(char,2,-280);
+        c.fillStyle='#555559';
+        c.fillText(char,0,-283);
+        c.rotate(.096);
+      }
+      c.restore();
+    }
+  });
+  const casing = new T.MeshStandardMaterial({map:sidewall,roughness:.8});
+  casing.userData.casing = true;
   const alloy = new T.MeshStandardMaterial({
     color: 0xe3e6e7, envMap: chrome.envMap, metalness: 0.64, roughness: 0.28,
   });
@@ -36,7 +70,10 @@ export function wheelSets({ box, mesh, body, car, black, blue, chrome, rubber, b
         section.push([tireRadius,y-0.006],[tireRadius-0.009,y],[tireRadius,y+0.006]);
       section.push([0.377,0.098],[0.352,0.12],[0.299,tireWidth/2],[0.24,0.114],[0.22,0.111]);
       const tire = new T.LatheGeometry(section.map(([r,y])=>new T.Vector2(r,y)),56);
-      mesh(wheel,tire,rubber).rotation.z = -s*PI/2;
+      const {position,uv}=tire.attributes;
+      for(let k=0;k<position.count;k++)
+        uv.setXY(k,.5-position.getZ(k)/(2*tireRadius),.5+position.getX(k)/(2*tireRadius));
+      mesh(wheel,tire,casing).rotation.z = -s*PI/2;
       const disc = (r,depth,x,m) => {
         mesh(wheel,new T.CylinderGeometry(r,r,depth,40),m,s*x).rotation.z = PI/2;
       };

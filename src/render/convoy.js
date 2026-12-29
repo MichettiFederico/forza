@@ -23,7 +23,7 @@ export function convoy(scene, model) {
     o.updateMatrix();
     const g = o.geometry,
       pt = new T.Vector3();
-    const color = o.material.color;
+    const color = o.material.userData.casing ? new T.Color(0x303035) : o.material.color;
     const paintKey = color.getHex() + ':';
     const precision = key === 'paint' || key === 'glass' ? 36 : 88;
     for (let i = 0; i < g.index.count; i++) {
@@ -68,7 +68,7 @@ export function convoy(scene, model) {
               : 'trim',
     );
   }
-  for (const o of wheels[0].children) if (o.isMesh && !o.material.map && o.geometry.index) bake(o, 'tire');
+  for (const o of wheels[0].children) if (o.isMesh && (!o.material.map || o.material.userData.casing) && o.geometry.index) bake(o, 'tire');
   function add(key, g, material) {
     const object = new T.InstancedMesh(g, material, key === 'tire' ? 64 : 16);
     object.count = 0;
@@ -93,10 +93,36 @@ export function convoy(scene, model) {
     tint = new T.Color();
   // Removing a car must not repaint the following vehicles.
   const finishes = new WeakMap();
+  // Two close vehicles share the full player meshes, including the cabin.
+  // Clone before the player's suspension or camera can change their pose.
+  const near = Array.from({length:2}, () => {
+    const root = new T.Group(), finish = blue.clone(), stop = led.clone();
+    finish.onBeforeCompile = blue.onBeforeCompile;
+    const tires = wheels.map(o => o.clone());
+    root.add(body.clone(), ...tires, shadow.clone());
+    root.traverse(o => {
+      if (o.material === blue) o.material = finish;
+      if (o.material === led) o.material = stop;
+    });
+    root.visible = false;
+    scene.add(root);
+    return {root, finish, stop, tires};
+  });
   let nextFinish = 0;
   return (p) => {
     const { road, hill, slope, grade } = p.track;
     const range = [230, 150, 260, 350][p.options.quality];
+    near.forEach(({root}) => root.visible = false);
+    let first, second, d1 = [144,0,400,676][p.options.quality], d2 = d1;
+    for (const c of p.traffic) {
+      const dx = (p.track.urban ? c.x : road(c.s)+c.offset) - p.x;
+      const dist = dx*dx + (c.s-p.s)**2;
+      if (dist < d1) {
+        second = first; d2 = d1; first = c; d1 = dist;
+      } else if (dist < d2) {
+        second = c; d2 = dist;
+      }
+    }
     let count = 0;
     for (let i = 0; i < p.traffic.length && count < 16; i++) {
       const c = p.traffic[i],
@@ -121,10 +147,20 @@ export function convoy(scene, model) {
         );
       }
       if (!finishes.has(c)) finishes.set(c, paint[nextFinish++ % paint.length]);
+      if (c === first || c === second) {
+        const {root,finish,stop,tires} = near[c === first ? 0 : 1];
+        root.visible = true;
+        root.position.copy(vehicle.position);
+        root.quaternion.copy(vehicle.quaternion);
+        finish.color.set(finishes.get(c));
+        stop.color.set(c.braking ? 0xff6740 : 0xd20c16);
+        tires.forEach(o => o.rotation.x = c.angle);
+        continue;
+      }
       vehicle.updateMatrix();
       for (const { object, key } of batches) {
         if (key === 'tire') {
-          wheels.forEach((source, j) => {
+          near[0].tires.forEach((source, j) => {
             wheel.position.copy(source.position);
             wheel.rotation.set(c.angle, source.position.x > 0 ? Math.PI : 0, 0, 'XYZ');
             wheel.updateMatrix();

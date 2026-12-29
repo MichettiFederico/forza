@@ -35,6 +35,20 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     color: 0x93101c, roughness: 0.18, metalness: 0.28, envMap: chrome.envMap,
   });
   const glass = new T.MeshStandardMaterial({color:0x344759,metalness:.57,roughness:.09,envMap:chrome.envMap});
+  // Microprisms and silvered cups sit behind smoked outer lenses.
+  const lens = texture(512,256,c=>{
+    const g=c.createLinearGradient(0,0,0,256);
+    for(const [y,tone] of [[0,'#080d16'],[.2,'#566579'],[.46,'#0c1623'],
+        [.69,'#bfc9d2'],[.84,'#535e66'],[1,'#0e1116']]) g.addColorStop(y,tone);
+    c.fillStyle=g;
+    c.fillRect(0,0,512,256);
+    for(let i=0;i<512;i+=12){
+      c.fillStyle='#ffffff42';c.fillRect(i,0,3,256);
+      c.fillStyle='#00000055';c.fillRect(i+4,0,4,256);
+    }
+  });
+  const cups=new T.MeshBasicMaterial({map:lens});
+  const redLens=new T.MeshBasicMaterial({map:lens,color:0xba1720});
   // Shoulders, upper grille, trapezoidal air intake and the silver undertray.
   box(0, 0.745, -2.466, 1.918, 0.724, 0.344, blue, 0.102);
   box(0, 1.112, -2.509, 1.81, 0.098, 0.184, blue, 0.048);
@@ -55,7 +69,9 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
   box(0,0.952,-2.655,1.32,0.062,0.022,chrome,0.009);
   box(0,0.97,-2.668,1.31,0.008,0.004,white);
 
-  box(0,0.442,-2.66,1.276,0.014,0.014,chrome);
+  box(0,.408,-2.651,1.358,.072,.071,chrome,.022);
+  for(let k=-4;k<=4;k++) box(k*.129,.403,-2.686,.086,.017,.006,graphite);
+  box(0,.732,-2.66,1.137,.038,.032,chrome,.01);
   box(0,1.113,-2.644,1.802,0.026,0.028,chrome,0.009);
   box(0,1.098,-2.663,1.84,0.014,0.013,white);
   box(0,0.411,-2.602,1.432,0.074,0.127,chrome,0.033);
@@ -99,16 +115,36 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     for (const z of axles) {
       mesh(body, new T.CylinderGeometry(0.468,0.468,0.055,40), black,
         side * 0.72, 0.427, z).rotation.z = Math.PI / 2;
-      const lip = [[z-0.505,0.424],[z-0.504,0.596],[z-0.443,0.806],
-        [z-0.327,0.949],[z-0.249,0.986],[z+0.249,0.986],[z+0.327,0.949],
-        [z+0.443,0.806],[z+0.504,0.596],[z+0.505,0.424]];
-      for (let i=0;i<=24;i++) {
-        const a = Math.PI*i/24;
-        lip.push([z+0.45*Math.cos(a),0.422+0.448*Math.sin(a)]);
+      // The inner liner faces the tread, hiding the painted underside
+      // of the fender even at grazing angles on light-coloured trucks.
+      const liner = new T.LatheGeometry(
+        [.135,-.135].map(d=>new T.Vector2(.427,d)),40,0,Math.PI);
+      mesh(body,liner,black,side*.837,.422,z).rotation.z = Math.PI/2;
+      // Roll the lip outwards, then ease the stamping back into the doors.
+      // The round inner arch gradually squares off at the shoulder.
+      const profile = [[.927,.442,.445,1],[.982,.442,.445,1],
+        [.992,.452,.455,.96],[.994,.468,.483,.87],[.986,.494,.535,.74],
+        [.978,.501,.546,.72],[.957,.513,.560,.71],[.938,.54,.573,.71]];
+      const v=[], uv=[], indices=[], stride=profile.length;
+      for(let i=0;i<=48;i++) {
+        const a=Math.PI*i/48, c=Math.cos(a);
+        for (const [x,r,h,power] of profile) {
+          const k=v.length/3;
+          v.push(side*x,.422+h*Math.sin(a)**power,z-r*Math.sign(c)*Math.abs(c)**power);
+          uv.push(i/48,x);
+          if (i && k%stride) {
+            const j=k-stride;
+            if(side>0) indices.push(j-1,j,k,j-1,k,k-1);
+            else indices.push(j-1,k,j,j-1,k-1,k);
+          }
+        }
       }
-      const flare = panel(lip,0,0.055,blue,0.014);
-      flare.rotation.y = -Math.PI/2;
-      flare.position.x = side>0 ? 0.982 : -0.927;
+      const flare=new T.BufferGeometry();
+      flare.setAttribute('position',new T.Float32BufferAttribute(v,3));
+      flare.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      flare.setIndex(indices);
+      flare.computeVertexNormals();
+      mesh(body,flare,blue);
       mesh(body,new T.TorusGeometry(0.435,0.018,6,36,Math.PI),black,
         side*0.963,0.422,z).rotation.y = Math.PI/2;
     }
@@ -117,13 +153,15 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     // Wrap the projector casing around the front corner.
     part(0.899,1.003,-2.518,0.10,0.173,0.241,graphite,0.045);
     part(0.944,1.055,-2.51,0.01,0.025,0.119,chrome);
-    part(0.907,0.762,-2.482,0.077,0.297,0.196,blue,0.038);
+    part(.951,1.027,-2.504,.015,.089,.158,cups,.007);
+    part(.962,1.053,-2.495,.009,.013,.142,white);
+    part(.949,.945,-2.514,.016,.023,.142,chrome,.006);
     // LED eyebrow and the two reflector chambers behind the smoked housing.
     face([[0.545,1.098],[0.915,1.098],[0.915,0.945],[0.791,0.895],
       [0.637,0.927]],-2.658,0.047,black);
     for (const x of [0.707,0.842]) {
       part(x,1.014,-2.662,0.121,0.092,0.016,chrome,0.007);
-      part(x,1.014,-2.672,0.103,0.079,0.012,glass,0.005);
+      part(x,1.014,-2.672,0.112,0.081,0.012,cups,0.005);
       mesh(body,new T.TorusGeometry(.034,.0045,6,24),chrome,x*side,1.014,-2.68);
       mesh(body,new T.SphereGeometry(.03,20,12),glass,x*side,1.014,-2.682).scale.z=.45;
       part(x,1.017,-2.696,.038,.009,.004,white);
@@ -139,11 +177,15 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     part(0.876,0.951,-2.677,0.076,0.018,0.012,white).rotation.z=side*0.32;
     face([[0.739,0.736],[0.903,0.795],[0.903,0.489],[0.825,0.468]],
       -2.644,0.096,graphite,0.011);
-    for (let j=0;j<3;j++) {
-      const x=0.866-j*0.014,y=0.55+j*0.068;
-      part(x,y,-2.657,0.083,0.055,0.025,chrome,0.01);
-      part(x,y,-2.671,0.054,0.032,0.009,white);
-    }
+    face([[.533,.745],[.716,.739],[.809,.465],[.764,.412],
+      [.708,.58],[.642,.65]],-2.667,.034,chrome,.006);
+    face([[.746,.716],[.907,.758],[.896,.604],[.79,.596]],
+      -2.668,.032,black,.006);
+    part(.836,.662,-2.68,.117,.076,.022,chrome,.01);
+    part(.836,.662,-2.695,.099,.059,.014,glass,.006);
+    part(.836,.67,-2.705,.077,.012,.006,white);
+    for(let j=0;j<3;j++)
+      part(.853,.57-j*.032,-2.66,.083-j*.012,.009,.016,graphite);
     // Outer seals and the relief at the base of the window.
     part(0.909,1.208,-0.482,0.064,0.026,2.395,black,0.011);
     part(0.927,1.188,-0.482,0.022,0.011,2.398,chrome);
@@ -155,11 +197,11 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     part(0.847,0.896,2.627,0.201,0.459,0.044,reflector,0.02);
     part(0.847,0.9,2.651,0.174,0.414,0.016,graphite,0.007);
     part(0.847,0.899,2.661,0.155,0.245,0.014,reflector);
-    part(0.847,0.899,2.671,0.097,0.178,0.01,black);
+    part(0.847,0.899,2.671,0.111,0.184,0.01,redLens);
     for (const s of [-1,1]) {
-      part(0.847+s*0.067,0.899,2.676,0.013,0.226,0.012,led);
-      part(0.847,0.899+s*0.111,2.676,0.145,0.013,0.012,led);
-      part(0.847,0.899+s*0.152,2.665,0.152,0.032,0.012,s<0 ? chrome : reflector);
+      part(0.847+s*0.067,0.899,2.676,0.009,0.226,0.012,led);
+      part(0.847,0.899+s*0.111,2.676,0.145,0.009,0.012,led);
+      part(0.847,0.899+s*0.152,2.665,0.152,0.032,0.012,s<0 ? cups : redLens);
     }
     for (let i=0;i<8;i++) part(0.781+i*0.019,0.71,2.666,0.012,0.031,0.008,reflector);
     part(0.786,0.563,2.666,0.256,0.022,0.011,black);
@@ -240,10 +282,6 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
   // Petrol flap and pressed centre of tailgate.
   mesh(body,new T.TorusGeometry(.085,.004,6,40),graphite,-.978,1.045,2.148).rotation.y=Math.PI/2;
   mesh(body,new T.CylinderGeometry(.082,.082,.009,40),blue,-.978,1.045,2.148).rotation.z=Math.PI/2;
-  for(const side of [-1,1]){
-    rail([side*.682,.753,2.638],[side*.619,.808,2.639],.006,blue);
-    rail([side*.619,.808,2.639],[side*.19,.808,2.639],.006,blue);
-  }
   box(0,1.128,2.63,1.434,.034,.025,blue,.012);
   box(0,.324,2.554,.42,.111,.199,black,.034);
   box(0,.279,2.681,.091,.085,.182,graphite,.008);

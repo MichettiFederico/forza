@@ -62,14 +62,14 @@ export function truck(w) {
   const upholstery = seats({ texture, mesh, box, combineParts, chrome, black });
   body.add(upholstery);
   // One continuous bonnet with stamped shoulders. The creases converge at the nose.
-  const hood = new T.BoxGeometry(1, 1, 1, 40, 1, 10);
+  const hood = new T.BoxGeometry(1, 1, 1, 40, 1, 18);
   const hp = hood.attributes.position;
   for (let i = 0; i < hp.count; i++) {
     const u = hp.getX(i) * 2, t = hp.getZ(i) + 0.5, a = abs(u);
     const crest = Math.exp(-(((a - 0.64 - t * 0.14) / 0.095) ** 2));
-    const y = 1.18 + 0.085 * t + 0.037 * crest - 0.078 * a ** 6;
+    const y = 1.18 - .028*Math.exp(-t*34) + 0.085 * t + (0.012 + 0.024*t) * crest - (0.044+.034*t) * a ** 6;
     hp.setXYZ(i, u * (0.925 + t * 0.022), hp.getY(i) > 0 ? y : 1.066,
-      -2.615 + t * 1.03 + a ** 4 * 0.085);
+      -2.638 + t * 1.053 + a ** 6 * 0.056);
   }
   hood.computeVertexNormals();
   mesh(body, hood, blue);
@@ -79,7 +79,18 @@ export function truck(w) {
   box(0, 1.21, 1.71, 1.83, 0.053, 1.76, black, 0.026);
   for (let j = 0; j < 18; j++) box(0, 1.24, 0.91 + j * 0.095, 1.77, 0.009, 0.012, rubber);
   box(0, 1.17, 2.585, 1.86, 0.055, 0.09, black, 0.025);
-  box(0, 0.842, 2.602, 1.53, 0.565, 0.06, blue, 0.03);
+  // Bow the tailgate, pressing a recessed field around the lower badges.
+  const gate = new T.PlaneGeometry(1.53,.565,56,40);
+  const gv = gate.attributes.position;
+  for (let i=0;i<gv.count;i++) {
+    const x=gv.getX(i), y=gv.getY(i)+.842;
+    const border=Math.min(.699-abs(x),.81-y,.728-abs(x)*.55-y*.45);
+    const inset=.014*clamp((border+.01)/.028,0,1);
+    gv.setXYZ(i,x,y,2.635-.018*x*x-.06*(y-.887)**2-inset);
+  }
+  gate.computeVertexNormals();
+  mesh(body,gate,blue);
+  box(0,.842,2.578,1.53,.565,.06,blue,.024);
   box(0, 1.062, 2.638, 0.265, 0.092, 0.029, chrome, 0.014);
   box(0, 1.061, 2.653, 0.229, 0.064, 0.023, black, 0.011);
   box(0, 1.078, 2.667, 0.193, 0.018, 0.014, chrome, 0.006);
@@ -99,9 +110,9 @@ export function truck(w) {
     tag.scale.set(w, h, 1);
     return tag;
   }
-  label('A M A R O K', 0.83, 0.077, 0.675, 2.64, 'transparent', '#e5efff');
-  label('V6', 0.22, 0.062, 0.675, 2.64, 'transparent', '#f6f7f9').position.x = -0.629;
-  label('4MOTION', 0.155, 0.039, 0.675, 2.64, '#293741', '#eeeef3').position.x = 0.609;
+  label('A M A R O K', 0.83, 0.077, 0.675, 2.623, 'transparent', '#e5efff');
+  label('V6', 0.34, 0.073, 0.675, 2.623, 'transparent', '#f6f7f9').position.x = -0.629;
+  label('4MOTION', 0.19, 0.046, 0.675, 2.623, '#293741', '#eeeef3').position.x = 0.609;
   const v6 = label('V6',0.312,0.079,1.019,-2.674,'transparent','#e5efff');
   v6.position.x = 0.465;
   v6.rotation.y = PI;
@@ -150,7 +161,7 @@ export function truck(w) {
     mesh(body,new T.CylinderGeometry(size*.49,size*.49,.025,48),black,
       0,o.position.y,o.position.z-s*.014).rotation.x=PI/2;
   }
-  const wheels = wheelSets({ box, mesh, body, car, black, blue, chrome, rubber, badge });
+  const wheels = wheelSets({ texture, box, mesh, body, car, black, blue, chrome, rubber, badge });
   function rail(a, b, r, m) {
     const u = new T.Vector3(...a),
       v = new T.Vector3(...b),
@@ -181,13 +192,26 @@ export function truck(w) {
   pressBody(body);
   combineParts(body);
   wheels.forEach(combineParts);
-  const shadow = texture(128, 128, (c) => {
+  const shadow = texture(256, 256, (c) => {
+    c.scale(2,2);
     let g = c.createRadialGradient(64, 64, 20, 64, 64, 64);
     g.addColorStop(0, '#06050be8');
     g.addColorStop(0.59, '#070711bd');
     g.addColorStop(1, '#0000');
     c.fillStyle = g;
     c.fillRect(0, 0, 128, 128);
+    for (const {position:{x,z}} of wheels) {
+      c.save();
+      c.translate(64+128*(x+.22)/3.95,64+128*(z-.24)/7.9);
+      c.scale(12,8);
+      const contact=c.createRadialGradient(0,0,.16,0,0,1);
+      contact.addColorStop(0,'#020307fc');
+      contact.addColorStop(.45,'#020307b5');
+      contact.addColorStop(1,'#02030700');
+      c.fillStyle=contact;
+      c.fillRect(-1,-1,2,2);
+      c.restore();
+    }
   });
   let sh = mesh(
     car,
@@ -260,6 +284,38 @@ export function truck(w) {
     streets.dispose();
   });
   if(w.urban) facades.src=new URL('./tandil.webp',import.meta.url).href;
+  // Capture the actual surroundings once per inspection, never per frame.
+  const probe = {value:null}, weight = {value:0};
+  let camera;
+  function capture(renderer,p) {
+    weight.value = 0;
+    if (!p.inspect || p.options.quality < 2) {
+      probe.value = null;
+      return;
+    }
+    if (!camera) {
+      const target = new T.WebGLCubeRenderTarget(192, {
+        generateMipmaps:true, minFilter:T.LinearMipmapLinearFilter,
+      });
+      camera = new T.CubeCamera(.2,600,target);
+      blue.addEventListener('dispose', () => target.dispose());
+    }
+    if (!probe.value || camera.position.distanceToSquared(car.position) > 38) {
+      const visible = car.visible, old = renderer.getRenderTarget();
+      probe.value = null;
+      car.visible = false;
+      camera.position.copy(car.position);
+      camera.position.y += 1.25;
+      try {
+        camera.update(renderer,scene);
+        probe.value = camera.renderTarget.texture;
+      } finally {
+        car.visible = visible;
+        renderer.setRenderTarget(old);
+      }
+    }
+    weight.value = .87;
+  }
   function finishPaint(material) {
     material.onBeforeCompile = (shader) => {
       shader.vertexShader =
@@ -268,9 +324,11 @@ export function truck(w) {
           '#include <begin_vertex>',
           '#include <begin_vertex>\n localPos=position; worldOffset=position;\n#ifdef USE_INSTANCING\n worldOffset=mat3(instanceMatrix)*worldOffset;\n#endif\n worldOffset=mat3(modelMatrix)*worldOffset;',
         );
+      shader.uniforms.bodyProbe = probe;
+      shader.uniforms.probeWeight = weight;
       shader.uniforms.streetLight={value:streets};
       shader.fragmentShader =
-        'uniform sampler2D streetLight; varying vec3 worldOffset; varying vec3 localPos;\n' +
+        'uniform samplerCube bodyProbe; uniform float probeWeight; uniform sampler2D streetLight; varying vec3 worldOffset; varying vec3 localPos;\n' +
         shader.fragmentShader.replace('#include <opaque_fragment>', `
    float h=localPos.y;
    float edge=1.-abs(dot(normal,normalize(vViewPosition)));
@@ -279,14 +337,18 @@ export function truck(w) {
    dir=normalize(dir+worldOffset*.075);
    vec2 st=vec2(.5+atan(dir.x,-dir.z)*.159155,.5+asin(clamp(dir.y,-1.,1.))*.31831);
    vec3 street=texture2D(streetLight,st,1.05).rgb;
+   if(probeWeight>0.) street=mix(street,textureCube(bodyProbe,dir,0.65).rgb,probeWeight);
+   edge=clamp(edge,0.,1.);
    ${material===glazing ? `
-   outgoingLight=outgoingLight*.36+street*(.34+.44*edge);
-   diffuseColor.a=.51+.32*edge;
+   outgoingLight=outgoingLight*.21+street*(.32+.40*edge);
+   diffuseColor.a=.63+.28*edge;
    ` : `
    float sidePanel=smoothstep(.86,.96,abs(localPos.x));
    float base=smoothstep(.35,1.16,h);
-   outgoingLight*=.50+.54*base;
-   outgoingLight+=street*(.115+.52*pow(edge,3.))*(.42+.58*base);
+   float sill=1.-.38*exp(-abs(h-.46)*12.);
+   float recess=1.-.21*exp(-abs(h-1.208)*35.);
+   outgoingLight*=(.50+.54*base)*sill*recess;
+   outgoingLight+=street*(.155+.64*pow(edge,3.))*(.42+.58*base);
    outgoingLight+=sidePanel*vec3(.022,.038,.054)*exp(-abs(h-1.114)*43.);
    `}
    #include <opaque_fragment>
@@ -370,6 +432,7 @@ export function truck(w) {
     blue,
     led,
     wheels,
+    capture,
     shadow: sh,
     body,
     upholstery,

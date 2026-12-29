@@ -238,7 +238,7 @@ export function district(w, t) {
   sky.frustumCulled = false;
   sky.renderOrder = 8;
   sky.onBeforeRender = (_r, _s, c) => {
-    sky.position.copy(c.position);
+    sky.position.setFromMatrixPosition(c.matrixWorld);
     sky.updateMatrixWorld(true);
   };
   const fixed = [];
