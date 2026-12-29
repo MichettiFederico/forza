@@ -24,6 +24,7 @@ export const places = [
   ['Parque Norte', 723, 2430],
   ['La Elena', -3781, 198],
   ['Camino de los Pioneros', -173, -4019],
+  ['Pinto y Rodríguez', 55, 38],
 ];
 export function place(p, x, s, align = false) {
   const q = locate(x, s),

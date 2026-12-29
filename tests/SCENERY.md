@@ -44,3 +44,16 @@ En la escena de ciudad, ocultar el vehículo y mirar al punto destino con campo 
 | Belgrano | 6, −172, 1.68 | 60, −148, 7 |
 
 Ejecutar `node tests/scenery.mjs` para verificar ambos bordes circulares y el paso libre fuera de ellos.
+
+## Pinto y Rodríguez
+
+El [inventario patrimonial de Tandil](https://www.hcdtandil.gob.ar/download/1300/Patrimonio.pdf) ubica el Banco Comercial en la esquina norte, Pinto 602. La fachada representa el edificio histórico sin andamios. El [Ideal](https://baridealtandil.com/) está en Rodríguez 499 y se tomó como referencia el local [reabierto en 2025](https://www.eleco.com.ar/la-ciudad/abrio-el-nuevo-ideal-y-congrego-multitudes). El poste se inspira en los [nomencladores solares de Rodríguez](https://www.eleco.com.ar/la-ciudad/la-avenida-espana-y-calle-rodriguez-ya-cuentan-con-carteles-luminosos-ecologicos-provistos-con-luz-solar). Las proporciones, las vidrieras y los acabados son interpretaciones. El juego genera las texturas localmente.
+
+Misma configuración de cámara que en el centro histórico. Para ver el cruce en la cabina, abrir el mapa y viajar a «Pinto y Rodríguez».
+
+| Vista | Cámara este, norte, altura | Destino este, norte, altura |
+| --- | --- | --- |
+| Acceso por Pinto | 55, 36, 1.65 | 92, 60, 5 |
+| Banco | 78, 39, 1.76 | 94, 71, 7 |
+| Ideal | 76, 47, 1.65 | 104, 48, 4 |
+| Acceso por Rodríguez | 68, 96, 1.66 | 92, 48, 5 |

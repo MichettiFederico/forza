@@ -1,3 +1,4 @@
+import { pintoCorner } from './pinto.js';
 import { historicCentre, plazaDetails } from './centro.js';
 import { obstacle } from '../vehicle/contact.js';
 import { reservoirReflection } from './reservoirReflection.js';
@@ -96,6 +97,7 @@ export function landmarks(w, track, panorama, solids=[]) {
   }
   castle.finish();
   const owned=[];
+  pintoCorner({w,site,unit,height});
   historicCentre({site,unit,rock,w,owned});
   plazaDetails({site,unit,rock,owned,height,solids});
   for (const [x, s] of [

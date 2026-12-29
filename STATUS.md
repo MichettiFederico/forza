@@ -1,8 +1,8 @@
-# Sur 40 · Centro histórico de Tandil · 28 de diciembre de 2026
+# Sur 40 · Pinto y Rodríguez · 28 de diciembre de 2026
 
-Base 73ad8b5 de main. Versiones web y Windows x64.
+Base 54c052d de main. Ediciones web y portátil de Windows x64.
 
-- Se alinearon la Municipalidad y la parroquia con Belgrano a ambos lados de Fuerte Independencia. Se retiraron construcciones genéricas superpuestas. Las fachadas, la balconada del Palacio, la bandera, los campanarios y el rosetón se generan en src/render/centro.js.
-- Plaza Independencia incorpora una pirámide con placas, farolas de tres globos, dos fuentes, caminos y arbolado. Las medidas y el diseño del jardín son aproximaciones visuales. Se conservan los accesos del GPS y la conducción libre.
-- Se compararon cuatro vistas fijas antes y después y se inspeccionó la fuente este con Chromium y SwiftShader. Referencias y cámaras en tests/SCENERY.md. Pasaron node repo.mjs check, scenery, frontage, lighting y la prueba offline de tests/portable.py con el ejecutable regenerado por Go 1.24.1.
-- Pendientes la medición en Windows nativo y GPU física, contrastar dimensiones con levantamientos y modelar más frentes específicos de Pinto y Rodríguez. La mayor parte de la ciudad conserva edificios ilustrativos.
+- Se reemplazaron frentes genéricos del cruce por el Banco Comercial histórico de Pinto 602 y el Ideal de Rodríguez 499. Las ochavas tienen volúmenes de choque y proyección de sombra. Se agregó un poste con dos placas direccionales y se redujo el tamaño de los nomencladores genéricos.
+- El GPS tiene 18 destinos. En Chromium se comprobó que viajar a Pinto y Rodríguez coloca la camioneta sobre General Pinto, mirando hacia ambos locales, sin choque al aparecer. Se compararon cuatro cámaras fijas antes y después. Referencias y posiciones en tests/SCENERY.md.
+- Pasaron node repo.mjs check, scenery, frontage, lighting y la prueba offline de tests/portable.py con Go 1.24.1 y Chromium sobre SwiftShader en Linux. Pendientes Windows nativo y GPU física.
+- La esquina combina referencias históricas y recientes. No representa el avance de obra del Paseo del Banco. Los interiores, proporciones y materiales son ilustrativos. Las cuadras comerciales hacia 9 de Julio y el entorno del Dique todavía requieren trabajo específico.

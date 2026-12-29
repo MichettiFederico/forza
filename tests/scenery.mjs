@@ -152,3 +152,34 @@ import {resolveContact} from '../src/vehicle/contact.js';
   for(const g of owned)g.dispose();
   console.log('Plaza Independencia: both rims, outer walks and civic lots passed');
 }
+
+// Keep the custom lots out of both mapped carriageways and reserve both
+// corner entrances, including the first bay of each return.
+import {cornerPoint,cornerShadows,pintoLot} from '../src/render/pinto.js';
+import {locate} from '../src/maps/network.js';
+{
+  const [x,s]=cornerPoint(0,0);
+  assert.deepEqual([x,s],[88,54]);
+  const q=locate(x,s);
+  const junction=q.u===0?q.e.a:q.e.b;
+  const names=new Set(junction.links.map(({e})=>e.name));
+  assert(names.has('General Pinto') && names.has('General Rodríguez'));
+  for(let i=-40;i<=40;i++){
+    for(const offset of [-4.7,0,4.7]){
+      assert(!pintoLot(...cornerPoint(i,offset)));
+      assert(!pintoLot(...cornerPoint(offset,i)));
+    }
+  }
+  for(const side of [-1,1]){
+    for(const [u,v] of [[11,11],[20,9],[9,20]])
+      assert(pintoLot(...cornerPoint(u,side*v)));
+  }
+  const shadows=[];
+  cornerShadows(shadows);
+  assert.equal(shadows.length,5);
+  for(const [,a,b,h,dx,ds] of shadows){
+    assert(h>7 && Math.hypot(dx,ds)>2);
+    assert(locate(a,b).d>7);
+  }
+  console.log('Pinto / Rodríguez: mapped junction, lot clearance and five shadow edges passed');
+}

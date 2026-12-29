@@ -1,3 +1,4 @@
+import { pintoLot, cornerShadows } from './pinto.js';
 import { civicLot, clearWalk, point } from './centro.js';
 import { obstacle } from '../vehicle/contact.js';
 import { shoreline } from './shore.js';
@@ -325,6 +326,7 @@ export function district(w, t) {
       marks = [],
       shade = [],
       casters = [];
+    if(inTile(88,54)) cornerShadows(casters);
     if(inTile(14,-71)){
       casters.push(['wall',14,-71,15.3,.7,-.7]);
       for(const u of [-34,-12,12,34])for(const v of [-6,6])
@@ -338,7 +340,7 @@ export function district(w, t) {
     let seed = (X * 7841 + Y * 3111 + 1000000) >>> 0;
     const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
     function tree(x, s, h, street=false) {
-      if(clearWalk(x,s))return;
+      if(clearWalk(x,s) || pintoLot(x,s))return;
       const trunk=Math.max(.19,h*.029);
       solids.push(obstacle(x,s,1,0,trunk,trunk));
       trees.push([x, surfaceY(x, s) + 0.5 * h, -s, h, h, street]);
@@ -421,7 +423,7 @@ export function district(w, t) {
             bs = as + ns * (width + 3.1);
           const cx = bx + nx * 5,
             cs = bs + ns * 5;
-          if(civicLot(cx,cs)) continue;
+          if(civicLot(cx,cs) || pintoLot(cx,cs)) continue;
           const center = Math.hypot(cx, cs);
           const local = nearest(cx, cs, list);
           if (local.d < width + 6 || nearest(bx, bs, list).d < width + 2.5) continue;
@@ -529,7 +531,7 @@ export function district(w, t) {
           if (nx + ns > 0) casters.push(['wall',bx,bs,h-.5,dx*len/2,ds*len/2]);
         }
       }
-      if (inTile(a.x, a.s) && e.name && a.links.length >= 2 && e.len > 18) {
+      if (!(a.x===88 && a.s===54) && inTile(a.x, a.s) && e.name && a.links.length >= 2 && e.len > 18) {
         const x = a.x + ds * (width + 1.2) - dx * (width + 3.8),
           s = a.s - dx * (width + 1.2) - ds * (width + 3.8);
         const cross = a.links.find((l) => l.e.name && l.e.name !== e.name);
@@ -675,18 +677,18 @@ export function district(w, t) {
     }
     for (const [x, s, label, angle] of marks.slice(0, 9)) {
       const h = height(x, s);
-      const sign = texture(384, 74, (c) => {
-        c.fillStyle = '#183951';
-        c.fillRect(0, 0, 384, 74);
+      const sign = texture(384, 92, (c) => {
+        c.fillStyle = '#181c27';
+        c.beginPath();c.roundRect(0,0,384,92,14);c.fill();
         c.fillStyle = '#fff';
         c.textAlign = 'center';
         c.font = 'bold 41px Arial';
-        c.fillText(label, 192, 51, 363);
+        c.fillText(label.replace(/^General /,"Gral. "), 192, 60, 354);
       });
-      const m = new T.MeshBasicMaterial({ map: sign }),
-        plane = new T.PlaneGeometry(3.35, 0.64);
+      const m = new T.MeshBasicMaterial({ map: sign, alphaTest:.4 }),
+        plane = new T.PlaneGeometry(1.95, 0.47);
       mesh(group, plane, m, x, h + 3.12, -s).rotation.y = angle;
-      mesh(group, cube, solid, x, h + 1.4, -s).scale.set(0.07, 2.8, 0.07);
+      mesh(group, cube, solid, x, h + 1.45, -s).scale.set(0.07, 2.9, 0.07);
       owned.push(sign, m, plane);
     }
     return {
