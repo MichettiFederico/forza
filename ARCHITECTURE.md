@@ -19,7 +19,7 @@
 | suelo asfalto texturas | src/render/surfaces.js assets/textures.js |
 | mundo árboles vegetación | src/render/world.js src/render/vegetation.js |
 | clima efectos lluvia | src/render/effects.js |
-| Amarok exterior carrocería | src/render/truck.js src/render/coachwork.js src/render/geometry.js |
+| Amarok exterior carrocería | src/render/truck.js src/render/coachwork.js src/render/geometry.js src/render/reflections.js |
 | ruedas neumáticos | src/render/wheels.js src/vehicle/dimensions.js |
 | interior cabina | src/render/cabin/README.md src/render/cabin/shell.js src/render/cabin/materials.js |
 | interior tablero instrumentos | src/render/cabin/cockpit.js src/render/cabin/dashboard.js src/render/cabin/displays.js src/render/cabin/assistance.js |

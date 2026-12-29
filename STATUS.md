@@ -1,9 +1,6 @@
-# Sur 40 · Perfil y parte trasera de la Amarok · 29 de diciembre de 2026
+# Sur 40 · Reflejos en marcha y frente de la Amarok · 29 de diciembre de 2026
 
-Base 5e08493 de main. Cambios visuales compartidos por la camioneta del jugador y el tránsito cercano.
-
-- Los pasos de rueda y el revestimiento interior siguen un mismo perfil de esquinas redondeadas. Se rediseñaron llantas bicolor, cubiertas, estribos, retrovisores, manijas y estampado de puertas. Se conservan la distancia entre ejes, el radio físico y la suspensión.
-- El portón tiene letras independientes en relieve. Se modelaron pilotos ahumados con guía en U y se ajustaron el resplandor al frenar, la lona, los reflejos laterales y la sombra de contacto. La geometría y las texturas se generaron con código, sin incorporar fotografías externas.
-- node repo.mjs check verificó 89 rutas. Se compararon siete vistas aisladas con bodywork y cuatro de General Pinto con exterior en Chromium 133 y SwiftShader. También se revisaron una rueda girada y un frenado. La prueba roads comparó cabina y RN 226 antes del ajuste final del halo. La captura de la cabina no cambió.
-- PC x64 recompilado con Go 1.24.1 y DEFLATE adicional con Zopfli. Se verificó el ZIP incrustado y la entrega de 83 archivos con el servidor de prueba en Linux. Falta probar el arranque nativo en Windows y medir la GPU física.
-- No se alcanzó equivalencia fotográfica. El perfil del pilar delantero y la profundidad de las ópticas todavía se distinguen de la camioneta real. En marcha los reflejos usan un panorama aproximado.
+- Base 650ffb0. Faros delanteros con tres celdas facetadas, cubierta transparente, guías de luz y barra escalonada en la parrilla. Los reflejos exteriores en Ultra usan capturas parciales del entorno. No se incorporaron fotos externas.
+- Chromium 133 y SwiftShader en Linux. Se compararon siete vistas de estudio, cuatro de General Pinto, cabina y RN 226. Una prueba de conducción con teclado registró 13 cuadros sin errores de WebGL. Al cambiar de rojo a azul un panel fuera de cámara, 140562 píxeles respondieron en la escena de prueba. Esto comprueba el reflejo, no el fotorrealismo.
+- node repo.mjs check verificó 90 rutas y el presupuesto de capturas. El servidor de prueba entregó los 84 archivos incluidos en Sur40.exe y se cerró. Go 1.24.1 con compresión adicional Zopfli.
+- Quedan por comprobar Windows nativo y rendimiento en GPU física. Las capturas de lados distintos pueden corresponder a instantes diferentes. Las ópticas y los reflejos siguen siendo aproximaciones.

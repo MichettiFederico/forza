@@ -1,3 +1,4 @@
+import { reflections } from './reflections.js';
 import { tireRadius, wheelbase, halfTrack } from '../vehicle/dimensions.js';
 import { geometry } from './geometry.js';
 import { wheelSets } from './wheels.js';
@@ -212,10 +213,10 @@ export function truck(w) {
   }
   label('V6', 0.48, 0.083, 0.675, 2.623, 'transparent', '#f6f7f9').position.x = -0.629;
   label('4MOTION', 0.213, 0.053, 0.675, 2.623, '#293741', '#eeeef3').position.x = 0.609;
-  const v6 = label('V6',0.41,0.086,1.019,-2.674,'transparent','#e5efff');
+  const v6 = label('V6',0.373,0.078,1.041,-2.674,'transparent','#e5efff');
   v6.position.x = 0.465;
   v6.rotation.y = PI;
-  coachwork({ mesh, texture, plane, body, box, chrome, black, flat, blue, led, rail });
+  const projector=coachwork({ mesh, texture, plane, body, box, chrome, black, flat, blue, led, rail });
   const badge = texture(256, 256, (c) => {
     c.fillStyle = '#0d1724';
     c.strokeStyle = '#e1e7ef';
@@ -434,38 +435,7 @@ export function truck(w) {
     streets.dispose();
   });
   if(w.urban) facades.src=new URL('./tandil.webp',import.meta.url).href;
-  // Capture the actual surroundings once per inspection, never per frame.
-  const probe = {value:null}, weight = {value:0};
-  let camera;
-  function capture(renderer,p) {
-    weight.value = 0;
-    if (!p.inspect || p.options.quality < 2) {
-      probe.value = null;
-      return;
-    }
-    if (!camera) {
-      const target = new T.WebGLCubeRenderTarget(p.options.quality===3 ? 384 : 192, {
-        generateMipmaps:true, minFilter:T.LinearMipmapLinearFilter,
-      });
-      camera = new T.CubeCamera(.2,600,target);
-      blue.addEventListener('dispose', () => target.dispose());
-    }
-    if (!probe.value || camera.position.distanceToSquared(car.position) > 38) {
-      const visible = car.visible, old = renderer.getRenderTarget();
-      probe.value = null;
-      car.visible = false;
-      camera.position.copy(car.position);
-      camera.position.y += 1.25;
-      try {
-        camera.update(renderer,scene);
-        probe.value = camera.renderTarget.texture;
-      } finally {
-        car.visible = visible;
-        renderer.setRenderTarget(old);
-      }
-    }
-    weight.value = .87;
-  }
+  const {capture,probe,weight}=reflections(scene,car,blue);
   function finishPaint(material) {
     material.onBeforeCompile = (shader) => {
       shader.vertexShader =
@@ -487,9 +457,20 @@ export function truck(w) {
    dir=normalize(dir+worldOffset*.075);
    vec2 st=vec2(.5+atan(dir.x,-dir.z)*.159155,.5+asin(clamp(dir.y,-1.,1.))*.31831);
    vec3 street=texture2D(streetLight,st,1.05).rgb;
-   if(probeWeight>0.) street=mix(street,textureCube(bodyProbe,dir,0.65).rgb,probeWeight);
+   if(probeWeight>0.){
+     vec4 reflected=textureCube(bodyProbe,dir,.65);
+     // Scene skies are CSS backdrops. Preserve the photographic sky in
+     // transparent texels and blend the premultiplied edge of silhouettes.
+     street=street*(1.-probeWeight*reflected.a)+reflected.rgb*probeWeight;
+   }
    edge=clamp(edge,0.,1.);
-   ${material===glazing ? `
+   ${material===projector ? `
+   float lensFresnel=pow(edge,3.);
+   outgoingLight=outgoingLight*.18+street*(.53+.43*lensFresnel)+vec3(.009,.016,.022);
+   float bevel=exp(-abs(paneUV.y-.88)*42.)+.55*exp(-abs(paneUV.y-.09)*58.);
+   outgoingLight+=vec3(.17,.21,.23)*bevel;
+   diffuseColor.a=.29+.46*lensFresnel+.15*bevel;
+   ` : material===glazing ? `
    // Use the actual pane boundary so tint and ceramic masking follow the curved glass.
    bool windscreen=paneUV.x>1.5;
    bool backlight=localPos.z>.70;
@@ -521,6 +502,8 @@ export function truck(w) {
    outgoingLight=outgoingLight*.56+street*(.54+.34*edge);
    if(localPos.z>2.60 && abs(localPos.x)<.40 && h>.65 && h<.72)
      outgoingLight+=vec3(.27,.29,.31);
+   float blade=step(localPos.z,-2.63)*smoothstep(.905,.925,h)*(1.-smoothstep(.99,1.0,h));
+   outgoingLight+=vec3(.19,.205,.222)*blade*(1.-smoothstep(.57,.78,abs(localPos.x)));
    // Satin lettering retains a broad highlight even when facing the road.
    vec2 badgeOffset=vec2(localPos.x,h-(localPos.z<0. ? .95 : .875));
    if(abs(localPos.z)>2.64 && length(badgeOffset)<(localPos.z<0. ? .103 : .083))
@@ -554,6 +537,8 @@ export function truck(w) {
   }
   // The metal and painted panels use the same physical shader template.
   chrome.customProgramCacheKey=()=>'amarok-polished-trim';
+  projector.customProgramCacheKey=()=>'amarok-projector-cover';
+  finishPaint(projector);
   finishPaint(chrome);
   finishPaint(blue);
   finishPaint(copper);

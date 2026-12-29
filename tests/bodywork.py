@@ -64,6 +64,35 @@ window.draw=([x,y,z,tx,ty,tz])=>{
   renderer.render(scene,camera);
   if(renderer.getContext().getError()) throw Error('WebGL draw failed');
 };
+// The panel is behind the camera. It can only change the vehicle via a
+// reflection, never by covering the truck or contributing direct light.
+window.reflectTest=()=>{
+  const wall=new T.Mesh(new T.BoxGeometry(16,16,.2),flat(0xff0000));
+  wall.position.set(0,1,9);
+  scene.add(wall);
+  renderer.setClearAlpha(0);
+  const state={time:0,fps:60,options:{view:0,quality:3}};
+  const gl=renderer.getContext();
+  function sample(){
+    model.capture(renderer,state);
+    window.draw([0,1.18,5,0,1.03,2.45]);
+    const pixels=new Uint8Array(940*500*4);
+    gl.readPixels(0,0,940,500,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    return pixels;
+  }
+  const red=sample();
+  wall.material.color.set(0x0000ff);
+  for(let i=0;i<7;i++){
+    state.time+=.1;
+    model.capture(renderer,state);
+  }
+  state.time+=.1;
+  const blue=sample();
+  let changed=0;
+  for(let i=0;i<red.length;i+=4)
+    if(red[i]-blue[i]>20 && blue[i+2]-red[i+2]>20) changed++;
+  return changed;
+};
 </script>"""
 
 dest = Path(sys.argv[2])
@@ -83,4 +112,7 @@ with sync_playwright() as pw:
         page.screenshot(path=dest/('bodywork-'+name+'.png'))
         assert not errors, errors[:2]
         print(name, flush=True)
+    changed = page.evaluate('window.reflectTest()')
+    assert changed > 1000 and not errors, (changed, errors[:2])
+    print('Reflection response in pixels:', changed)
     b.close()

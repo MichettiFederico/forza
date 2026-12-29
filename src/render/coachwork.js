@@ -34,18 +34,14 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     color: 0x93101c, roughness: 0.18, metalness: 0.28, envMap: chrome.envMap,
   });
   const glass = new T.MeshStandardMaterial({color:0x344759,metalness:.57,roughness:.09,envMap:chrome.envMap});
-  // Microprisms and silvered cups sit behind smoked outer lenses.
-  const lens = texture(512,256,c=>{
-    const g=c.createLinearGradient(0,0,0,256);
-    for(const [y,tone] of [[0,'#080d16'],[.2,'#566579'],[.46,'#0c1623'],
-        [.69,'#bfc9d2'],[.84,'#535e66'],[1,'#0e1116']]) g.addColorStop(y,tone);
-    c.fillStyle=g;
-    c.fillRect(0,0,512,256);
-    for(let i=0;i<512;i+=12){
-      c.fillStyle='#ffffff42';c.fillRect(i,0,3,256);
-      c.fillStyle='#00000055';c.fillRect(i+4,0,4,256);
-    }
-  });
+  // Tinted polycarbonate runs over the recessed, faceted reflectors.
+  // A single transparent skin avoids coincident front and back faces.
+  const projector=new T.MeshPhongMaterial({color:0x42627b,transparent:true,
+    opacity:.205,depthWrite:false,side:T.DoubleSide,specular:0xe1f5ff,
+    shininess:185,envMap:chrome.envMap,combine:T.MixOperation,reflectivity:.31});
+  projector.forceSinglePass=true;
+  const cold=new T.MeshStandardMaterial({color:0xb1bec9,roughness:.19,metalness:.68,
+    envMap:chrome.envMap,envMapIntensity:1.35});
   // Smoked wraparound cover with a recessed red light guide, segmented
   // reflectors and a separate fluted reversing strip.
   const rearMap=texture(512,512,c=>{
@@ -79,20 +75,12 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
       c.fillStyle='#fafaff44';c.fillRect(0,y+8,512,2);
     }
   });
-  const photo=new Image();
-  photo.onload=()=>{
-    const u=photo.naturalWidth/1254;
-    lens.image.getContext('2d').drawImage(photo,646*u,816*u,580*u,249*u,0,0,512,256);
-    lens.needsUpdate=true;
-  };
-  lens.addEventListener('dispose',()=>{photo.onload=null;});
-  photo.src=new URL('./optics.webp',import.meta.url).href;
   function optic(map) {
     return new T.MeshPhongMaterial({map,emissiveMap:map,emissive:0x979797,
       color:0xacb3bc,specular:0xbecbd6,shininess:145,side:T.DoubleSide,
       envMap:chrome.envMap,combine:T.MixOperation,reflectivity:.095});
   }
-  const projector=optic(lens), tail=optic(rearMap);
+  const tail=optic(rearMap);
   tail.emissive.set(0x9d7474);
   tail.reflectivity=.036;
   // Each station describes the lower and upper seals, depth and atlas column.
@@ -103,8 +91,8 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     for(const [x,z,lo,hi,u] of stations) {
       const upper=[side*x,hi,z],lower=[side*x,lo,z];
       if(prev) {
-        rail(prev.upper,upper,.006,direction<0?white:black);
-        rail(prev.lower,lower,.008,direction<0?chrome:black);
+        rail(prev.upper,upper,direction<0?.009:.006,direction<0?white:black);
+        rail(prev.lower,lower,.006,black);
       }
       prev={upper,lower};
       for(let j=0;j<=6;j++){
@@ -151,17 +139,16 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     const count = y > 0.8 ? 5 : y > 0.6 ? 5 : 6;
     for (let i = -count; i <= count; i++) {
       const x = i * 0.108;
-      box(x, y, -2.651, 0.069, 0.012, 0.016, graphite);
+      box(x, y, -2.655, 0.073, 0.014, 0.018, graphite);
       for (const d of [-1,1])
-        box(x+d*0.044, y+0.013, -2.651, 0.011, 0.033, 0.016, graphite).rotation.z = -d*0.59;
+        box(x+d*0.044, y+0.013, -2.655, 0.011, 0.033, 0.016, graphite).rotation.z = -d*0.59;
     }
   }
-  box(0,0.952,-2.655,1.32,0.062,0.022,chrome,0.009);
-  box(0,0.97,-2.668,1.31,0.008,0.004,white);
+
 
   box(0,.408,-2.651,1.358,.072,.071,chrome,.022);
   for(let k=-4;k<=4;k++) box(k*.129,.403,-2.686,.086,.017,.006,graphite);
-  box(0,.732,-2.66,1.137,.038,.032,chrome,.01);
+  box(0,.732,-2.648,1.17,.036,.026,graphite,.009);
   box(0,1.113,-2.644,1.802,0.026,0.028,chrome,0.009);
   // End the crossbar inside the inboard lens bezels, leaving one DRL per side.
   box(0,1.098,-2.663,1.19,0.013,0.013,white);
@@ -252,32 +239,82 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     }
     const part = (x,...args) => box(x*side,...args);
     const face = (points,...args) => panel(points.map(([x,y])=>[x*side,y]),...args);
-    // A continuous lens returns into the fender behind the grille corner.
+    // The central grille blade steps around two dark notches on each side.
+    face([[.067,.971],[.148,.971],[.172,.994],[.313,.994],[.341,.972],
+      [.404,.972],[.434,.99],[.57,.99],[.599,.971],[.757,.971],
+      [.783,.943],[.412,.934],[.383,.925],[.091,.925]],-2.667,.021,chrome,.003);
+    rail([side*.109,.93,-2.671],[side*.377,.934,-2.671],.0028,cold);
+    // Returns under the hood. Recess each pocket so the lip, lamp bowl
+    // and reflector are separated in depth even at grazing angles.
     part(.889,1.007,-2.493,.103,.162,.265,graphite,.048);
-    face([[.56,1.103],[.914,1.103],[.914,.93],[.786,.88],[.615,.933]],
-      -2.666,.062,black);
+    face([[.565,1.102],[.94,1.102],[.945,.932],[.788,.891],[.651,.973]],
+      -2.657,.041,black,.003);
+    function pocket(points,depth,tilt){
+      const cx=points.reduce((v,p)=>v+p[0],0)/4;
+      const cy=points.reduce((v,p)=>v+p[1],0)/4;
+      const z=-2.684;
+      const pt=([x,y],t)=>new T.Vector3(side*(cx+(x-cx)*t),cy+(y-cy)*t,
+        z+depth*(1-t)+tilt*(x-cx));
+      for(let j=0;j<4;j++){
+        const from=points[j], to=points[(j+1)%4];
+        rail(pt(from,1).toArray(),pt(to,1).toArray(),.003,graphite);
+        const n=j%2===0?12:5;
+        for(let k=0;k<n;k++){
+          const sample=u=>[from[0]+(to[0]-from[0])*u,from[1]+(to[1]-from[1])*u];
+          const a=sample(k/n),b=sample((k+1)/n);
+          const v=[pt(a,1),pt(b,1),pt(b,.42),pt(a,.42)];
+          // Alternating inward cuts split the sky and ground highlights.
+          v[2].z+=k%2 ? .0025:-.0025;
+          v[3].z+=k%2?-.0025:.0025;
+          const g=new T.BufferGeometry().setFromPoints(v);
+          g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));
+          g.setIndex(side>0?[0,1,2,0,2,3]:[0,2,1,0,3,2]);
+          g.computeVertexNormals();
+          mesh(body,g,(k+j)%3===0?cold:j===0?graphite:chrome);
+        }
+      }
+      const width=Math.abs(points[1][0]-points[0][0]);
+      part(cx,cy,z+depth*.64,width*.49,.032,.009,glass,.004);
+      part(cx,cy+.006,z+depth*.64-.006,width*.34,.006,.005,cold);
+      const glassButton=mesh(body,new T.SphereGeometry(1,16,10),glass,side*cx,cy,z+depth*.52);
+      glassButton.scale.set(width*.208,.013,.009);
+      for(let k=-1;k<=1;k++)
+        part(cx+k*.009,cy-.003,z+depth*.52-.009,.005,.004,.001,cold);
+    }
+    pocket([[.607,1.076],[.731,1.076],[.763,.994],[.67,.994]],.034,0);
+    pocket([[.758,1.076],[.911,1.073],[.9,.991],[.791,.991]],.036,.023);
+    pocket([[.793,.97],[.909,.97],[.89,.924],[.833,.912]],.028,.045);
+    face([[.726,1.082],[.75,1.082],[.788,.986],[.771,.983]],-2.687,.015,graphite,.002);
+    face([[.909,1.072],[.939,1.067],[.941,.981],[.908,.99]],-2.676,.02,cold,.002);
+    part(.95,1.019,-2.555,.022,.103,.157,black,.01);
+    part(.948,1.014,-2.56,.028,.126,.217,graphite,.013);
+    for(let j=0;j<13;j++)
+      part(.962,1.013,-2.594+j*.011,.006,.068-j*.003,.004,j%3?graphite:cold);
     lamp(side,[
-      [.595,-2.685,.956,1.098,0],[.66,-2.687,.942,1.098,.17],
-      [.768,-2.686,.905,1.098,.47],[.858,-2.677,.922,1.096,.73],
-      [.911,-2.683,.943,1.092,.85],[.952,-2.66,.949,1.087,.90],
-      [.967,-2.583,.956,1.08,.94],[.965,-2.51,.973,1.072,.98],
-      [.961,-2.422,1.009,1.056,1]],projector,-1);
-    face([[.55,.98],[.605,.969],[.77,.906],[.911,.943],[.907,.922],
-      [.766,.876],[.608,.937],[.55,.93]],-2.684,.021,chrome,.003);
-    face([[.607,.38],[.749,.392],[.84,.456],[.739,.449],[.656,.418]],
-      -2.655,.059,chrome,.005);
-
-    face([[0.739,0.736],[0.903,0.795],[0.903,0.489],[0.825,0.468]],
-      -2.644,0.096,graphite,0.011);
-    face([[.533,.745],[.716,.739],[.809,.465],[.764,.412],
-      [.708,.58],[.642,.65]],-2.667,.034,chrome,.006);
-    face([[.746,.716],[.907,.758],[.896,.604],[.79,.596]],
-      -2.668,.032,black,.006);
-    part(.836,.662,-2.68,.117,.076,.022,chrome,.01);
-    part(.836,.662,-2.695,.099,.059,.014,glass,.006);
-    part(.836,.67,-2.705,.077,.012,.006,white);
-    for(let j=0;j<3;j++)
-      part(.853,.57-j*.032,-2.66,.083-j*.012,.009,.016,graphite);
+      [.577,-2.696,1.079,1.097,0],[.646,-2.698,.982,1.098,.17],
+      [.757,-2.7,.975,1.098,.47],[.795,-2.7,.901,1.097,.58],
+      [.887,-2.697,.91,1.094,.77],[.937,-2.69,.936,1.089,.87],
+      [.956,-2.659,.946,1.085,.90],[.967,-2.583,.956,1.08,.94],
+      [.965,-2.51,.973,1.072,.98],[.961,-2.422,1.009,1.056,1]],projector,-1);
+    // Vertical fog-light surround and a pair of fluted reflector cells.
+    face([[.751,.673],[.81,.745],[.866,.744],[.891,.709],[.887,.55],
+      [.85,.468],[.788,.468],[.781,.557]],-2.646,.062,graphite,.012);
+    face([[.765,.674],[.816,.73],[.862,.727],[.873,.69],[.864,.571],
+      [.798,.547]],-2.66,.025,black,.006);
+    for(let j=0;j<2;j++){
+      const h=.612+.072*j;
+      part(.829,h,-2.668,.084,.059,.019,cold,.009);
+      part(.829,h,-2.679,.074,.047,.01,glass,.004);
+      for(let k=-3;k<=3;k++)
+        part(.829+k*.009,h,-2.686,.005,.04-.002*Math.abs(k),.005,cold);
+      part(.829,h+.005,-2.691,.063,.007,.005,white);
+    }
+    face([[.575,.748],[.644,.744],[.741,.466],[.707,.416],[.645,.554]],
+      -2.65,.026,graphite,.006);
+    face([[.643,.752],[.699,.738],[.778,.478],[.751,.429],[.713,.528]],
+      -2.644,.028,blue,.008);
+    face([[.58,.389],[.679,.399],[.749,.437],[.733,.46],[.663,.432],[.58,.423]],
+      -2.666,.03,chrome,.005);
     // Outer seals and the relief at the base of the window.
     part(0.909,1.208,-0.482,0.064,0.026,2.395,black,0.011);
     part(0.927,1.188,-0.482,0.022,0.011,2.398,chrome);
@@ -414,4 +451,5 @@ export function coachwork({ mesh, texture, plane, body, box, chrome, black, flat
     mesh(body,new T.TorusGeometry(.029,.007,8,18),graphite,.086*side,.278,2.637);
     mesh(body,new T.CylinderGeometry(.011,.011,.017,12),chrome,.052*side,.279,2.707).rotation.z=Math.PI/2;
   }
+  return projector;
 }
