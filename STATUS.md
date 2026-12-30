@@ -1,6 +1,6 @@
-# Sur 40 · Reflejos en marcha y frente de la Amarok · 29 de diciembre de 2026
+# Sur 40 · Maniobras y paisaje de Tandil · 30 de diciembre de 2026
 
-- Base 650ffb0. Faros delanteros con tres celdas facetadas, cubierta transparente, guías de luz y barra escalonada en la parrilla. Los reflejos exteriores en Ultra usan capturas parciales del entorno. No se incorporaron fotos externas.
-- Chromium 133 y SwiftShader en Linux. Se compararon siete vistas de estudio, cuatro de General Pinto, cabina y RN 226. Una prueba de conducción con teclado registró 13 cuadros sin errores de WebGL. Al cambiar de rojo a azul un panel fuera de cámara, 140562 píxeles respondieron en la escena de prueba. Esto comprueba el reflejo, no el fotorrealismo.
-- node repo.mjs check verificó 90 rutas y el presupuesto de capturas. El servidor de prueba entregó los 84 archivos incluidos en Sur40.exe y se cerró. Go 1.24.1 con compresión adicional Zopfli.
-- Quedan por comprobar Windows nativo y rendimiento en GPU física. Las capturas de lados distintos pueden corresponder a instantes diferentes. Las ópticas y los reflejos siguen siendo aproximaciones.
+- Base ad8446e. Dirección con velocidad limitada y ángulos de Ackermann en las ruedas delanteras. Maniobras con apoyo trasero, reversa cinemática, entrega gradual de torque y presión de freno progresiva. Los tramos fuera del mapa urbano también muestrean ambos lados de cada eje.
+- Césped con variación de humedad aparente y detalle continuo entre sectores. Raíces, iluminación de copas y sombras de ramas con los materiales existentes. Comparación en Chromium 133 y SwiftShader de General Pinto y RN 226 a 960 × 540 con semilla y reloj fijos. La vegetación y las construcciones siguen siendo aproximaciones.
+- node repo.mjs check verificó 90 rutas y las pruebas de física, incluidas maniobras en ambos sentidos, pedal, frenada y banquinas. El paquete se armó con Go 1.24.3 y compresión Zopfli en JavaScript. Se cotejaron los 84 archivos servidos en Linux con el ZIP del ejecutable y se comprobó el cierre automático.
+- Pendientes de validación en Windows nativo, GPU física, mando físico y comparación de la dinámica con mediciones de una Amarok real.

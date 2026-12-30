@@ -128,14 +128,15 @@ export function vegetation({ texture, track, scene, hill, rand, mesh, filter }) 
         for(let i=0;i<=sides;i++) {
           const phi=i*2*Math.PI/sides+phase;
           const radial=u.clone().multiplyScalar(Math.cos(phi)).addScaledVector(v,Math.sin(phi));
-          const shade=.42+.44*Math.max(0,radial.x-radial.z);
+          const shade=(.31+.57*Math.max(0,radial.x-radial.z))*(.91+.15*Math.sin(phase));
           for(const t of [0,1]){
             const p=(t?b:a).clone().addScaledVector(radial,t?r1:r0);
             vertices.push(p.x,p.y,p.z);
             uv.push(-2+i/sides,start+t*a.distanceTo(b)*.86);
             offsets.push(0);
             sway.push(0);
-            tints.push(.19*shade,.123*shade,.076*shade);
+            const occlusion=.46+.54*Math.min(1,Math.max(0,p.y-ground)/.68);
+            tints.push(.21*shade*occlusion,.147*shade*occlusion,.103*shade*occlusion);
           }
           if(i===sides) break;
           const j=base+2*i,k=j+2;
@@ -143,6 +144,13 @@ export function vegetation({ texture, track, scene, hill, rand, mesh, filter }) 
         }
       }
       const flare=root.clone().lerp(fork,.17);
+      // Buttress roots taper into the soil, using the existing bark batch.
+      if(street) for(let i=0;i<5;i++){
+        const a=phase+i*1.25664;
+        const reach=Math.min(.54,h*(.048+.009*Math.cos(3*a)));
+        const tip=new T.Vector3(x+reach*Math.cos(a),ground-.045,z+reach*Math.sin(a));
+        stem(flare,tip,.011*h,.035,4);
+      }
       stem(root,flare,.037*h,.021*h,8);
       stem(flare,fork,.021*h,.014*h,8,root.distanceTo(flare)*.86);
       for(let j=0;j<3;j++) {
@@ -180,10 +188,11 @@ export function vegetation({ texture, track, scene, hill, rand, mesh, filter }) 
         const [u,v]=i%2 ? [left,right] : [right,left];
         uv.push(u,low,v,low,v,upper,u,upper);
         ids.push(k,k+1,k+2,k,k+2,k+3);
-        const sun=.71+.39*Math.cos(a+.785);
-        for(const light of [.33,.42,1.06,.89]) {
+        const sun=.83+.54*Math.cos(a+.785);
+        for(const light of [.24,.36,1.28,1.07]) {
           const c=sun*light;
-          tints.push(c*(.76+.14*Math.sin(phase)),c*.85,c*.82);
+          const warm=Math.max(0,sun-.7);
+          tints.push(c*(.66+.17*Math.sin(phase)+.29*warm),c*.91,c*(1.04-.34*warm));
         }
       }
     }

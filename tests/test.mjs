@@ -495,3 +495,58 @@ function brakeRun(surface) {
   assert(road.yaw===0 && mixed.yaw<0 && field.yaw===0);
   console.log('OK: 50 km/h braking on asphalt, split grip and grass');
 }
+
+{
+  function strip(speed) {
+    const p=createState();
+    p.track={...resolveMap(city),drive(){},gradient:()=>0,height:()=>0,
+      wheelRelief:()=>0,constrain(){},contact:()=>city.superficies[0]};
+    reset(p);
+    Object.assign(p,{v:speed,s:0,x:0,yaw:0,started:true});
+    return p;
+  }
+  for (const dir of [-1,1]) {
+    const p=strip(dir*2.8);
+    p.keys.KeyD=true;
+    for(let i=0;i<100;i++) step(p,1/120);
+    assert(dir*p.yaw>.15);
+    assert(Math.abs(p.lateral-axles[1]*p.angular)<.025);
+    const old=p.steer;
+    p.keys={KeyA:true};
+    step(p,1/120);
+    assert(old-p.steer<=2.66/120);
+  }
+  const p=strip(0);
+  p.keys.KeyW=true;
+  step(p,1/120);
+  const initial=p.accel;
+  for(let i=0;i<48;i++) step(p,1/120);
+  assert(initial>0 && p.accel>initial*2);
+  p.keys={KeyS:true};
+  step(p,1/120);
+  assert(p.brakePressure>0 && p.brakePressure<.2);
+  for(let i=0;i<15;i++) step(p,1/120);
+  assert(p.brakePressure>.9);
+  recover(p);
+  assert.equal(p.brakePressure,0);
+  console.log('OK: parking both ways, steering rate, torque rise and brake pressure');
+}
+
+{
+  // The centre line stays on tarmac while only one side leaves the road.
+  function edgeBrake(side) {
+    const p=createState(), t=resolveMap(dique);
+    const asphalt=t.surface(0), dirt={...asphalt,agarre:asphalt.agarre*.45};
+    p.track={...t,road:()=>0,slope:()=>0,gradeAt:()=>0,
+      surface:x=>x*side>.5 ? dirt : asphalt};
+    reset(p);
+    Object.assign(p,{x:0,s:100,v:14,yaw:0,traffic:[],keys:{KeyS:true}});
+    for(let i=0;i<12;i++)step(p,1/120);
+    assert.equal(p.ground,asphalt);
+    return p;
+  }
+  const left=edgeBrake(-1), right=edgeBrake(1), road=edgeBrake(0);
+  assert(left.yaw>0 && right.yaw<0 && road.yaw===0);
+  assert(left.v>road.v && right.v>road.v);
+  console.log('OK: independent left and right shoulder contacts outside the city');
+}

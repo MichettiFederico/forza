@@ -226,6 +226,15 @@ export function pavement({
     vec3 mineral=clamp(vec3(1.)+(rock-.406)*2.82+(worn-.406)*1.28+
                        (stone-.30)*1.35+reliefSlope*nearWeight,.26,2.1);
     diffuseColor.rgb*=mix(base,mineral,material);
+    // Distinguish turf from beige paths and neutral road markings. The same
+    // projections continue across tiles, with sun-bleached patches on dry soil.
+    float turf=smoothstep(.021,.075,diffuseColor.g-diffuseColor.b)*
+               smoothstep(-.028,.015,diffuseColor.g-diffuseColor.r);
+    float dry=smoothstep(.32,.47,verge*.72+natural.r*.28);
+    float blades=texture2D(grassDetail,mat2(.23,.17,-.17,.23)*world).g;
+    float clumps=clamp(1.+(blades-.34)*2.25+(natural.g-.34)*1.1,.48,1.52);
+    vec3 turfColor=mix(vec3(.49,.76,.64),vec3(1.18,.96,.79),dry);
+    diffuseColor.rgb*=mix(vec3(1.),turfColor*clumps,turf);
     float grazing=pow(1.-clamp(abs(normalize(toEye).y),0.,1.),4.);
     float sheen=clamp(.67+stone+(.405-aggregate)*2.6,.12,1.32);
     // Dry aggregate reflects a broad sky lobe and a warmer solar highlight.
@@ -235,7 +244,7 @@ export function pavement({
     vec3 bounce=reflect(-normalize(toEye),normalRoad);
     float solar=max(0.,dot(bounce,vec3(.6092077,.5076731,-.6092077)));
     float rough=clamp(.52+stone-.18*fine,.35,.95);
-    vec3 specular=vec3(.038,.049,.063)*grazing*sheen+
+    vec3 specular=vec3(.046,.061,.083)*grazing*sheen+
       vec3(.102,.074,.042)*pow(solar,mix(42.,9.,rough))*(1.-rough);
     specular*=material;
     vec2 delta=world-sunCenter;
@@ -245,7 +254,7 @@ export function pavement({
     float shade=.25*(texture2D(sunMap,q+dx).r+texture2D(sunMap,q-dx).r+
                      texture2D(sunMap,q+dy).r+texture2D(sunMap,q-dy).r);
     shade*=1.-smoothstep(27.,40.,length(world-driver));
-    diffuseColor.rgb*=mix(vec3(1.065,1.,.91),vec3(.34,.43,.59),shade);
+    diffuseColor.rgb*=mix(vec3(1.065,1.,.91),vec3(.26,.36,.54),shade);
     diffuseColor.rgb+=specular*(1.-.89*shade);`,
       );
   };

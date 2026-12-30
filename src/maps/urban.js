@@ -36,6 +36,7 @@ export function place(p, x, s, align = false) {
   p.street = e.name || 'Camino sin nombre';
   p.ground = contact(p.x, p.s);
   p.reverseDelay = 0;
+  p.brakePressure = 0;
   p.boosting = p.braking = false;
   p.slip = p.bounce = p.rollRate = p.pitchRate = p.accel = 0;
   p.notice = '';

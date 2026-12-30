@@ -12,7 +12,7 @@ export function streetLight(texture) {
     const rand=()=> (state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296;
     return texture(192,192,ctx=>{
       ctx.fillStyle='rgba(255,255,255,.34)';
-      for(let i=0;i<47;i++){
+      for(let i=0;i<67;i++){
         const t=rand()*6.283,r=Math.sqrt(rand())*68;
         const x=96+r*Math.cos(t),y=96+r*Math.sin(t);
         for(let j=0;j<32;j++){
@@ -58,9 +58,19 @@ export function streetLight(texture) {
         const length=h*.72,width=h*.43;
         c.save();
         c.translate(e,n);c.rotate(-Math.PI*.75);
-        c.globalAlpha=.58;
+        // Forked shadows connect the stem to the irregular canopy.
+        c.globalAlpha=.67;
+        c.strokeStyle='white';
+        c.lineWidth=h*.018;
+        for(const side of [-1,1]){
+          c.beginPath();
+          c.moveTo(reach*.39,0);
+          c.lineTo(reach*.67,width*.24*side);
+          c.lineTo(reach*.93,width*.54*side);
+          c.stroke();
+        }
         c.fillRect(0,-h*.013,reach*.78,h*.026);
-        c.globalAlpha=.86;
+        c.globalAlpha=.94;
         const id=Math.floor(Math.abs(e*53+n*37))%crowns.length;
         c.drawImage(crowns[id].image,reach*1.08-length,-width,2*length,2*width);
         c.restore();

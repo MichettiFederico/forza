@@ -556,8 +556,12 @@ export function truck(w) {
       urban ? p.track.gradient(x, s, yaw + PI / 2) : (p.track.gradeAt ? p.track.gradeAt(x, s, yaw + PI / 2) : 0),
       'YXZ',
     );
+    // Ackermann geometry: both front wheels turn about the same rear-axis point.
+    const curvature = Math.tan(p.wheelAngle || 0) / wheelbase;
     for (const wheel of wheels) {
-      wheel.rotation.set(p.wheelSpin || 0, wheel.position.z < 0 ? -(p.wheelAngle || 0) : 0, 0, 'YXZ');
+      const angle = wheel.position.z < 0
+        ? Math.atan2(wheelbase * curvature, 1 - wheel.position.x * curvature) : 0;
+      wheel.rotation.set(p.wheelSpin || 0, -angle, 0, 'YXZ');
     }
     function pavement(z) {
       const a = Math.floor(z / 3) * 3;

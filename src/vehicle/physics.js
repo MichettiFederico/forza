@@ -36,6 +36,7 @@ export function recover(p, penalty = false) {
     wheelTravel: [0, 0, 0, 0],
     wheelVelocity: [0, 0, 0, 0],
     braking: false,
+    brakePressure: 0,
     gearNow: 1,
     previousGear: 1,
     wheelSpin: 0,
@@ -120,16 +121,22 @@ export function step(p, dt) {
   if (!o.manual) shiftGear(p, kmh > limits[p.gearNow] ? 1 : kmh < limits[p.gearNow - 1] - 7 ? -1 : 0);
   const keyboard = +!!(k.KeyD || k.ArrowRight) - !!(k.KeyA || k.ArrowLeft);
   const turn = keyboard || pad?.turn || 0;
-  p.steer += (turn - p.steer) * (1 - exp(-dt * (pad?.active && !keyboard ? 22 : turn ? 5.8 : 9)));
+  // Rate-limit rapid reversals. Leave fine stick adjustments responsive.
+  const analogue = pad?.active && !keyboard;
+  const rate = analogue ? 18 : turn ? 5.8 : 9;
+  const travel = dt * (analogue ? 5 : turn ? 2.65 : 3.8);
+  p.steer += clamp((turn - p.steer) * (1 - exp(-dt * rate)), -travel, travel);
   const delta = (p.steer * 0.54) / (1 + 0.009 * speed * speed);
   // Axle loads and a combined longitudinal/lateral friction budget.
   const front = clamp(0.55 - (p.accel * 0.68) / (9.81 * wheelbase), 0.32, 0.79);
   const sn=sin(p.yaw), cs=cos(p.yaw);
   function contact(z) {
-    if(!t.urban) return t.surface(p.x+sn*z-road(p.s+cs*z));
+
     const x=p.x+sn*z, s=p.s+cs*z;
-    const left=t.contact(x-cs*halfTrack,s+sn*halfTrack);
-    const right=t.contact(x+cs*halfTrack,s-sn*halfTrack);
+    const left=t.urban ? t.contact(x-cs*halfTrack,s+sn*halfTrack)
+      : t.surface(x-cs*halfTrack-road(s+sn*halfTrack));
+    const right=t.urban ? t.contact(x+cs*halfTrack,s-sn*halfTrack)
+      : t.surface(x+cs*halfTrack-road(s-sn*halfTrack));
     if(left===right) return left;
     return {
       agarre:(left.agarre+right.agarre)*.5,
@@ -154,9 +161,11 @@ export function step(p, dt) {
   const rpm = engineRpm(kmh, limits[gear], p.spin, p.shift);
   const torque = dieselTorque(rpm);
   p.engineLoad += ((up ? throttle : 0) - p.engineLoad) * (1 - exp(-dt * (up ? 5.5 : 3.2)));
+  // Diesel torque builds with engine load. Lift-off always cuts the demand.
+  const fuel = min(throttle, .24 * throttle + .76 * p.engineLoad);
   const request =
     up && kmh < limits[gear] + 4
-      ? throttle * torque * min(5.9 / Math.sqrt(gear), 108 / max(1, speed)) + (p.boosting ? 3 : 0)
+      ? fuel * torque * min(5.9 / Math.sqrt(gear), 108 / max(1, speed)) + (p.boosting ? 3 : 0)
       : reverse
         ? -3.4 * torque * brake
         : 0;
@@ -168,8 +177,13 @@ export function step(p, dt) {
   const drive =
     clamp(transmitted, -available, available) /
     (1 + 0.105 * p.spin);
+  // Hydraulic pressure builds over several physics ticks even with a key.
+  // Clear at standstill so selecting reverse never inherits braking force.
+  const demand = down ? brake : throttle;
+  p.brakePressure = slowing
+    ? demand + ((p.brakePressure || 0) - demand) * exp(-dt * 19) : 0;
   p.accel = slowing
-    ? -sign(last) * (gripF + gripR) * (o.abs ? 0.94 : 0.73) * (down ? brake : throttle)
+    ? -sign(last) * (gripF + gripR) * (o.abs ? 0.94 : 0.73) * p.brakePressure
     : hand
       ? -sign(last) * gripR
       : drive;
@@ -198,7 +212,11 @@ export function step(p, dt) {
   const fy = tire(af, f.pico) * gripF * reserveF * (slowing && !o.abs ? 0.12 : 1);
   const ry = (tire(ar, r.pico) * gripR * reserveR * (hand ? 0.24 : 1)) / (1 + p.spin * 0.31);
   p.slip = ar;
-  const low = clamp((speed - 3) / 5, 0, 1);
+  // Reverse stays kinematic. Blend into tyre dynamics smoothly in forward gears.
+  const blend = clamp((p.v - 3) / 5, 0, 1);
+  const low = blend * blend * (3 - 2 * blend);
+  const yawLimit = (gripF + gripR) / max(speed, 1);
+  const rollingYaw = clamp(p.v * Math.tan(delta) / wheelbase, -yawLimit, yawLimit);
   // Braking harder on the high-grip side yaws the pickup towards it.
   const splitBrake=slowing ? -p.accel*halfTrack*
     (front*(f.split||0)+(1-front)*(r.split||0))/(front*f.agarre+(1-front)*r.agarre) : 0;
@@ -206,9 +224,12 @@ export function step(p, dt) {
   p.angular +=
     dt *
     (low * (yawAccel - p.angular * (o.stm && !hand ? 1.55 : 0.28)) +
-      (1 - low) * ((p.v * Math.tan(delta)) / wheelbase - p.angular) * 14);
+      (1 - low) * (rollingYaw - p.angular) * 14);
   p.angular = clamp(p.angular, -1.65, 1.65);
-  p.lateral += dt * (low * (fy + ry - p.angular * p.v) - (1 - low) * p.lateral * 12);
+  // Zero lateral velocity at the rear contact line during parking manoeuvres.
+  const rollingLateral = axles[1] * p.angular;
+  p.lateral += dt * (low * (fy + ry - p.angular * p.v) +
+    (1 - low) * (rollingLateral - p.lateral) * 32);
   p.lateral = clamp(p.lateral, -speed * 0.6, speed * 0.6);
   p.v *= exp(-abs(p.lateral * p.angular) * dt * 0.034);
   p.yaw += p.angular * dt;
