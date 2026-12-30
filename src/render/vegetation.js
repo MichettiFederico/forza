@@ -226,3 +226,33 @@ export function vegetation({ texture, track, scene, hill, rand, mesh, filter }) 
   }
   return { foliage, grove, setWindTime };
 }
+// Low outcrops are illustrative, not surveyed landmarks. Scatter only on
+// upland parks and rural slopes with a clear margin around mapped streets.
+export function scrubland(x0,y0,height,clearance,blocked,plant,stone) {
+  let state=(Math.imul(x0+11,397)^Math.imul(y0-23,761))>>>0;
+  const sample=()=> (state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296;
+  for(let i=0;i<76;i++){
+    const x=x0+7+242*sample(), s=y0+7+242*sample();
+    const hill=s< -2500 || Math.hypot(x+2872,s-2232)<180 ||
+      Math.hypot(x+1353,s-15)<150 || Math.hypot(x-1570,s+569)<150;
+    const landscape=hill || Math.hypot(x+97,s+1383)<230 || Math.hypot(x-823,s+1873)<570;
+    if(!landscape || clearance(x,s)<6 || blocked(x,s)) continue;
+    const slope=Math.hypot(height(x+4,s)-height(x-4,s),height(x,s+4)-height(x,s-4))/8;
+    const rocky=(hill || slope>.13) && sample()<.39;
+    const angle=sample()*Math.PI;
+    const scale=.56+sample()*.84;
+    for(let j=0;j<12;j++){
+      const u=(sample()-.5)*8, v=(sample()-.5)*3.8;
+      const a=x+Math.cos(angle)*u-Math.sin(angle)*v;
+      const b=s+Math.sin(angle)*u+Math.cos(angle)*v;
+      if(clearance(a,b)<4.2 || blocked(a,b))continue;
+      if(rocky && j<3) {
+        const r=scale*(1.48-.26*j);
+        stone(a,b,r,r*(.42+.42*sample()),angle+sample()*.48);
+      } else {
+        const h=scale*(.22+.88*sample()**2);
+        plant(a,b,h);
+      }
+    }
+  }
+}

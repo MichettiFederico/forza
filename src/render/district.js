@@ -1,10 +1,11 @@
+import { scrubland } from './vegetation.js';
 import { pintoLot, cornerShadows } from './pinto.js';
-import { civicLot, clearWalk, point } from './centro.js';
+import { civicLot, clearWalk, point, bearing } from './centro.js';
 import { obstacle } from '../vehicle/contact.js';
 import { shoreline } from './shore.js';
 import { streetLight } from './sunlight.js';
 import { atmosphere } from './atmosphere.js';
-import { frontage, streetWalls } from './frontage.js';
+import { frontage, streetWalls, hipRoof } from './frontage.js';
 import { parking } from '../maps/parking.js';
 import { parkedFleet } from './parked.js';
 import { roadCloseup } from './roadCloseup.js';
@@ -13,6 +14,35 @@ import { groundSource, asphaltSource } from '../../assets/textures.js';
 import { pavement } from './pavement.js';
 import { landmarks } from './landmarks.js';
 import { nearby, nearest, height } from '../maps/network.js';
+// A span belongs to the tile of its first pole. Adjacent tiles compute the
+// same endpoints from the full road segment, including the clearance test.
+export function roadsideLines(e,ground,clear,owned,pole,wire){
+  if(e.len<92)return;
+  const count=Math.ceil((e.len-38)/43), step=(e.len-38)/count;
+  let prev;
+  for(let i=0;i<=count;i++){
+    const u=19+i*step, d=e.width+5.35;
+    const x=e.a.x+u*e.dx+d*e.ds, s=e.a.s+u*e.ds-d*e.dx;
+    if(!clear(x,s)){prev=null;continue;}
+    const y=ground(x,s), here=owned(x,s);
+    if(here)pole(x,y,s);
+    if(prev?.here){
+      for(const v of [-.87,0,.87]) {
+        const at=t=>[prev.x+step*t*e.dx+v*e.ds,
+          prev.y+(y-prev.y)*t+9.13-4*t*(1-t)*step*.026,
+          prev.s+step*t*e.ds-v*e.dx];
+        let start=at(0);
+        for(let j=1;j<=6;j++){
+          const end=at(j/6);
+          wire(start,end);
+          start=end;
+        }
+      }
+    }
+    prev={x,s,y,here};
+  }
+}
+
 const size = 256;
 function contains(poly, x, y) {
   let inside = false;
@@ -200,6 +230,24 @@ export function district(w, t) {
   const blocks = new Map();
   const grassDetail = new T.TextureLoader().load(groundSource);
   grassDetail.wrapS = grassDetail.wrapT = T.RepeatWrapping;
+  // Share a single weathered granite mesh and the existing terrain texture.
+  const granite=new T.DodecahedronGeometry(1,0);
+  const stoneMat=new T.MeshLambertMaterial({color:0xffffff});
+  stoneMat.onBeforeCompile=sh=>{
+    sh.uniforms.grain={value:grassDetail};
+    sh.vertexShader='varying vec3 stonePos, stoneLocal;\n'+sh.vertexShader.replace(
+      '#include <begin_vertex>',`#include <begin_vertex>
+      stoneLocal=position;
+      stonePos=(instanceMatrix*vec4(position,1.)).xyz;`);
+    sh.fragmentShader='uniform sampler2D grain; varying vec3 stonePos, stoneLocal;\n'+sh.fragmentShader.replace(
+      '#include <color_fragment>',`#include <color_fragment>
+      vec2 p=stonePos.xz+vec2(.48,.73)*stonePos.y;
+      float rough=texture2D(grain,p*.37).r;
+      float lichen=texture2D(grain,p*.081).g;
+      diffuseColor.rgb*=clamp(.31+rough*1.74,.48,1.34);
+      diffuseColor.rgb*=mix(vec3(.48,.51,.38),vec3(1.),smoothstep(.2,.46,lichen));
+      diffuseColor.rgb*=.49+.51*smoothstep(-.24,.52,stoneLocal.y);`);
+  };
   const hills = relief(w, grassDetail);
   const closeup = roadCloseup(texture);
   const light = streetLight(texture);
@@ -213,7 +261,7 @@ export function district(w, t) {
   const sideMap=new T.TextureLoader().load(new URL('./partyWalls.webp',import.meta.url).href);
   sideMap.colorSpace=T.SRGBColorSpace;
   sideMap.anisotropy=4;
-  const walls = streetWalls(atlas,sideMap,light);
+  const walls = streetWalls(atlas,sideMap,light,texture);
   const solid = new T.MeshLambertMaterial({ color: 0xffffff });
   const panorama = new T.TextureLoader().load(new URL('./lago.webp', import.meta.url).href);
   const fleet=parkedFleet(panorama,atlas,texture);
@@ -387,11 +435,36 @@ export function district(w, t) {
         }
       }
       if (profile.route) {
+        if(e.len>=92 && a.s>0)roadsideLines(e,height,(x,s)=>{
+          const q=nearest(x,s,nearby(x,s,24),true);
+          return q && q.d-q.e.width>4.5;
+        },inTile,(x,y,s)=>{
+          box(x,y+4.33,s,.235,9.42,.235,angle,0x706253);
+          box(x,y+8.81,s,.16,.14,2.19,angle,0x504d49);
+          box(x,y+.54,s,.27,1.38,.27,angle,0x585048);
+          for(const v of [-.87,0,.87]){
+            box(x+ds*v,y+9,s-dx*v,.124,.26,.124,angle,0x3e504d);
+          }
+          solids.push(obstacle(x,s,dx,ds,.27,.27));
+          shade.push([x,s,.94]);
+          casters.push(['lamp',x,s,9.1,ds,-dx]);
+        },([x,y,s],[u,v,t])=>{
+          boxes.push([(x+u)/2,(y+v)/2,-(s+t)/2,Math.hypot(u-x,v-y,t-s)+.01,
+            .035,.035,angle,0x35383b,Math.atan2(v-y,Math.hypot(u-x,t-s))]);
+        });
         // Reproducible clumps separated by stretches of bare verge. Seed
         // the whole segment, never the tile, so adjoining tiles agree.
         let verge=(Math.imul(a.x,104729)^Math.imul(a.s,7919))>>>0;
         const sample=()=> (verge=(Math.imul(verge,1664525)+1013904223)>>>0)/4294967296;
         for (const side of [-1,1]) {
+          // Taller vegetation behind the low shoulder grass, with gaps at crossings.
+          for(let u=8;u<e.len-4;u+=13){
+            const wave=Math.sin((a.x+u)*.22+a.s*.14+side);
+            const d=side*(width+7.8+2.2*wave);
+            const x=a.x+dx*u+ds*d,s=a.s+ds*u-dx*d;
+            if(!inTile(x,s)||wave<-.72||clearance(x,s)<5)continue;
+            bed(x,s,dx,ds,1.46+.42*wave);
+          }
           for(let u=3+sample()*6;u<e.len-2;u+=4+sample()*11) {
             const margin=2.6+sample()*5.8, count=2+Math.floor(sample()*6);
             for(let k=0;k<count;k++){
@@ -520,6 +593,19 @@ export function district(w, t) {
             [0xac957d, 0xbaa186, 0xbaafa0, 0xc9bdb0][row],
           );
           box(cx, y + h, cs, len + 0.3, 0.24, 10.28, angle, 0x786859);
+          const lot=Math.abs(Math.round(31*cx+17*cs));
+          if(row===0 && lot%5!==0) {
+            hipRoof(buffers,box,cx,cs,y,dx,ds,len,h,lot);
+          } else if(row>=2){
+            // Set back the stair headhouse from the parapet on taller blocks.
+            const roof=y+h+.12;
+            const tx=cx+dx*len*.18, ts=cs+ds*len*.18;
+            box(tx,roof+1.01,ts,3.6,2.03,3.2,angle,0xafa99b);
+            box(tx,roof+2.08,ts,3.91,.15,3.54,angle,0x696864);
+            box(tx,roof+3.53,ts,.064,2.9,.064,angle,0x474b50);
+            for(const k of [0,1,2])
+              box(tx,roof+4.76-.24*k,ts,1.1+.28*k,.045,.047,angle,0x48474a);
+          }
           details.push({x:bx,s:bs,parts:[]});
           facade(bx, y, bs, dx * side, ds * side, len, h, id, true);
           for (const k of [-1, 1])
@@ -573,6 +659,19 @@ export function district(w, t) {
       if (areas.some(({ p }) => p[0] === 1 && contains(p, x, s))) continue;
       if (park(x, s) || rand() < 0.11) tree(x, s, 7 + rand() * 10);
     }
+    // Broken rows of shrubs inside the perimeter paths of Plaza Independencia.
+    if(x0<170 && x1>-144 && y0<75 && y1>-230) {
+      for(const side of [-1,1]) for(const end of [-1,1]){
+        for(const u of [10,29,43,72,86]){
+          const [x,s]=point(end*u,side*61);
+          if(inTile(x,s)&&!clearWalk(x,s)) bed(x,s,Math.cos(bearing),Math.sin(bearing),1.39);
+        }
+        for(const v of [12,31,46]){
+          const [x,s]=point(end*97,side*v);
+          if(inTile(x,s)&&!clearWalk(x,s)) bed(x,s,-Math.sin(bearing),Math.cos(bearing),1.35);
+        }
+      }
+    }
     // Bankside grasses use the existing grove batch. Skip paved surfaces.
     const reeds=[];
     if(reservoir) for(let i=5;i<reservoir.length;i+=2) {
@@ -596,20 +695,6 @@ export function district(w, t) {
         shade.push([x,s,h*1.14]);
       }
     }
-    const { g, roadMat } = pavement({
-      texture,
-      x0,
-      y0,
-      y1,
-      size,
-      areas,
-      list,
-      shade, parked, foundations,
-      light,
-      rand,
-      roadDetail, closeup,
-      grassDetail,
-    });
     // Only shoreline tiles need 2 m cells. A coarse grid covers the rock
     // border and cuts angular wedges out of the reservoir.
     const waterAreas=areas.filter(({p})=>p[0]===1 && p.length>200);
@@ -636,13 +721,67 @@ export function district(w, t) {
     }
     // Seat stems on the two actual triangles of the cell, including on
     // steep banks where interpolating the original DEM would leave gaps.
-    for(const [x,s,width,h] of reeds) {
+    function groundAt(x,s) {
       const u=(x-x0)*resolution/size,v=(y1-s)*resolution/size;
       const i=Math.min(resolution-1,Math.floor(u)),j=Math.min(resolution-1,Math.floor(v));
       const a=u-i,b=v-j,k=j*(resolution+1)+i;
       const y00=pos.getY(k),y10=pos.getY(k+1);
       const y01=pos.getY(k+resolution+1),y11=pos.getY(k+resolution+2);
-      const ground=a+b<=1 ? y00*(1-a-b)+a*y10+b*y01 : y11*(a+b-1)+(1-a)*y01+(1-b)*y10;
+      return a+b<=1 ? y00*(1-a-b)+a*y10+b*y01 : y11*(a+b-1)+(1-a)*y01+(1-b)*y10;
+    }
+    const stones=[];
+    if(y0< -1050 || x0< -1100 || (x0>1200 && y0<0)) {
+      scrubland(x0,y0,groundAt,clearance,
+        (x,s)=>waterAt(x,s)||groundAt(x,s)<-3.3||foundations.some(f=>Math.abs(x-f.cx)<13 && Math.abs(s-f.cs)<13),
+        (x,s,h)=>{
+          tufts.push([x,groundAt(x,s)+h*.47,-s,h*1.68,h]);
+          shade.push([x,s,h*.96]);
+        },
+        (x,s,r,h,angle)=>{
+          stones.push({x,s,r,h,angle});
+          shade.push([x,s,r*1.48],[x-.56*h,s-.56*h,r*1.35]);
+          if(h>.36)solids.push(obstacle(x,s,Math.cos(angle),Math.sin(angle),1.6*r,1.06*r));
+        });
+    }
+    // Patchy undergrowth along the high side of hill roads. Keep both
+    // the footpath and the view over the lake open.
+    if(y0< -1200) for(const e of list){
+      if(e.len<5 || roadProfile(e).route)continue;
+      for(let u=3;u<e.len;u+=6)for(const side of [-1,1]){
+        const wave=Math.sin(e.a.x+u+e.a.s*1.71+side);
+        if(wave<-.3)continue;
+        const cx=e.a.x+u*e.dx, cs=e.a.s+u*e.ds;
+        const d=side*(e.width+5.85+2.1*wave);
+        const x=cx+e.ds*d,s=cs-e.dx*d;
+        if(!inTile(x,s)||waterAt(x,s)||clearance(x,s)<5||
+          (groundAt(x,s)-height(cx,cs))<.46 ||
+          foundations.some(f=>Math.abs(x-f.cx)<12&&Math.abs(s-f.cs)<12))continue;
+        for(let j=-3;j<=3;j++){
+          const off=.71*Math.sin(j*3.7+x);
+          const a=x+e.dx*j*.61+e.ds*off,b=s+e.ds*j*.61-e.dx*off;
+          if(!inTile(a,b)||clearance(a,b)<4.3||waterAt(a,b))continue;
+          const h=.77+.32*Math.cos(j*5.37+s)+.33*wave;
+          tufts.push([a,groundAt(a,b)+h*.48,-b,h*1.52,h]);
+          shade.push([a,b,h]);
+        }
+      }
+    }
+    const { g, roadMat } = pavement({
+      texture,
+      x0,
+      y0,
+      y1,
+      size,
+      areas,
+      list,
+      shade, parked, foundations,
+      light,
+      rand,
+      roadDetail, closeup,
+      grassDetail,
+    });
+    for(const [x,s,width,h] of reeds) {
+      const ground=groundAt(x,s);
       if(ground>-3.37)tufts.push([x,ground+.37*h,-s,width,h]);
     }
     mesh(group, terrain, roadMat, x0 + 128, 0, -y0 - 128);
@@ -671,6 +810,19 @@ export function district(w, t) {
     });
     if (boxes.length) group.add(batch);
     const owned = [g, roadMat, terrain, geom, batch];
+    if(stones.length){
+      const outcrops=new T.InstancedMesh(granite,stoneMat,stones.length);
+      stones.forEach(({x,s,r,h,angle},i)=>{
+        tmp.position.set(x,groundAt(x,s)-.09*h,-s);
+        tmp.rotation.set(.12*Math.sin(x),angle,.17*Math.sin(s),'YXZ');
+        tmp.scale.set(r,h,r*.69);
+        tmp.updateMatrix();
+        outcrops.setMatrixAt(i,tmp.matrix);
+        outcrops.setColorAt(i,new T.Color([0x90887d,0x807e79,0xa49b8f,0x867364][i%4]));
+      });
+      group.add(outcrops);
+      owned.push(outcrops);
+    }
     for(const cars of fleet.batches(parked,height)) {
       group.add(cars);
       owned.push(cars);
@@ -776,6 +928,8 @@ export function district(w, t) {
       for (const b of blocks.values()) b.release();
       animate.dispose();
       hills.dispose();
+      stoneMat.dispose();
+      granite.dispose();
       releaseSkyline();
       atlas.dispose();
       grassDetail.dispose();

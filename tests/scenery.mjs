@@ -183,3 +183,60 @@ import {locate} from '../src/maps/network.js';
   }
   console.log('Pinto / Rodríguez: mapped junction, lot clearance and five shadow edges passed');
 }
+
+// Roof faces use the existing wall batch. Check the parallel vertex
+// attributes and the triangle counts on narrow, square and wide lots.
+{
+  const {hipRoof}=await import('../src/render/frontage.js');
+  for(const length of [5.3,10.3,19.4]){
+    const b={faces:[],uv:[],colors:[],wallInfo:[]};
+    const trim=[];
+    hipRoof(b,(...part)=>trim.push(part),15,30,4,.6,.8,length,5,37);
+    assert.equal(b.faces.length,length===10.3?36:54);
+    assert.equal(b.faces.length,b.colors.length);
+    assert.equal(b.faces.length,b.wallInfo.length);
+    assert.equal(b.faces.length*2,b.uv.length*3);
+    assert(Object.values(b).flat().every(Number.isFinite));
+    for(let i=0;i<b.faces.length;i+=3) {
+      assert(b.faces[i+1]>=9.119);
+      assert.equal(b.wallInfo[i+1],2);
+    }
+    assert(trim.every(p=>p.slice(3,6).every(n=>n>0)));
+  }
+  const {scrubland}=await import('../src/render/vegetation.js');
+  function hillside(){
+    const rocks=[],plants=[];
+    scrubland(1792,-5120,(x,s)=>.14*x, x=>Math.abs(x-1900)-4,
+      (x,s)=>s < -5050,(...p)=>plants.push(p),(...p)=>rocks.push(p));
+    return {rocks,plants};
+  }
+  const patch=hillside();
+  assert.deepEqual(patch,hillside());
+  assert(patch.rocks.length>0 && patch.rocks.length<=228);
+  assert(patch.plants.length>0 && patch.plants.length<=912);
+  for(const [x,s] of patch.rocks.concat(patch.plants)){
+    assert(x>=1792 && x<2048 && s>=-5050 && s< -4864);
+    assert(Math.abs(x-1900)>=8.2);
+  }
+  console.log('Roof dimensions, repeatable outcrops and road clearance passed');
+}
+
+{
+  const {roadsideLines}=await import('../src/render/district.js');
+  const e={a:{x:0,s:45},dx:1,ds:0,width:6,len:611};
+  function render(owns){
+    const poles=[],lines=[];
+    roadsideLines(e,x=>x*.03,x=>Math.abs(x-138)>7,owns,
+      (...p)=>poles.push(p),(a,b)=>lines.push([a,b]));
+    return {poles,lines};
+  }
+  const all=render(()=>true), west=render(x=>x<256), east=render(x=>x>=256);
+  assert.deepEqual(all.lines,west.lines.concat(east.lines));
+  assert.deepEqual(all.poles,west.poles.concat(east.poles));
+  assert(all.lines.length>100);
+  for(const [a,b] of all.lines) {
+    assert(a[1]-a[0]*.03>7.9 && b[1]-b[0]*.03>7.9);
+    assert(!(a[0]<138 && b[0]>138));
+  }
+  console.log('Cable sag, crossing gap and tile ownership passed');
+}

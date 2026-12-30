@@ -157,12 +157,73 @@ export function frontage({faces,uv,colors,box,wallInfo}, x,y,s,dx,ds,width,h,id,
   }
 }
 
+// Four pitched planes share the wall batch. UVs are measured along the eave
+// and up the slope, so clay courses keep their size across different lots.
+export function hipRoof({faces,uv,colors,wallInfo},box,x,s,y,dx,ds,len,h,seed) {
+  const angle=Math.atan2(ds,dx);
+  const a=len*.5+.09, b=5.24, pitch=.31+.045*(seed%5);
+  const inset=Math.min(a,b), rise=pitch*inset;
+  const palette=[[.48,.155,.069],[.33,.106,.053],[.22,.23,.215],[.39,.205,.124]];
+  const tint=palette[seed%palette.length];
+  const eave=y+h+.12;
+  function point(u,v) { return [x+dx*u-ds*v,s+ds*u+dx*v]; }
+  for(const side of [-1,1]) for(const end of [true,false]){
+    const along=end?b:a, across=end?a:b;
+    const sun=side*(end?dx+ds:dx-ds);
+    const direct=Math.max(0,(.508+.609*pitch*sun)/Math.hypot(1,pitch));
+    function vertex(u,t) {
+      const v=side*(across-t);
+      const [east,north]=end?point(v,u):point(u,v);
+      faces.push(east,eave+t*pitch,-north);
+      wallInfo.push(h-.38+t*pitch,2,direct);
+      uv.push(u/3.2,t*Math.hypot(1,pitch)/3.2);
+      const l=(.47+direct*1.13)*(t?1:.82);
+      colors.push(tint[0]*l,tint[1]*l,tint[2]*l);
+    }
+    vertex(-along,0);vertex(along,0);vertex(along-inset,inset);
+    if(along>inset){
+      vertex(-along,0);vertex(along-inset,inset);vertex(inset-along,inset);
+    }
+  }
+  box(x,eave+rise,s,2*(a-inset)+.16,.145,2*(b-inset)+.16,angle,0x69473a);
+  if(seed%3!==1){
+    const [cx,cs]=point(a*.56,b*.36);
+    const top=eave+rise+.69;
+    box(cx,(top+eave)/2,cs,.63,top-eave,.51,angle,0x9a624a);
+    box(cx,top,cs,.77,.12,.65,angle,0x57453b);
+    box(cx,top+.15,cs,.38,.21,.29,angle,0x3c3633);
+  }
+}
+
+function clayCourses(texture) {
+  const map=texture(256,256,c=>{
+    for(let row=0;row<10;row++)for(let i=0;i<16;i++){
+      const x=i*16,y=row*25.6;
+      const grad=c.createLinearGradient(x,y,x+16,y);
+      const strength=.89+.11*Math.cos(i*3.5+row*79);
+      for(const [t,l] of [[0,119],[.18,207],[.39,255],[.64,211],[.9,161],[1,119]]){
+        const k=Math.round(l*strength);
+        grad.addColorStop(t,'rgb('+k+','+k+','+k+')');
+      }
+      c.fillStyle=grad;c.fillRect(x,y,16,26.6);
+      c.fillStyle='#26190e77';c.fillRect(x,y,16,2.7);
+      c.fillStyle='#fff5dc66';c.fillRect(x,y+23,16,1.6);
+    }
+  });
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.anisotropy=4;
+  return map;
+}
+
 // A reflected view of the opposite block, projected onto a plane across
 // the road. Restrict the effect to the shop band below the fabric awnings.
-export function streetWalls(atlas,sideMap,light) {
+export function streetWalls(atlas,sideMap,light,texture) {
+  const courses=clayCourses(texture);
   const walls=new THREE.MeshBasicMaterial({map:atlas,vertexColors:true,side:THREE.DoubleSide});
+  walls.addEventListener('dispose',()=>courses.dispose());
   walls.extensions={derivatives:true};
   walls.onBeforeCompile=shader=>{
+    shader.uniforms.courses={value:courses};
     shader.uniforms.sideMap={value:sideMap};
     shader.uniforms.streetShade={value:light.mask};
     shader.uniforms.shadowOrigin={value:light.center};
@@ -171,9 +232,10 @@ export function streetWalls(atlas,sideMap,light) {
       `#include <begin_vertex>
        wallData=wallInfo;
        streetPosition=(modelMatrix*vec4(position,1.)).xyz;`);
-    shader.fragmentShader='uniform sampler2D sideMap,streetShade; uniform vec2 shadowOrigin;\n'+header+
+    shader.fragmentShader='uniform sampler2D sideMap,streetShade,courses; uniform vec2 shadowOrigin;\n'+header+
       shader.fragmentShader.replace('#include <map_fragment>',`
-        if(wallData.y>.5) diffuseColor*=texture2D(sideMap,vMapUv);
+        if(wallData.y>1.5) diffuseColor.rgb*=texture2D(courses,vMapUv).rgb*1.52;
+        else if(wallData.y>.5) diffuseColor*=texture2D(sideMap,vMapUv);
         else {
           #include <map_fragment>
         }`).replace('#include <color_fragment>',

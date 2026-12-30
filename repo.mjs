@@ -26,6 +26,7 @@ if (query === 'check') {
   for (const [, files] of rows) for (const file of files.split(/\s+/)) visit(file);
   execFileSync(process.execPath, ['tests/test.mjs'], {stdio:'inherit'});
   execFileSync(process.execPath, ['tests/convoy.mjs'], {stdio:'inherit'});
+  execFileSync(process.execPath, ['tests/scenery.mjs'], {stdio:'inherit'});
   execFileSync(process.execPath, ['tests/reflections.mjs'], {stdio:'inherit'});
   console.log('OK ·', seen.size, 'rutas verificadas');
 } else if (query === 'cambios') {
