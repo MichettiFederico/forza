@@ -1,6 +1,6 @@
-import { scrubland } from './vegetation.js';
+import { scrubland, vergeGrass } from './vegetation.js';
 import { pintoLot, cornerShadows } from './pinto.js';
-import { civicLot, clearWalk, point, bearing } from './centro.js';
+import { seating, civicLot, clearWalk, point, bearing } from './centro.js';
 import { obstacle } from '../vehicle/contact.js';
 import { shoreline } from './shore.js';
 import { streetLight } from './sunlight.js';
@@ -251,6 +251,7 @@ export function district(w, t) {
   const hills = relief(w, grassDetail);
   const closeup = roadCloseup(texture);
   const light = streetLight(texture);
+  const meadow=vergeGrass(scene,light,closeup.player);
   const roadDetail = new T.TextureLoader().load(asphaltSource);
   roadDetail.anisotropy = 4;
   roadDetail.wrapS = roadDetail.wrapT = T.RepeatWrapping;
@@ -374,6 +375,14 @@ export function district(w, t) {
       marks = [],
       shade = [],
       casters = [];
+    for(const {u,v} of seating){
+      const [x,s]=point(u,v);
+      if(!inTile(x,s))continue;
+      const a=u>0?-2.14:2.14;
+      casters.push(['lamp',...point(u+a,v),4.04,.65*Math.cos(bearing),.65*Math.sin(bearing)]);
+      casters.push(['wall',x,s,1.02,.94*Math.cos(bearing),.94*Math.sin(bearing)]);
+      shade.push([x,s,1.55],[...point(u+a,v),.62],[...point(u-.73*a,v),.59]);
+    }
     if(inTile(88,54)) cornerShadows(casters);
     if(inTile(14,-71)){
       casters.push(['wall',14,-71,15.3,.7,-.7]);
@@ -505,9 +514,20 @@ export function district(w, t) {
               s = as + ns * (width + 1),
               y = height(x, s);
             solids.push(obstacle(x,s,dx,ds,.105,.105));
-            casters.push(['lamp',x,s,7.4,-1.36*nx,-1.36*ns]);
-            box(x, y + 3.7, s, 0.105, 7.5, 0.105, angle, 0x47505a);
-            box(x - nx * 0.6, y + 7.4, s - ns * 0.6, 0.32, 0.15, 1.55, angle, 0xc6c8c1);
+            casters.push(['lamp',x,s,7.45,-2.12*nx,-2.12*ns]);
+            // Galvanised mast, reinforced foot and a rising bracket terminating
+            // in a separate lamp housing. Keep the arm above the traffic lane.
+            box(x,y+3.12,s,.121,6.54,.121,angle,0x586165);
+            box(x,y+.48,s,.21,1.3,.21,angle,0x424b50);
+            box(x,y+1.18,s,.22,.087,.22,angle,0x858683);
+            for(const [u,v,r,h] of [[0,6.33,.22,6.9],[.22,6.9,.68,7.27],[.68,7.27,1.65,7.46]]){
+              const d=(u+r)*.5;
+              boxes.push([x-nx*d,y+(v+h)*.5,-s+ns*d,Math.hypot(r-u,h-v)+.034,
+                .101,.106,angle+Math.PI/2,0x626d70,Math.atan2(h-v,r-u)]);
+            }
+            for(const [at,z,w,t,d,col] of [[1.84,7.45,.43,.158,.84,0x464e55],
+              [1.85,7.55,.37,.065,.68,0x798284],[1.95,7.35,.345,.055,.55,0xe6dfc7]])
+              box(x-nx*at,y+z,s-ns*at,w,t,d,angle,col);
           }
           const open =
             Math.hypot(cx + 65, cs + 1333) < 136 ||
@@ -844,7 +864,7 @@ export function district(w, t) {
       owned.push(sign, m, plane);
     }
     return {
-      group, details, casters, solids,
+      group, details, casters, solids, x0, y0, groundAt, atlas:g.image,
       release() {
         group.removeFromParent();
         for (const o of group.children) if (o.geometry?.attributes.offsetX) o.geometry.dispose();
@@ -863,6 +883,7 @@ export function district(w, t) {
   function updateDetails(p) {
     light.update(p.x,p.s,blocks.values());
     const east = Math.round(p.x/8)*8, north = Math.round(p.s/8)*8;
+    meadow.update(p,east,north,blocks.values());
     if(east===lastEast && north===lastNorth) return;
     lastEast=east;
     lastNorth=north;
@@ -933,6 +954,7 @@ export function district(w, t) {
       releaseSkyline();
       atlas.dispose();
       grassDetail.dispose();
+      meadow.dispose();
       light.dispose();
       closeup.map.dispose();
       closeup.grit.dispose();

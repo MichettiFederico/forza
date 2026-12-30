@@ -26,8 +26,8 @@ export function landmarks(w, track, panorama, solids=[]) {
     const parts = new Map();
     groups.push(root);
     scene.add(root);
-    function add(x, y, z, a, b, c, col, shape = cube, angle = 0) {
-      if(y-b/2<1.6 && y+b/2>.45 && !angle && a<100 && c<100 && Math.min(a,c)>.12)
+    function add(x, y, z, a, b, c, col, shape = cube, angle = 0, autoContact = true) {
+      if(autoContact && y-b/2<1.6 && y+b/2>.45 && !angle && a<100 && c<100 && Math.min(a,c)>.12)
         solids.push(obstacle(east+dx*x+ds*z,north+ds*x-dx*z,dx,ds,a,c));
       if (!parts.has(shape)) parts.set(shape, []);
       const o = new T.Object3D();

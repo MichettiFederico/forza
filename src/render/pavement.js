@@ -241,6 +241,10 @@ export function pavement({
     // Derive the grade from the terrain itself, even on sloping streets.
     vec3 normalRoad=normalize(cross(dFdx(toEye),dFdy(toEye)));
     normalRoad*=sign(normalRoad.y);
+    // Expose sun-facing inclines and cool the reverse slope. Flat streets
+    // retain their reference brightness under the same directional light.
+    float slopeLight=dot(normalRoad,vec3(.6092077,.5076731,-.6092077))-.5076731;
+    diffuseColor.rgb*=1.+clamp(slopeLight,-.36,.32)*mix(.22,1.07,turf);
     vec3 bounce=reflect(-normalize(toEye),normalRoad);
     float solar=max(0.,dot(bounce,vec3(.6092077,.5076731,-.6092077)));
     float rough=clamp(.52+stone-.18*fine,.35,.95);

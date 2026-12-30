@@ -157,10 +157,29 @@ function draw(c, e, along) {
     for (let u=from, i=0; u<to; u+=1.5, i++) {
       const tone=Math.sin(seed*.001+i*39.7+side*14.1);
       const len=Math.min(to-u,1.5);
+      // A different paving treatment per property, in lots of six slabs.
+      // The lot index is anchored to the road and survives map recentering.
+      const lot=Math.floor(i/6);
+      const finish=(Math.abs(seed+side*97+lot*19))%7;
+      if(finish<3){
+        rect(u,walk,len,2.52,['#994d3890','#75685887','#c79a628a'][finish]);
+        for(let row=0;row<6;row++){
+          const y=walk+side*(row-2.5)*.42;
+          const off=row%2 ? .24 : 0;
+          for(let k=0;k<3;k++){
+            const at=k*.5+off;
+            if(at>=len)continue;
+            const w=Math.min(len-at,.5);
+            rect(u+at,y,w,.37,Math.sin(13*i+row+2*k)>.36?'#f4dec333':'#4c39251e');
+            rect(u+at,y,.037,.42,'#362e2569');
+          }
+          rect(u,y+.192,len,.04,'#392f2457');
+        }
+      }
       rect(u,walk,len,2.52,tone>.4?'#eedcc123':tone<-.5?'#49393120':'#81746b12');
       rect(u,walk,.052,2.52,'#41383372');
       rect(u+.052,walk,.044,2.52,'#faeacc48');
-      for(let j=1;j<3;j++) rect(u+.5*j,walk,.024,2.52,'#53473c40');
+      if(finish>=3)for(let j=1;j<3;j++) rect(u+.5*j,walk,.024,2.52,'#53473c40');
     }
     for(let j=1;j<5;j++) rect(from,walk+side*(j*.5-1.25),to-from,.032,'#544a424f');
     rect(from,side*(e.width+2.71),to-from,.28,'#35292039');

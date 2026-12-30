@@ -249,11 +249,69 @@ export function clearWalk(x,s) {
   const u=Math.abs((x-14)*dx+(s+71)*ds), v=Math.abs((s+71)*dx-(x-14)*ds);
   if(u>113 || v>77) return false;
   const r=Math.hypot(u,v);
+  if(Math.abs(v-63.65)<1.8 && seating.some(site=>Math.abs(u-Math.abs(site.u))<3))return true;
   return u<4 || v<4 || r<17 || Math.abs(r-33)<2.5 || Math.hypot(u-59,v)<13 ||
     Math.abs(u-59)<2.4 || Math.abs(v-u*68/103)<2.9 ||
     (u>57 && Math.abs(v-(u-59)*66/49)<3.1) ||
     (v>56 && Math.abs(u-16)<6);
 }
+// Local offsets along the outer footpaths. Keep the geometry, ground pads
+// and projected shadows tied to the same sites as the terrain streams in.
+export const seating=[];
+for(const side of [-1,1])for(const u of [-84,-48,-28,28,48,84]){
+  seating.push({u,v:side*63.65,side});
+}
+
+function promenade(plaza,unit,globe,height,solids){
+  const base=height(14,-71);
+  for(const {u,v,side} of seating){
+    const y=height(...point(u,v))-base;
+    function part(a,h,d,w,t,l,col,shape){
+      plaza(u+a,y+h,-v-side*d,w,t,l,col,shape,0,false);
+    }
+    const finish=0x263a36;
+    // Painted cast iron ends with separate timber seat and back slats.
+    for(const k of [-1,1]){
+      for(const d of [-.18,.18])part(k*.71,.21,d,.073,.55,.081,finish);
+      part(k*.71,.425,0,.095,.08,.55,finish);
+      part(k*.71,.71,-.21,.065,.66,.066,finish);
+      part(k*.71,.65,.01,.065,.047,.51,finish);
+      part(k*.71,.54,.22,.065,.23,.066,finish);
+    }
+    for(let j=0;j<4;j++){
+      const wood=[0x935638,0x713725,0x8b4724,0x985d37][j];
+      part(0,.483,j*.115-.15,1.89,.052,.105,wood);
+      part(0,.606+j*.116,-.162,1.89,.097,.051,wood);
+    }
+    solids.push(obstacle(...point(u,v),dx,ds,1.89,.51));
+    // Stepped plinth, collar, twin frosted globes and finial.
+    const a=u>0?-2.14:2.14;
+    solids.push(obstacle(...point(u+a,v),dx,ds,.39,.39));
+    const lift=height(...point(u+a,v))-base-y;
+    for(const [h,w,t] of [[.12,.42,.39],[.43,.295,.55],[.77,.34,.105],
+      [2.17,.123,2.84],[3.41,.215,.095],[3.68,.17,.41],[3.94,.106,.31]]){
+      part(a,h+lift,0,w,t,w,finish,unit);
+    }
+    part(a,4.1+lift,0,.161,.19,.161,bronze,globe);
+    part(a,3.62+lift,0,1.38,.081,.099,finish);
+    for(const k of [-.61,.61]){
+      part(a+k,3.73+lift,0,.165,.24,.165,finish,unit);
+      part(a+k,3.83+lift,0,.29,.062,.29,bronze,unit);
+      part(a+k,4.05+lift,0,.47,.49,.47,0xf9eed3,globe);
+    }
+    // Ribbed litter basket at the opposite end, with a recessed opening.
+    const bin=-a*.73;
+    solids.push(obstacle(...point(u+bin,v),dx,ds,.44,.44));
+    part(bin,.41,0,.4,.82,.4,finish,unit);
+    part(bin,.823,0,.46,.075,.46,iron,unit);
+    part(bin,.864,0,.34,.012,.34,0x15181b,unit);
+    for(let j=0;j<12;j++){
+      const t=j*pi/6;
+      part(bin+.207*Math.cos(t),.45,.207*Math.sin(t),.035,.63,.035,0x74624b);
+    }
+  }
+}
+
 export function plazaGround(c) {
   c.save();
   c.translate(14,-71);
@@ -283,6 +341,16 @@ export function plazaGround(c) {
     ring(0,33,3.5);
     ring(0,8,13.5);
     c.lineWidth=4+extra;c.strokeRect(-103,-67,206,134);
+  }
+  for(const {u,v} of seating){
+    c.fillStyle='#706553';
+    c.fillRect(u-2.65,v-1.59,5.3,3.18);
+    for(let j=0;j<10;j++)for(let k=0;k<6;k++){
+      c.fillStyle=(j+3*k)%4===0?'#b39e85':'#c6b49c';
+      c.fillRect(u-2.63+j*.53,v-1.57+k*.53,.49,.49);
+    }
+    c.fillStyle='#33251c62';
+    c.fillRect(u-1.03,v-.38,2.06,.76);
   }
   for(const [x,r] of [[0,6],[-59,9],[59,9]]){
     const occlusion=c.createRadialGradient(x,0,r*.56,x,0,r);
@@ -342,6 +410,7 @@ export function plazaDetails({site,unit,rock,owned,height,solids}) {
       plaza(u+k*.61,y+h,-v,.48,.54,.48,0xfff9df,globe);
     }
   }
+  promenade(plaza,unit,globe,height,solids);
   plaza.finish();
   for(const u of [-59,59]){
     const fountain=site(...point(u,0),bearing);

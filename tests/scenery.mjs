@@ -127,7 +127,7 @@ console.log('Scenery tests passed');
 
 // Both fountains must stop the truck at the rim, leaving the outer walk
 // passable. Probe between segments too, in both plaza orientations.
-import {civicLot,clearWalk,point,plazaDetails} from '../src/render/centro.js';
+import {civicLot,clearWalk,point,plazaDetails,seating} from '../src/render/centro.js';
 import {resolveContact} from '../src/vehicle/contact.js';
 {
   assert(civicLot(27,-181) && civicLot(71,-164));
@@ -135,7 +135,14 @@ import {resolveContact} from '../src/vehicle/contact.js';
   const solids=[],owned=[];
   const site=()=>Object.assign(()=>{},{finish(){}});
   plazaDetails({site,unit:{},rock:{},owned,height:()=>0,solids});
-  assert.equal(solids.length,48);
+  assert.equal(solids.length,48+seating.length*3);
+  assert.equal(solids.filter(o=>o.solid.l===1.81/2).length,48);
+  for(const {u,v} of seating){
+    const [x,s]=point(u,v);
+    assert(clearWalk(x,s));
+    assert(solids.some(o=>o.x===x && o.s===s && o.solid.l===1.89/2));
+    assert(Math.abs(v)+.26<65);
+  }
   for(const u of [-59,59]){
     const [x,s]=point(u,0);
     assert(clearWalk(x,s));
@@ -239,4 +246,49 @@ import {locate} from '../src/maps/network.js';
     assert(!(a[0]<138 && b[0]>138));
   }
   console.log('Cable sag, crossing gap and tile ownership passed');
+}
+
+// Atlas reads must preserve the same world-space roots across a 256 m seam.
+// Alternating grass, water, paving and asphalt strips exercise the mask.
+{
+  const {grassRoots,vergeGrass}=await import('../src/render/vegetation.js');
+  let reads=0;
+  const atlas={getContext:()=>({getImageData(x,y,w,h){
+    assert(x>=0 && y>=0 && x+w<=1024 && y+h<=1024);
+    reads++;
+    const data=new Uint8ClampedArray(w*h*4);
+    const swatches=[[133,135,79,255],[66,123,137,255],[183,173,159,255],[96,94,93,255]];
+    for(let j=0;j<w*h;j++)data.set(swatches[(x+j%w)%4],j*4);
+    return {data};
+  }})};
+  const groundAt=(x,s)=>x*.01+s*.02;
+  const tiles=[-256,0].map(x0=>({x0,y0:0,groundAt,atlas}));
+  function overlap(east){
+    const roots=[];
+    for(const tile of tiles)grassRoots(tile,east,32,24,(x,y,s,h,t,l)=>{
+      assert.equal(groundAt(x,s),y);
+      assert.equal(Math.floor(x*4)%4+0,0);
+      if(Math.abs(x)<9 && Math.abs(s-32)<8)roots.push([x,y,s,h,t,l]);
+    });
+    return roots;
+  }
+  const first=overlap(0);
+  assert(first.length>500);
+  assert.deepEqual(first,overlap(8));
+  const scene=new T.Scene(), meadows=vergeGrass(scene,{mask:new T.Texture(),center:new T.Vector2()},new T.Vector2());
+  const p={options:{quality:3},trafficTime:0};
+  meadows.update(p,0,32,tiles);
+  const mesh=scene.children[0], count=mesh.geometry.instanceCount, start=reads;
+  assert(count>0 && count<=192*192);
+  meadows.update(p,0,32,tiles);
+  assert.equal(reads,start);
+  p.options.quality=1;
+  meadows.update(p,0,32,tiles);
+  assert(!mesh.visible && !mesh.geometry.instanceCount);
+  p.options.quality=2;
+  meadows.update(p,0,32,tiles);
+  assert(mesh.visible && mesh.geometry.instanceCount<count);
+  meadows.dispose();
+  assert.equal(scene.children.length,0);
+  console.log('Grass mask, slope, seam, cell reuse, quality and disposal passed');
 }

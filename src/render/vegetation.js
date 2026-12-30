@@ -256,3 +256,104 @@ export function scrubland(x0,y0,height,clearance,blocked,plant,stone) {
     }
   }
 }
+
+// Read only the part of a terrain tile around the truck, at the atlas scale
+// of four pixels per metre. Use world pixel IDs so the grass never resows
+// itself at a cell boundary. Asphalt, water, paving and bare soil stay clear.
+export function grassRoots(tile,east,north,radius,emit) {
+  const {x0,y0,groundAt,atlas}=tile;
+  const left=Math.max(x0,east-radius), right=Math.min(x0+256,east+radius);
+  const bottom=Math.max(y0,north-radius), top=Math.min(y0+256,north+radius);
+  if(left>=right || bottom>=top)return;
+  const w=(right-left)*4,h=(top-bottom)*4;
+  const {data}=atlas.getContext('2d').getImageData((left-x0)*4,(y0+256-top)*4,w,h);
+  for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++,k+=4){
+    const r=data[k],g=data[k+1],b=data[k+2];
+    if(g<r || g-b<29 || g<68 || g>152)continue;
+    const u=left*4+i,v=top*4-j;
+    let seed=Math.imul(u,73856093)^Math.imul(v,19349663);
+    seed=Math.imul(seed^(seed>>>16),0x45d9f3b);
+    seed^=seed>>>16;
+    const x=(u+.08+.84*(seed&255)/255)*.25;
+    const s=(v-.08-.84*((seed>>>8)&255)/255)*.25;
+    if((x-east)**2+(s-north)**2>radius*radius)continue;
+    const y=groundAt(x,s);
+    if(y< -3.31 && Math.hypot(x-820,s+1870)<1100)continue;
+    const wild=r>g-8;
+    const t=(seed>>>16)/65535;
+    const mass=.64+.22*Math.sin(.69*x+.28*s)+.14*Math.sin(s*2.3-x*.48);
+    const height=(wild ? .31 : .145)*(.29+.94*t*t)*mass;
+    emit(x,y,s,height,(seed&65535)/65535,g/135);
+  }
+}
+
+// One shared dynamic instance buffer. The outer four metres overlap the
+// next 8 m cell, with blades fading before they can be recycled.
+export function vergeGrass(scene,light,driver){
+  const geometry=new T.InstancedBufferGeometry();
+  const shape=[];
+  for(let i=0;i<6;i++){
+    const a=i*2.39996, x=.098*Math.cos(a), z=.098*Math.sin(a);
+    const dx=.023*Math.sin(a),dz=.023*Math.cos(a);
+    shape.push(x-dx,0,z+dz,x+dx,0,z-dz,x*1.66,.65+.35*Math.sin(i*3.7),z*1.66);
+  }
+  geometry.setAttribute('position',new T.Float32BufferAttribute(shape,3));
+  const capacity=192*192;
+  const root=new T.InstancedBufferAttribute(new Float32Array(capacity*4),4).setUsage(T.DynamicDrawUsage);
+  const variation=new T.InstancedBufferAttribute(new Float32Array(capacity*2),2).setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute('root',root);
+  geometry.setAttribute('variation',variation);
+  const material=new T.ShaderMaterial({
+    side:T.DoubleSide,
+    uniforms:{sunMask:{value:light.mask},sunCenter:{value:light.center},driver:{value:driver},reach:{value:18},time:{value:0}},
+    vertexShader:`
+      attribute vec4 root;
+      attribute vec2 variation;
+      uniform vec2 driver,sunCenter;
+      uniform sampler2D sunMask;
+      uniform float time,reach;
+      varying vec3 pigment;
+      void main(){
+        vec2 world=vec2(root.x,-root.z);
+        float fade=1.-smoothstep(reach*.66,reach,length(world-driver));
+        float a=variation.x*6.283185;
+        vec2 offset=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xz;
+        float wind=sin(dot(world,vec2(.75,.31))+time*1.57);
+        offset+=vec2(.34,.15)*wind*root.w*position.y;
+        vec3 p=root.xyz+vec3(offset.x,root.w*position.y-.019,offset.y)*fade;
+        float shade=texture2D(sunMask,(world-sunCenter)/96.+.5).r;
+        vec3 tip=mix(vec3(.104,.147,.037),vec3(.37,.291,.096),variation.x);
+        pigment=tip*variation.y*(.38+position.y*1.18)*mix(vec3(1.),vec3(.26,.36,.54),shade);
+        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`varying vec3 pigment;
+      void main(){
+        gl_FragColor=vec4(pigment,1.);
+        #include <colorspace_fragment>
+      }`
+  });
+  const grass=new T.Mesh(geometry,material);
+  grass.name='Pastos cercanos';
+  grass.frustumCulled=false;
+  grass.visible=false;
+  scene.add(grass);
+  let lastX,lastS,lastRadius;
+  return {
+    update(p,east,north,tiles){
+      const radius=p.options.quality===3?24:p.options.quality===2?16:0;
+      material.uniforms.time.value=p.trafficTime||0;
+      if(lastX===east && lastS===north && radius===lastRadius)return;
+      lastX=east;lastS=north;lastRadius=radius;
+      material.uniforms.reach.value=radius-6;
+      let count=0;
+      if(radius)for(const tile of tiles)grassRoots(tile,east,north,radius,(x,y,s,h,t,l)=>{
+        root.setXYZW(count,x,y,-s,h);
+        variation.setXY(count++,t,l);
+      });
+      geometry.instanceCount=count;
+      grass.visible=count>0;
+      if(count)root.needsUpdate=variation.needsUpdate=true;
+    },
+    dispose(){grass.removeFromParent();geometry.dispose();material.dispose();}
+  };
+}
