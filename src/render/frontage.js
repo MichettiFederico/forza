@@ -7,7 +7,7 @@ const iron = 0x374048;
 
 // Local U goes to the viewer's right. Positive depth points toward the street.
 // Geometry goes straight into the tile's wall buffer and nearby detail batch.
-export function frontage({faces,uv,colors,box,wallInfo}, x,y,s,dx,ds,width,h,id,street=false) {
+export function frontage({faces,uv,colors,box,wallInfo,permanent=box}, x,y,s,dx,ds,width,h,id,street=false) {
   const row = Math.floor(id/4);
   const [top,bottom] = bands[row];
   const angle = Math.atan2(ds,dx);
@@ -33,7 +33,8 @@ export function frontage({faces,uv,colors,box,wallInfo}, x,y,s,dx,ds,width,h,id,
       else uv.push(col*.25+.004+.242*u,1-bottom+(bottom-top)*v);
       wallInfo?.push(h*v-.5,flank?1:0,light);
       const l = daylight*brightness*(.72+.27*v);
-      colors.push(l*(1+tint+.07*light),l*(.99-.018*light),l*(1.07-.19*light-tint));
+      const wash=row===0 && street ? ((seed+bay*11)%5-2)*.077 : 0;
+      colors.push(l*(1+tint+.07*light+wash),l*(.99-.018*light-.34*wash),l*(1.07-.19*light-tint-wash));
     }
     function strip(u0,u1,v0,v1,z0,z1,b0=1,b1=1) {
       vertex(u0,v0,z0,b0);vertex(u1,v0,z0,b0);vertex(u1,v1,z1,b1);
@@ -45,16 +46,16 @@ export function frontage({faces,uv,colors,box,wallInfo}, x,y,s,dx,ds,width,h,id,
       strip(0,1,.96,1,0,0,1.04,.57);
       continue;
     }
-    function part(u,v,depth,w,t,d,color) {
+    function part(u,v,depth,w,t,d,color,emit=box) {
       const [east,north]=at(u,depth);
-      box(east,y+v*h,north,w,t,d,angle,color);
+      emit(east,y+v*h,north,w,t,d,angle,color);
     }
     const stone=trim[(seed+bay)%4];
     // Ground darkening and contact shade immediately below the coping.
     const canopy=row===1;
     const cutoff=canopy ? .55:.91;
     // Recess the actual doors and windows behind their stone surrounds.
-    // The building shell starts 65 mm behind this plane.
+    // Low houses have a deeper shell setback to accommodate the reveals.
     if(row===0) {
       const openings=[
         [[.144,.535,.20,.683],[.71,.923,.024,.727]],
@@ -62,24 +63,95 @@ export function frontage({faces,uv,colors,box,wallInfo}, x,y,s,dx,ds,width,h,id,
         [[.143,.474,.185,.648],[.614,.961,.026,.689]],
         [[.099,.388,.203,.68],[.506,.963,.023,.576]]
       ][col];
+      // The wall batch also carries number plates (material 3) and glass
+      // (4..7). Keep their UVs independent of the photographs behind them.
+      function panel(lo,hi,base,head,depth,kind,coords) {
+        const [left,right,bottom,top]=coords;
+        for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+          const [east,north]=at(a?hi:lo,depth);
+          const v=b?head:base;
+          faces.push(east,y+h*v,-north);
+          uv.push(a?right:left,b?top:bottom);
+          colors.push(1,1,1);
+          wallInfo.push(h*v-.5,kind,kind>=4 && kind<=7 ? .5+angle/(2*Math.PI) : light);
+        }
+      }
+      const variant=(seed+bay*7+col*3)%64;
+      const frame=[0x344043,0x613c25,0x39483f,0xb7aa91][variant%4];
+      const back=-.176;
       let last=0;
       for(const [lo,hi,base,head] of openings) {
+        const mid=(lo+hi)*.5,w=(hi-lo)*span,t=(head-base)*h;
+        const window=base>.12;
+        const glazed=window && (variant%4!==0 || col===1);
         strip(last,lo,0,.974,0,0,.52,1);
         strip(lo,hi,0,base,0,0,.49,.8);
         strip(lo,hi,head,.974,0,0,1,.95);
-        strip(lo,hi,base,head,-.047,-.047,.76,.55);
-        strip(lo,hi,base,base,0,-.047,.95,.52);
-        strip(lo,hi,head,head,-.047,0,.42,.72);
+        if(glazed)panel(lo,hi,base,head,back,4+variant%4,[0,1,0,1]);
+        else strip(lo,hi,base,head,back,back,.79,.56);
+        strip(lo,hi,base,base,0,back,.95,.52);
+        strip(lo,hi,head,head,back,0,.42,.72);
         for(const edge of [lo,hi]){
-          vertex(edge,base,0,.72);vertex(edge,base,-.047,.46);vertex(edge,head,-.047,.46);
-          vertex(edge,base,0,.72);vertex(edge,head,-.047,.46);vertex(edge,head,0,.72);
-          part(edge,(base+head)/2,.041,.088,(head-base)*h,.122,stone);
+          vertex(edge,base,0,.72);vertex(edge,base,back,.46);vertex(edge,head,back,.46);
+          vertex(edge,base,0,.72);vertex(edge,head,back,.46);vertex(edge,head,0,.72);
+          part(edge,(base+head)/2,.033,.086,t,.12,stone);
         }
-        part((lo+hi)/2,head,.078,(hi-lo)*span+.24,.12,.19,stone);
-        if(base>.12) part((lo+hi)/2,base,.098,(hi-lo)*span+.16,.085,.22,stone);
+        part(mid,head,.066,w+.24,.12,.20,stone);
+        if(window) {
+          part(mid,base,.048,w+.17,.094,.46,stone);
+          part(mid,base-.058/h,.23,w+.21,.045,.095,0x766554);
+          if(glazed){
+            for(const u of [lo,mid,hi])part(u,(base+head)*.5,-.12,.067,t,.10,frame);
+            for(const v of [base,head-.18*t/h,head])part(mid,v,-.114,w,.062,.115,frame);
+          }
+          if(variant%3!==2){
+            const rail=base+Math.min(.73,t*.46)/h;
+            for(const v of [base+.055/h,rail])part(mid,v,.173,w+.045,.044,.047,iron);
+            const count=Math.min(13,Math.ceil(w/.19));
+            for(let i=0;i<=count;i++)part(lo+(hi-lo)*i/count,(rail+base)*.5,
+              .17,.02,(rail-base)*h,.026,iron);
+          }
+          if(variant%5<2 && w>1.62){
+            const pot=Math.min(w*.82,1.55);
+            const clay=[0x894932,0x654132,0x9f5636][seed%3];
+            part(mid,base+.114/h,.292,pot,.233,.31,clay,permanent);
+            part(mid,base+.22/h,.292,pot+.06,.059,.36,0xac694b,permanent);
+            part(mid,base+.246/h,.292,pot-.045,.025,.285,0x36291f);
+            for(const k of [-1,0,1]){
+              const u=mid+k*pot*.31/span;
+              const slot=(variant+4+k)%4;
+              panel(u-pot*.215/span,u+pot*.215/span,base+.22/h,
+                base+(.69+.082*Math.cos(seed+k))/h,.31+.05*k,8,
+                [slot*.25+.003,slot*.25+.247,.253,.435]);
+            }
+          }
+        } else {
+          // Shallow entrance canopy with timber fascia and stone corbels.
+          if(w<2.48 && variant%3!==0){
+            const over=w+.34;
+            part(mid,head+.075/h,.43,over,.128,.93,0x594333);
+            part(mid,head+.138/h,.43,over+.085,.066,.99,0x776e61);
+            for(const sign of [-1,1]){
+              const u=mid+sign*(w*.5+.068)/span;
+              part(u,head-.098/h,.246,.139,.196,.46,stone);
+              part(u,head-.24/h,.13,.112,.132,.235,stone);
+            }
+          }
+          // Stone threshold, narrow brass pull and weather strip on the entry.
+          part(mid,.5/h,.065,w+.07,.103,.48,0x8e8070);
+          const handle=w>2.35?mid:hi-.16/span;
+          part(handle,1.53/h,-.135,.082,.34,.059,0x463226);
+          part(handle,1.53/h,-.081,.033,.248,.052,0xc5a066);
+        }
         last=hi;
       }
       strip(last,1,0,.974,0,0,.52,1);
+      // Cover the numbers baked into the four source facades. These are
+      // illustrative addresses, stable when leaving and revisiting the block.
+      const [u,v]=[[.619,.501],[.582,.412],[.516,.449],[.474,.488]][col];
+      const colUV=variant%8/8, rowUV=Math.floor(variant/8)/32;
+      panel(u-.050,u+.050,v-.032,v+.032,.021,3,[colUV+.001,colUV+.124,rowUV+.001,rowUV+.030]);
+      part(u,v,.005,.103*span,.068*h,.023,0x524c43);
     } else {
       strip(0,1,0,.14,0,0,.58,1);
       strip(0,1,.14,cutoff,0,0,1,canopy ? .64:1);
@@ -189,10 +261,100 @@ export function hipRoof({faces,uv,colors,wallInfo},box,x,s,y,dx,ds,len,h,seed) {
   if(seed%3!==1){
     const [cx,cs]=point(a*.56,b*.36);
     const top=eave+rise+.69;
-    box(cx,(top+eave)/2,cs,.63,top-eave,.51,angle,0x9a624a);
+    // Sample a clear patch of brickwork on the side-wall atlas. The
+    // courses continue around the four faces below the flue cap.
+    for(const side of [-1,1])for(const end of [false,true]){
+      const direct=Math.max(0,side*(end?dx+ds:dx-ds)*.7071);
+      for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+        const du=end?side*.315:(u-.5)*.63, dv=end?(u-.5)*.51:side*.255;
+        faces.push(cx+dx*du-ds*dv,v?top:eave,-cs-ds*du-dx*dv);
+        uv.push(.67+u*(end ? .052 : .064),.614+v*(top-eave)*.071);
+        wallInfo.push((v?top:eave)-y-.5,1,direct);
+        const shade=(v ? .92 : .45)*(.5+.68*direct);
+        colors.push(shade,shade*.95,shade*.87);
+      }
+    }
+    box(cx,top-.109,cs,.70,.08,.58,angle,0x744f40);
     box(cx,top,cs,.77,.12,.65,angle,0x57453b);
     box(cx,top+.15,cs,.38,.21,.29,angle,0x3c3633);
+    box(cx,top+.285,cs,.57,.063,.47,angle,0x5b5551);
   }
+}
+
+// One shared texture for the fabric behind the glass and 64 enamel plates.
+// The room is sampled with a different parallax offset from its reflection.
+function homeDetails(texture) {
+  const map=texture(1024,1024,c=>{
+    c.save();c.scale(1,.75);
+    for(let i=0;i<4;i++){
+      const x=i*256;
+      const velvet=['#b5ab97','#e1caa8','#bdbcb0','#b59a7d'][i];
+      const room=c.createLinearGradient(x,0,x,768);
+      room.addColorStop(0,'#1b1b1d');room.addColorStop(.35,'#504539');
+      room.addColorStop(.82,'#28201c');room.addColorStop(1,'#14171b');
+      c.fillStyle=room;c.fillRect(x,0,256,768);
+      // Pool of warm light and a silhouette set behind the drawn curtains.
+      if(i===1||i===3){
+        const lamp=c.createRadialGradient(x+139,441,4,x+139,441,110);
+        lamp.addColorStop(0,'#ffcf7c');lamp.addColorStop(1,'#e0903a00');
+        c.fillStyle=lamp;c.fillRect(x,300,256,300);
+        c.fillStyle='#251f1b';c.fillRect(x+137,469,4,155);
+        c.fillStyle='#ffe4ad';c.beginPath();c.moveTo(x+112,477);c.lineTo(x+124,414);
+        c.lineTo(x+154,414);c.lineTo(x+166,477);c.fill();
+      }
+      c.fillStyle='#211b1a';c.fillRect(x+63,610,136,26);
+      for(let k=0;k<256;k++){
+        const fold=Math.sin(k*.41+i)+.48*Math.sin(k*.87)+.24*Math.sin(k*1.53);
+        const gap=Math.abs(k-123)-[8,47,25,36][i];
+        const bottom=gap>0?768:Math.max(18,140+gap*6);
+        c.fillStyle=velvet;c.fillRect(x+k,0,1,bottom);
+        c.fillStyle='rgba(24,19,17,'+(.38+.21*fold)+')';c.fillRect(x+k,0,1,bottom);
+      }
+      const shade=c.createLinearGradient(0,0,0,768);
+      shade.addColorStop(0,'#100f10e6');shade.addColorStop(.39,'#16131429');shade.addColorStop(1,'#18141b88');
+      c.fillStyle=shade;c.fillRect(x,0,256,768);
+    }
+    c.restore();
+    // Four cutout clusters for the window boxes, with their own random
+    // stream. The gutters between variants prevent mip bleed.
+    let state=47;
+    const random=()=> (state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296;
+    for(let i=0;i<4;i++){
+      c.save();c.translate(i*256,576);
+      c.beginPath();c.rect(3,3,250,186);c.clip();
+      for(let j=0;j<45;j++){
+        const x=31+random()*194,y=29+random()*102;
+        c.strokeStyle='#364622';c.lineWidth=2;
+        c.beginPath();c.moveTo(129,192);c.quadraticCurveTo(x,159,x,y);c.stroke();
+        for(let k=0;k<16;k++){
+          const a=random()*6.283;
+          c.fillStyle=['#1e301e','#4f652d','#293c22','#8a973f','#57672c'][k%5];
+          c.beginPath();c.ellipse(x+Math.cos(a)*15,y+Math.sin(a)*12,6+random()*10,3+random()*4,a,0,6.284);c.fill();
+        }
+      }
+      for(let j=0;j<22;j++){
+        const x=31+random()*194,y=33+random()*88;
+        for(let k=0;k<20;k++){
+          const a=random()*6.283;
+          c.fillStyle=['#b62929','#e5cba2','#a63955','#e75e37'][i];
+          if(k%5===0)c.fillStyle='#f1a97a';
+          c.beginPath();c.arc(x+Math.cos(a)*random()*13,y+Math.sin(a)*random()*10,2+random()*3.1,0,6.284);c.fill();
+        }
+      }
+      c.restore();
+    }
+    c.textAlign='center';c.textBaseline='middle';c.font='bold 23px serif';
+    for(let i=0;i<64;i++){
+      const x=i%8*128,y=992-Math.floor(i/8)*32;
+      c.fillStyle=['#202d38','#243935','#342d27'][i%3];c.fillRect(x,y,128,32);
+      c.strokeStyle='#bcac85';c.strokeRect(x+4,y+2,120,28);
+      c.fillStyle='#f4ebd4';c.save();c.translate(x+64,y+17);c.scale(1.52,1);
+      c.fillText(String(102+i*13),0,0);c.restore();
+      for(const d of [12,116])c.fillRect(x+d,y+15,3,3);
+    }
+  });
+  map.anisotropy=4;
+  return map;
 }
 
 function clayCourses(texture) {
@@ -218,11 +380,12 @@ function clayCourses(texture) {
 // A reflected view of the opposite block, projected onto a plane across
 // the road. Restrict the effect to the shop band below the fabric awnings.
 export function streetWalls(atlas,sideMap,light,texture) {
-  const courses=clayCourses(texture);
+  const courses=clayCourses(texture), homes=homeDetails(texture);
   const walls=new THREE.MeshBasicMaterial({map:atlas,vertexColors:true,side:THREE.DoubleSide});
-  walls.addEventListener('dispose',()=>courses.dispose());
+  walls.addEventListener('dispose',()=>{courses.dispose();homes.dispose();});
   walls.extensions={derivatives:true};
   walls.onBeforeCompile=shader=>{
+    shader.uniforms.homes={value:homes};
     shader.uniforms.courses={value:courses};
     shader.uniforms.sideMap={value:sideMap};
     shader.uniforms.streetShade={value:light.mask};
@@ -232,9 +395,15 @@ export function streetWalls(atlas,sideMap,light,texture) {
       `#include <begin_vertex>
        wallData=wallInfo;
        streetPosition=(modelMatrix*vec4(position,1.)).xyz;`);
-    shader.fragmentShader='uniform sampler2D sideMap,streetShade,courses; uniform vec2 shadowOrigin;\n'+header+
+    shader.fragmentShader='uniform sampler2D sideMap,streetShade,courses,homes; uniform vec2 shadowOrigin;\n'+header+
       shader.fragmentShader.replace('#include <map_fragment>',`
-        if(wallData.y>1.5) diffuseColor.rgb*=texture2D(courses,vMapUv).rgb*1.52;
+        if(wallData.y>7.5){
+          vec4 plant=texture2D(homes,vMapUv);
+          if(plant.a<.37)discard;
+          diffuseColor.rgb=plant.rgb*(.61+.74*wallData.z);
+        } else if(wallData.y>3.5) diffuseColor.rgb=vec3(1.);
+        else if(wallData.y>2.5) diffuseColor*=texture2D(homes,vMapUv);
+        else if(wallData.y>1.5) diffuseColor.rgb*=texture2D(courses,vMapUv).rgb*1.52;
         else if(wallData.y>.5) diffuseColor*=texture2D(sideMap,vMapUv);
         else {
           #include <map_fragment>
@@ -245,11 +414,55 @@ export function streetWalls(atlas,sideMap,light,texture) {
        float range=length(ray);
        float bayU=(fract(vMapUv.x*4.)-.016)/.968;
        float bayV=(vMapUv.y-.554)/.203;
+       float exposure=wallData.z;
+       if(wallData.y>3.5 && wallData.y<7.5){
+         // The panes reflect a virtual block across the street. Curtain
+         // folds sit behind the mullions and shift with the viewing angle.
+         // Store the actual wall bearing. Screen derivatives of kilometre-scale
+         // world positions introduce jitter in the reflected image.
+         float az=(wallData.z-.5)*6.2831853;
+         vec3 n=vec3(-sin(az),0.,-cos(az));
+         exposure=max(0.,dot(n,vec3(.7071,0.,-.7071)));
+         vec3 dir=ray/max(range,.01);
+         vec3 bounce=reflect(dir,n);
+         float facing=clamp(abs(dot(n,dir)),.1,1.);
+         vec2 right=vec2(-n.z,n.x);
+         float lateral=dot(dir.xz,right);
+         vec2 through=clamp(vMapUv+vec2(lateral*.13,dir.y*.18)/facing,.015,.985);
+         vec2 inside=vec2((wallData.y-4.+through.x)*.25,.438+.561*through.y);
+         vec3 curtain=texture2D(homes,inside).rgb;
+         vec3 hit=streetPosition+bounce*(14./facing);
+         float u=fract(dot(hit.xz,right)*.036);
+         float v=clamp(.28+1.3*bounce.y,.01,.99);
+         vec3 reflected=texture2D(map,vec2(.012+.976*u,.281+.255*v)).rgb;
+         reflected=mix(reflected,vec3(.43,.57,.68),smoothstep(.34,.56,bounce.y));
+         float fresnel=.22+.68*pow(1.-facing,3.);
+         vec2 rim=min(vMapUv,1.-vMapUv);
+         float edge=smoothstep(.0,.074,min(rim.x,rim.y));
+         diffuseColor.rgb=mix(curtain*.57,reflected*vec3(.76,.91,1.12),fresnel)
+            *(.39+.61*edge)+vec3(.008,.015,.021);
+         float seams=min(abs(vMapUv.x-.5),abs(vMapUv.y-.82));
+         diffuseColor.rgb*=.24+.76*smoothstep(.008,.019,seams);
+       }
+       if(wallData.y<.5 && vMapUv.y>.76){
+         float v=(vMapUv.y-.768)/.227;
+         // Contact shade under the cornice, capillary staining at the base.
+         float cornice=smoothstep(.77,.84,v)*(1.-smoothstep(.84,.864,v));
+         float damp=1.-smoothstep(.01,.22,v);
+         // Fine plaster roughness at a fixed world scale, sampled from an
+         // unpainted section of the side-wall material.
+         vec2 stuccoUV=vec2(dot(streetPosition.xz,vec2(.89,.64)),streetPosition.y);
+         vec2 plaster=.5-.5*cos(stuccoUV*2.8);
+         float grit=texture2D(sideMap,vec2(.028,.75)+plaster*vec2(.214,.115)).g;
+         diffuseColor.rgb*=clamp(1.+(grit-.27)*.95,.81,1.19);
+         float frameShade=smoothstep(.0,.034,min(bayU,1.-bayU));
+         diffuseColor.rgb*=(1.-.47*cornice-.32*damp)*(.61+.39*frameShade);
+       }
        // Trace each wall point down the same sun vector as the street
        // shadow pass. Fade out before reaching the edge of its cached mask.
        vec2 sunPoint=streetPosition.xz*vec2(1.,-1.)-1.2*max(0.,wallData.x)-shadowOrigin;
        float occlusion=texture2D(streetShade,sunPoint/96.+.5).r;
-       occlusion*=wallData.z*(1.-smoothstep(30.,45.,max(abs(sunPoint.x),abs(sunPoint.y))));
+       occlusion*=exposure*(1.-smoothstep(30.,45.,max(abs(sunPoint.x),abs(sunPoint.y))));
        diffuseColor.rgb*=mix(vec3(1.),vec3(.34,.43,.59),occlusion);
        if(wallData.y<.5 && bayV>.14 && bayV<.55 && bayU>.06 && bayU<.94 && range<52.) {
          vec3 n=normalize(cross(dx,dy));

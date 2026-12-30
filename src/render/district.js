@@ -393,7 +393,7 @@ export function district(w, t) {
     const box = (x, y, s, width, h, d, angle, color) =>
       boxes.push([x, y, -s, width, h, d, angle, color]);
     const details = [];
-    const buffers = {faces,uv,colors,wallInfo,box: (...part)=>details.at(-1).parts.push(part)};
+    const buffers = {faces,uv,colors,wallInfo,permanent:box,box: (...part)=>details.at(-1).parts.push(part)};
     function facade(...args) { frontage(buffers,...args); }
     let seed = (X * 7841 + Y * 3111 + 1000000) >>> 0;
     const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
@@ -592,7 +592,10 @@ export function district(w, t) {
           }
           if (open || rand() < (sparse ? 0.67 : 0.065)) continue;
           const urban = center < 870;
-          const row = urban ? (rand() < 0.18 ? 3 : rand() < 0.53 ? 2 : 1) : rand() > 0.77 ? 1 : 0;
+          const use = urban ? (rand() < 0.18 ? 3 : rand() < 0.53 ? 2 : 1) : rand() > 0.77 ? 1 : 0;
+          // Retain the central shopping core but mix low houses into the
+          // surrounding blocks without disturbing the seeded layout.
+          const row=urban && center>205 && use===1 && Math.cos(cx*.63+cs*.28)>.44 ? 0 : use;
           const id = row * 4 + Math.floor(rand() * 4),
             h = [5.1, 5.5, 9.4, 17.2][row] + rand() * 1.6;
           const len = Math.min(21, step - 0.35),
@@ -609,7 +612,7 @@ export function district(w, t) {
             cs,
             len,
             h + 2,
-            9.87,
+            row===0 ? 9.54 : 9.87,
             angle,
             [0xac957d, 0xbaa186, 0xbaafa0, 0xc9bdb0][row],
           );

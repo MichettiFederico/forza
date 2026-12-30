@@ -1,6 +1,6 @@
 // node tests/frontage.mjs
 import assert from 'node:assert/strict';
-import {frontage} from '../src/render/frontage.js';
+import {frontage,hipRoof} from '../src/render/frontage.js';
 
 function generate(id,angle,street,width){
   const parts=[];
@@ -12,14 +12,22 @@ function generate(id,angle,street,width){
   assert.equal(wallInfo.length,faces.length);
   assert(wallInfo.every(Number.isFinite));
   for(let i=0;i<wallInfo.length;i+=3) {
-    assert.equal(wallInfo[i+1],street?0:1);
+    const kind=wallInfo[i+1];
+    if(street && id<4 && width>=4) {
+      assert([0,3,4,5,6,7,8].includes(kind));
+      assert.equal(kind,wallInfo[i-i%9+1], 'a triangle cannot mix materials');
+    } else assert.equal(kind,street?0:1);
     assert(wallInfo[i+2]>=0 && wallInfo[i+2]<=1);
     assert(Math.abs(wallInfo[i]-(faces[i+1]-10.5))<1e-6);
   }
   if(street && width>=4 && id<4) {
     const depth=[];
     for(let i=0;i<faces.length;i+=3) depth.push(-(faces[i]-81)*ds+(-faces[i+2]+51)*dx);
-    assert(Math.min(...depth)<-.04 && Math.min(...depth)>-.065);
+    assert(Math.abs(Math.min(...depth)+.176)<1e-6);
+    assert(Math.min(...depth)>-.23,'aperture hidden behind the building shell');
+    const plates=wallInfo.filter((t,i)=>i%3===1 && t===3);
+    assert.equal(plates.length,width>=11?12:6);
+    assert(parts.length<100);
   }
   assert.equal(faces.length%9,0);
   assert.equal(colors.length,faces.length);
@@ -43,3 +51,34 @@ for(let id=0;id<16;id++)
       for(const width of [3.7,8,14,21])
         assert.deepEqual(generate(id,angle,street,width),generate(id,angle,street,width));
 console.log('512 deterministic facade cases passed');
+
+// Local tiles own the planter support even when the nearby detail pool fills.
+let glazed=0,flowers=0;
+for(let id=0;id<4;id++)for(let i=0;i<25;i++){
+  const fixed=[],out={faces:[],uv:[],colors:[],wallInfo:[],box(){},permanent:(...p)=>fixed.push(p)};
+  const a=i*.219-2.8;
+  frontage(out,97+i,0,4,Math.cos(a),Math.sin(a),14,5.7,id,true);
+  let leaves=0;
+  for(let k=0;k<out.wallInfo.length;k+=3){
+    const kind=out.wallInfo[k+1];
+    if(kind>=4 && kind<=7){
+      assert(Math.abs((out.wallInfo[k+2]-.5)*Math.PI*2-a)<1e-6);
+      glazed++;
+    }
+    if(kind===8)leaves++;
+  }
+  assert.equal(leaves,fixed.length*9);
+  flowers+=leaves;
+}
+assert(glazed>0 && flowers>0);
+console.log('Window orientation and planter supports passed');
+
+{
+  const roof={faces:[],uv:[],colors:[],wallInfo:[]};
+  hipRoof(roof,()=>{},50,33,4,.8,-.6,15,6,36);
+  assert.equal(roof.wallInfo.filter((v,i)=>i%3===1&&v===1).length,24);
+  assert(roof.uv.every(n=>Number.isFinite(n)));
+  assert.equal(roof.faces.length,roof.wallInfo.length);
+  assert.equal(roof.faces.length,roof.colors.length);
+  console.log('All four chimney faces passed');
+}
