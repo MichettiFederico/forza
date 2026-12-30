@@ -11,7 +11,7 @@ import { parkedFleet } from './parked.js';
 import { roadCloseup } from './roadCloseup.js';
 import { roadProfile } from '../maps/roadProfile.js';
 import { groundSource, asphaltSource } from '../../assets/textures.js';
-import { pavement } from './pavement.js';
+import { pavement, kerbProfile } from './pavement.js';
 import { landmarks } from './landmarks.js';
 import { nearby, nearest, height } from '../maps/network.js';
 // A span belongs to the tile of its first pole. Adjacent tiles compute the
@@ -251,6 +251,7 @@ export function district(w, t) {
   const hills = relief(w, grassDetail);
   const closeup = roadCloseup(texture);
   const light = streetLight(texture);
+  const kerb=kerbProfile(closeup.grit,light);
   const meadow=vergeGrass(scene,light,closeup.player);
   const roadDetail = new T.TextureLoader().load(asphaltSource);
   roadDetail.anisotropy = 4;
@@ -368,7 +369,7 @@ export function district(w, t) {
     const trees = [],
       tufts = [],
       rocks = [],
-      boxes = [],
+      boxes = [], kerbs = [],
       faces = [], wallInfo = [],
       uv = [],
       colors = [],
@@ -436,7 +437,7 @@ export function district(w, t) {
               const half = step / 2;
               const rise = height(x + dx * half, s + ds * half) -
                 height(x - dx * half, s - ds * half);
-              boxes.push([x, y - 0.05, -s, Math.hypot(step, rise) - 0.018,
+              kerbs.push([x, y - 0.05, -s, Math.hypot(step, rise) - 0.018,
                 0.38, 0.25, angle, [0xb8afa1,0xa69e90,0xb1aa9b,0x988e7e][(i+Math.abs(a.x))%4],
                 Math.atan2(rise, step)]);
             }
@@ -818,18 +819,22 @@ export function district(w, t) {
       grove(trees, rocks, tufts);
       group.add(scene.children.at(-1));
     }
-    const tmp = new T.Object3D(),
-      batch = new T.InstancedMesh(cube, solid, boxes.length);
-    boxes.forEach(([x, y, z, a, b, d, angle, col, tilt = 0], i) => {
-      tmp.position.set(x, y, z);
-      tmp.scale.set(a, b, d);
-      tmp.rotation.set(0, angle, tilt);
-      tmp.updateMatrix();
-      batch.setMatrixAt(i, tmp.matrix);
-      batch.setColorAt(i, new T.Color(col));
-    });
-    if (boxes.length) group.add(batch);
-    const owned = [g, roadMat, terrain, geom, batch];
+    const tmp=new T.Object3D();
+    const owned=[g,roadMat,terrain,geom];
+    for(const [parts,shape,paint] of [[boxes,cube,solid],[kerbs,kerb.geometry,kerb.material]]){
+      if(!parts.length)continue;
+      const batch=new T.InstancedMesh(shape,paint,parts.length);
+      parts.forEach(([x,y,z,a,b,d,angle,col,tilt=0],i)=>{
+        tmp.position.set(x,y,z);
+        tmp.scale.set(a,b,d);
+        tmp.rotation.set(0,angle,tilt);
+        tmp.updateMatrix();
+        batch.setMatrixAt(i,tmp.matrix);
+        batch.setColorAt(i,new T.Color(col));
+      });
+      group.add(batch);
+      owned.push(batch);
+    }
     if(stones.length){
       const outcrops=new T.InstancedMesh(granite,stoneMat,stones.length);
       stones.forEach(({x,s,r,h,angle},i)=>{
@@ -954,9 +959,12 @@ export function district(w, t) {
       releaseSkyline();
       atlas.dispose();
       grassDetail.dispose();
+      kerb.geometry.dispose();
+      kerb.material.dispose();
       meadow.dispose();
       light.dispose();
       closeup.map.dispose();
+      closeup.surface.dispose();
       closeup.grit.dispose();
       roadDetail.dispose();
       walls.dispose();

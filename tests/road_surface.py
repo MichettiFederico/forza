@@ -27,23 +27,37 @@ with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright()
         surface.update({x,s});
         return ctx.getImageData(384+16*(x-surface.center.x),352,256,320).data;
       };
+      const physical=surface.surface.image.getContext('2d');
+      const material=x=>physical.getImageData(192+8*(x-surface.center.x),176,128,160).data;
       const result=[];
       for(const [x,s] of [[-104,-48],[-4296,4288]]){
         surface.update({x:x-1,s});
         const before=ctx.getImageData(512,352,256,320).data;
+        const prior=material(x);
         const after=crop(x,s);
+        const shifted=material(x);
+        const materialVersion=surface.surface.version;
+        let error=0, polished=0, dust=0;
+        for(let i=0;i<prior.length;i++){
+          error+=Math.abs(prior[i]-shifted[i]);
+          if(i%4===0 && prior[i]>75)polished++;
+          if(i%4===1 && prior[i]>65)dust++;
+        }
+        if(polished<50 || dust<30)throw Error('Missing wear or road edges');
+        if(error/prior.length>1)throw Error('Surface discontinuity');
         const version=surface.map.version;
         surface.update({x:x+1,s});
-        if(surface.map.version!==version) throw Error('Unnecessary repaint');
+        if(surface.map.version!==version || materialVersion!==surface.surface.version) throw Error('Unnecessary repaint');
         surface.update({x:x-1,s});
         const back=ctx.getImageData(512,352,256,320).data;
         if(!back.every((v,i)=>v===before[i])) throw Error('Non-deterministic road');
+        if(!material(x).every((v,i)=>v===prior[i]))throw Error('Surface changed after return');
         let diff=0, visible=0;
         for(let i=3;i<after.length;i+=4) {
           if(before[i]>10)visible++;
           diff+=Math.abs(before[i]-after[i]);
         }
-        result.push({x,visible,alphaError:diff/(after.length/4)});
+        result.push({x,visible,polished,dust,materialError:error/prior.length,alphaError:diff/(after.length/4)});
       }
       return result;
     }""")

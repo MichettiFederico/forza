@@ -2,6 +2,46 @@ import { plazaGround } from './centro.js';
 import { wear } from '../maps/wear.js';
 import { roadProfile, shoulderInset } from '../maps/roadProfile.js';
 const T = THREE;
+// Reuse a single chamfered profile for every kerb segment. Dimensions are
+// normalised to the existing .25 x .38 m section. The base sits below grade.
+export function kerbProfile(grit,light) {
+  const section=new T.Shape();
+  section.moveTo(-.5,-.5);
+  section.lineTo(.5,-.5);
+  section.lineTo(.5,.39);
+  section.lineTo(.44,.47);
+  section.lineTo(.34,.5);
+  section.lineTo(-.34,.5);
+  section.lineTo(-.44,.47);
+  section.lineTo(-.5,.39);
+  section.closePath();
+  const geometry=new T.ExtrudeGeometry(section,{depth:1,bevelEnabled:false,steps:1});
+  geometry.translate(0,0,-.5).rotateY(Math.PI/2);
+  const material=new T.MeshLambertMaterial();
+  material.onBeforeCompile=sh=>{
+    sh.uniforms.chips={value:grit};
+    sh.uniforms.sunMask={value:light.mask};
+    sh.uniforms.origin={value:light.center};
+    const header='varying vec3 concrete,kerbWorld;\n';
+    sh.vertexShader=header+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      concrete=position;
+      kerbWorld=(instanceMatrix*vec4(position,1.)).xyz;`);
+    sh.fragmentShader=header+'uniform sampler2D chips,sunMask; uniform vec2 origin;\n'+
+      sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      vec2 p=kerbWorld.xz+vec2(.72,.47)*kerbWorld.y;
+      float fleck=texture2D(chips,p*.44).r;
+      float grime=texture2D(chips,p*.12).g;
+      float foot=smoothstep(.06,.48,concrete.y+.3*(grime-.41));
+      float joint=smoothstep(.46,.501,abs(concrete.x));
+      vec2 d=kerbWorld.xz*vec2(1.,-1.)-origin;
+      float shadow=texture2D(sunMask,d/96.+.5).r*(1.-smoothstep(30.,43.,length(d)));
+      diffuseColor.rgb*=mix(vec3(.28,.25,.23),vec3(1.),foot);
+      diffuseColor.rgb*=clamp(.89+2.9*(fleck-.4)+1.85*(grime-.4),.32,1.55)*(1.-.42*joint);
+      diffuseColor.rgb*=mix(vec3(1.),vec3(.4,.48,.59),shadow);`);
+  };
+  return {geometry,material};
+}
+
 export function pavement({
   texture,
   x0,
@@ -91,8 +131,8 @@ export function pavement({
         // Two broad wheel paths with a softer edge, including unsealed tracks.
         for (const offset of [-0.8, 0.8]) {
           const y = side * (1.83 + offset);
-          band(y, 1.06, dirt ? '#ffe0a126' : '#19181b13');
-          band(y, 0.54, dirt ? '#eed09c48' : '#1716191f');
+          band(y, 1.06, dirt ? '#ffe0a126' : '#19181b0d');
+          band(y, 0.54, dirt ? '#eed09c48' : '#17161910');
         }
       }
       if (dirt) {
@@ -183,6 +223,7 @@ export function pavement({
     sh.uniforms.sunCenter={value:light.center};
     sh.uniforms.grit = { value: closeup.grit };
     sh.uniforms.driver = { value: closeup.player };
+    sh.uniforms.surfaceMap = { value: closeup.surface };
     sh.uniforms.nearMap = { value: closeup.map };
     sh.uniforms.nearCenter = { value: closeup.center };
     sh.uniforms.detail = { value: roadDetail };
@@ -192,7 +233,7 @@ export function pavement({
       '#include <project_vertex>\n toEye=cameraPosition-(modelMatrix*vec4(position,1.)).xyz;',
     );
     sh.fragmentShader =
-      'varying vec3 toEye; uniform sampler2D detail,grassDetail,nearMap,grit,sunMap; uniform vec2 nearCenter,driver,sunCenter;\n' +
+      'varying vec3 toEye; uniform sampler2D detail,grassDetail,nearMap,surfaceMap,grit,sunMap; uniform vec2 nearCenter,driver,sunCenter;\n' +
       sh.fragmentShader.replace(
         '#include <map_fragment>',
         `#include <map_fragment>
@@ -200,7 +241,12 @@ export function pavement({
     vec2 local=(world-nearCenter)/64.+.5;
     float nearWeight=1.-smoothstep(15.,23.,length(world-driver));
     vec4 relief=texture2D(nearMap,local);
-    diffuseColor.rgb=mix(diffuseColor.rgb,relief.rgb,relief.a*nearWeight);
+    // Sharpen the pigment boundary once the stripe spans multiple pixels.
+    // Distant marks keep the filtered mip level to avoid shimmering in motion.
+    float nearPaint=smoothstep(.16,.53,max(relief.r,relief.g));
+    float focus=nearPaint*(1.-smoothstep(7.,18.,length(toEye)));
+    vec3 pigment=relief.rgb+focus*(relief.rgb-vec3(.34,.30,.24))*.31;
+    diffuseColor.rgb=mix(diffuseColor.rgb,max(vec3(0.),pigment),relief.a*nearWeight);
     vec2 uvRoad=vMapUv*30.;
     vec3 grain=texture2D(detail,uvRoad).rgb;
     float g=smoothstep(.02,.10,diffuseColor.g-max(diffuseColor.b,diffuseColor.r*.82));
@@ -213,8 +259,22 @@ export function pavement({
     vec3 worn=texture2D(grit,mat2(.54,.72,-.72,.54)*metres*.57).rgb;
     float fine=dot(rock,vec3(.25,.6,.15));
     float aggregate=fine*.68+worn.g*.32;
-    float material=asphalt*(1.-g);
-    float reliefSlope=clamp((dFdx(aggregate)-dFdy(aggregate))*.68,-.095,.095);
+    // Separate wear, paint, shoulder dust and the fresh mix in a repair.
+    // The photo is linear data, centred near .406. Sample a finer rotated
+    // octave for the chips that only resolve within the first few metres.
+    vec4 road=texture2D(surfaceMap,local);
+    float layer=road.a*nearWeight;
+    float marking=smoothstep(.24,.55,max(diffuseColor.r,diffuseColor.g));
+    float lane=layer*(1.-marking);
+    float polish=road.r*lane;
+    float dust=road.g*lane;
+    float repair=road.b*lane;
+    float material=mix(asphalt*(1.-g),1.-marking,layer);
+    vec2 chipUV=mat2(1.83,-1.31,1.31,1.83)*metres;
+    float chips=texture2D(grit,chipUV).g;
+    float pores=clamp((chips-.405)*4.8+(fine-.405)*1.9,-.65,.84);
+    float weather=clamp(.5+(worn.g-.406)*3.6+(stone-.30)*1.35,0.,1.);
+    polish*=.56+.64*weather;
     vec3 natural=texture2D(grassDetail,vMapUv*18.).rgb;
     // A few metres of variation in dry grass and compacted verge soil.
     float verge=texture2D(grassDetail,world*.025).r;
@@ -224,8 +284,15 @@ export function pavement({
     vec3 base=mix(clamp(.26+(grain*.85+stone*.36-.095)*1.55,.53,1.43),
                   clamp(.16+natural*1.89,.38,1.55),g);
     vec3 mineral=clamp(vec3(1.)+(rock-.406)*2.82+(worn-.406)*1.28+
-                       (stone-.30)*1.35+reliefSlope*nearWeight,.26,2.1);
+                       (stone-.30)*1.35+pores*.74*nearWeight,.26,2.1);
     diffuseColor.rgb*=mix(base,mineral,material);
+    // Oxidised pavement is lighter than compacted binder. Modulate the
+    // shoulders with pale stone dust instead of a uniform coloured band.
+    diffuseColor.rgb*=mix(vec3(1.),vec3(.83,.87,.93)*(.87+.24*weather),lane);
+    diffuseColor.rgb*=1.-.25*polish-.13*repair;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.253,.199,.139)*(.72+weather*.51+pores*.29),dust*.66);
+    float fleck=smoothstep(.09,.41,-pores+.36*(weather-.5));
+    diffuseColor.rgb*=1.-marking*layer*(.09+.57*fleck);
     // Distinguish turf from beige paths and neutral road markings. The same
     // projections continue across tiles, with sun-bleached patches on dry soil.
     float turf=smoothstep(.021,.075,diffuseColor.g-diffuseColor.b)*
@@ -245,12 +312,26 @@ export function pavement({
     // retain their reference brightness under the same directional light.
     float slopeLight=dot(normalRoad,vec3(.6092077,.5076731,-.6092077))-.5076731;
     diffuseColor.rgb*=1.+clamp(slopeLight,-.36,.32)*mix(.22,1.07,turf);
-    vec3 bounce=reflect(-normalize(toEye),normalRoad);
-    float solar=max(0.,dot(bounce,vec3(.6092077,.5076731,-.6092077)));
-    float rough=clamp(.52+stone-.18*fine,.35,.95);
-    vec3 specular=vec3(.046,.061,.083)*grazing*sheen+
-      vec3(.102,.074,.042)*pow(solar,mix(42.,9.,rough))*(1.-rough);
-    specular*=material;
+    // Derive a world-space relief gradient from the photo in metres.
+    // The cotangent frame cancels camera rotation and perspective scaling.
+    vec3 px=-dFdx(toEye), py=-dFdy(toEye);
+    vec3 cx=cross(py,normalRoad), cy=cross(normalRoad,px);
+    float determinant=dot(px,cx);
+    float heightField=(.0042*aggregate+.0027*chips-.0021*road.r+.009*road.b);
+    vec3 gradient=(cx*dFdx(heightField)+cy*dFdy(heightField))*
+      sign(determinant)/max(.000001,abs(determinant));
+    vec3 micro=normalize(normalRoad-clamp(gradient,vec3(-.19),vec3(.19))*lane*(1.-.44*polish));
+    vec3 sunVector=vec3(.6092077,.5076731,-.6092077);
+    float facet=dot(micro-normalRoad,sunVector);
+    diffuseColor.rgb*=1.+1.63*facet;
+    vec3 bounce=reflect(-normalize(toEye),micro);
+    float solar=clamp(dot(bounce,sunVector),0.,1.);
+    float rough=clamp(.74+.13*weather-.33*polish+.12*repair+.24*dust,.35,.98);
+    float horizon=pow(1.-clamp(dot(normalize(toEye),micro),0.,1.),4.);
+    float sky=mix(grazing,horizon,lane);
+    vec3 specular=vec3(.046,.061,.083)*sky*sheen*(.78+.91*polish)+
+      vec3(.29,.218,.139)*pow(solar,mix(64.,10.,rough))*(1.-rough);
+    specular*=material*(1.-.81*dust)*(1.-.41*repair);
     vec2 delta=world-sunCenter;
     vec2 q=delta/96.+.5;
     vec2 dx=vec2(.00081,.00036);

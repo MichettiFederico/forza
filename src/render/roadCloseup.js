@@ -2,7 +2,7 @@ import { nearby } from '../maps/network.js';
 import { wear } from '../maps/wear.js';
 import { roadProfile, shoulderInset } from '../maps/roadProfile.js';
 
-// One transparent overlay shared by all terrain tiles. Repaint on a 16 m grid,
+// Colour and material overlays shared by all terrain tiles. Repaint on a 16 m grid,
 // never per frame. The fully visible 15 m radius fits inside every grid cell.
 export function roadCloseup(texture) {
   // A shared 6 x 9 m aggregate sample. Mirroring matches the edges without
@@ -15,9 +15,13 @@ export function roadCloseup(texture) {
   const map = texture(1024, 1024, () => {});
   map.anisotropy = 4;
   const center = new THREE.Vector2(Infinity, Infinity);
+  const surface=texture(512,512,()=>{});
+  surface.colorSpace=THREE.NoColorSpace;
+  surface.anisotropy=2;
+  const physical=surface.image.getContext('2d');
   const c = map.image.getContext('2d');
   return {
-    map, center, player, grit,
+    map, center, player, grit, surface,
     update(p) {
       player.set(p.x, p.s);
       const x = Math.round(p.x / 16) * 16, s = Math.round(p.s / 16) * 16;
@@ -25,19 +29,75 @@ export function roadCloseup(texture) {
       center.set(x, s);
       c.setTransform(16, 0, 0, -16, 512 - 16 * x, 512 + 16 * s);
       c.clearRect(x - 32, s - 32, 64, 64);
+      physical.setTransform(8,0,0,-8,256-8*x,256+8*s);
+      physical.clearRect(x-32,s-32,64,64);
       for (const e of nearby(x, s, 42)) {
         if (Math.abs((x - e.a.x) * e.ds - (s - e.a.s) * e.dx) > 53) continue;
         const along = (x - e.a.x) * e.dx + (s - e.a.s) * e.ds;
         if (along < -48 || along > e.len + 48) continue;
+        surfacePass(physical,e,along);
         draw(c, e, along);
       }
-      map.needsUpdate = true;
+      surface.needsUpdate=map.needsUpdate=true;
     },
   };
 }
 
+// Linear surface data in road coordinates. R = tyre polish, G = loose
+// aggregate, B = recent repairs. Alpha separates asphalt from adjacent land.
+function surfacePass(c,e,along){
+  const {route,dirt,start,end}=roadProfile(e);
+  if(dirt)return;
+  const {seed,patches,cover,from,to}=wear(e);
+  const finish=e.len-end;
+  if(finish<=start)return;
+  c.save();
+  c.transform(e.dx,e.ds,e.ds,-e.dx,e.a.x,e.a.s);
+  c.beginPath();
+  c.rect(start,-e.width,finish-start,e.width*2);
+  c.clip();
+  c.fillStyle='#060300';
+  c.fillRect(start,-e.width,finish-start,e.width*2);
+  // Segment-local metre samples keep the pair of wheel tracks together
+  // through gentle steering corrections. Feather both edges of each path.
+  const a=Math.max(0,Math.floor(along-48)), b=Math.min(Math.ceil(e.len),Math.ceil(along+48));
+  for(const side of [-1,1]){
+    const edge=e.width-(route?shoulderInset:0);
+    const centre=Math.min(1.83,edge*.48);
+    const phase=(seed%991)*.01+side;
+    for(const wheel of [-.79,.79]){
+      c.beginPath();
+      for(let u=a;u<=b;u++){
+        const wander=.116*Math.sin(phase+.23*u)+.058*Math.sin(.54*u-phase);
+        c.lineTo(u,side*(centre+wheel+wander));
+      }
+      c.lineJoin='round';
+      for(const [w,ink] of [[1.11,'#ee000021'],[.83,'#ef000031'],[.57,'#ff000044'],[.34,'#ff00004d']]){
+        c.lineWidth=w;c.strokeStyle=ink;c.stroke();
+      }
+    }
+    const dust=c.createLinearGradient(0,side*(edge-1.27),0,side*e.width);
+    dust.addColorStop(0,'#00770000');
+    dust.addColorStop(route ? .46 : .7,'#00930047');
+    dust.addColorStop(1,'#00ff00ed');
+    c.fillStyle=dust;
+    c.fillRect(start,0,finish-start,side*e.width);
+  }
+  if(to>from){
+    for(const p of patches){
+      c.fillStyle=p.depth>0?'#1000ee':'#01416c';
+      c.fillRect(p.x,p.y-p.width*.5,p.length,p.width);
+    }
+    if(cover!==null){
+      c.fillStyle='#ab00ab';
+      c.beginPath();c.arc(cover,-.42,.39,0,Math.PI*2);c.fill();
+    }
+  }
+  c.restore();
+}
+
 function draw(c, e, along) {
-  const { urban, route, start, end, dirt, axis } = roadProfile(e);
+  const { urban, route, start, end, dirt, axis, crossingA, crossingB } = roadProfile(e);
   const { from, to, seed, patches, cover } = wear(e);
   if (to <= from || dirt) return;
   let state = seed;
@@ -113,6 +173,36 @@ function draw(c, e, along) {
     }
     c.restore();
   }
+  // Repaint the exact zebra and stop-bar footprints over the coarse atlas.
+  // Chips and rubber streaks are fixed to each crossing, independent of travel.
+  for(const dir of [1,-1]){
+    if(!(dir>0?crossingA:crossingB))continue;
+    const x=dir>0?start:finish-2.8;
+    let state=(seed+dir*34033)>>>0;
+    const noise=()=> (state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296;
+    const n=Math.floor((e.width-1)/1.08);
+    for(let j=-n;j<=n;j++){
+      const y=1.08*j;
+      rect(x-.09,y,2.98,.83,'#605e5df0');
+      rect(x,y,2.8,.54,'#ded9ccd9');
+      for(let k=0;k<43;k++){
+        const u=noise()*2.75;
+        rect(x+u,y+(noise()-.5)*.51,Math.min(2.8-u,.032+noise()*.18),
+          .02+noise()*.066,k%4?'#4d47427a':'#655d50ca');
+      }
+      for(const wheel of [-2.62,-1.04,1.04,2.62]){
+        if(Math.abs(wheel-y)>.37)continue;
+        rect(x,wheel,2.8,.18,'#514b443f');
+      }
+    }
+    if(dir>0 && (e.type&4))continue;
+    const stop=dir>0?start+3.65:finish-4.05;
+    const y=e.type&4?0:-dir*e.width*.5;
+    const width=(e.type&4?2*e.width:e.width)-.8;
+    rect(stop-.09,y,.58,width,'#605e5dca');
+    rect(stop,y,.4,width,'#e0daccdd');
+    for(let i=0;i<48;i++)rect(stop+noise()*.29,y+width*(noise()-.5),.11,.075,'#544e487a');
+  }
   // Replace the coarse atlas strokes at close range. A soft asphalt
   // surround suppresses the halo from the lower resolution map underneath.
   function stripe(y, width, paint, salt) {
@@ -137,6 +227,12 @@ function draw(c, e, along) {
     // Paint both lines after masking both coarse strokes.
     rect(from,0,to-from,1.02,'#605e5d');
     for(const side of [-1,1]) stripe(side*.25,.16,'#efb547',side*157);
+  } else if(axis==='white'){
+    for(let u=from;u<to;u+=8){
+      const len=Math.min(3.5,to-u);
+      rect(u,0,len,.47,'#605e5dfc');
+      rect(u,0,len,.195,'#ebe7d9ee');
+    }
   }
   for (const side of [-1, 1]) {
     if (route) stripe(side*(e.width-shoulderInset),.17,'#eee8d7',side*293);
@@ -186,8 +282,14 @@ function draw(c, e, along) {
     rect(from, side * (e.width + .12), to - from, .065, '#e0d5be88');
     if (finish - start > 22) {
       const u = side < 0 ? start + 5 : finish - 6;
-      rect(u, y, 1, .56, '#1a1919');
-      for (let j = 1; j <= 8; j++) rect(u + .11 * j, y, .055, .48, '#88847c');
+      rect(u-.14,y,1.28,.69,'#493e36ad');
+      rect(u-.027,y,1.054,.605,'#938275');
+      rect(u,y,1,.56,'#161517');
+      for(let j=1;j<=8;j++){
+        rect(u+.11*j,y,.062,.51,'#574e46');
+        rect(u+.11*j,y,.025,.51,'#b7a792');
+      }
+      rect(u,y,1,.055,'#6d6559');
     }
   }
   // Sporadic dark sealant along the longitudinal paving joint.
@@ -245,8 +347,16 @@ function draw(c, e, along) {
       c.arc(0, 0, r, 0, Math.PI * 2);
       c.fill();
     }
+    for(let j=0;j<10;j++){
+      c.rotate(Math.PI/5);
+      rect(.268,0,.055,.039,'#988575');
+      rect(.334,0,.037,.045,'#0c0b0c');
+    }
     c.rotate(.65);
-    for (let j = -2; j <= 2; j++) rect(-.17, j * .088, .34, .04, '#78736b');
+    for(let j=-2;j<=2;j++){
+      const w=Math.sqrt(.22**2-(j*.085)**2);
+      rect(-w,j*.085,w*2,.047,'#78736b');
+    }
   }
   c.restore();
 }
