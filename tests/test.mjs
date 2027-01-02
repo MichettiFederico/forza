@@ -550,3 +550,20 @@ function brakeRun(surface) {
   assert(left.v>road.v && right.v>road.v);
   console.log('OK: independent left and right shoulder contacts outside the city');
 }
+
+{
+  const { streetIndex } = await import('../src/ui/planner.js');
+  const network = await import('../src/maps/network.js');
+  const streets = streetIndex(network.edges);
+  const origin = {x:88,s:54};
+  const corner = streets.find('san martin y rodriguez',origin);
+  if (corner?.[0] !== 'San Martín y General Rodríguez' ||
+      streets.find('Gral. Rodríguez & San Martín',origin)?.[1] !== corner[1] ||
+      streets.find('San Martín 545',origin) || streets.find('Pinto y calle inexistente',origin))
+    throw Error('Error en búsqueda de calles y esquinas');
+  for (const name of ['San Martín','General Rodríguez']) {
+    if (!network.edges.some(e=>e.name === name && [e.a,e.b].some(n=>n.x===corner[1] && n.s===corner[2])))
+      throw Error('El destino no pertenece a ambas calles');
+  }
+  console.log('OK ·',streets.names.length,'calles con nombre y búsqueda de esquinas');
+}

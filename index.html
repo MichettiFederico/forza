@@ -81,11 +81,17 @@ select{background:#172f43;color:white;padding:.3em}
 
 #menu{overflow:auto;overscroll-behavior:contain}
 #cityPlan{width:min(100%,90vh);height:auto;margin-inline:auto;cursor:crosshair;display:block;margin-bottom:.6em}
+#streetSearch{display:flex;gap:.35em;margin-bottom:.55em}
+#streetQuery{min-width:0;flex:1;background:#162f43;color:white;border:1px solid #7696ac;padding:.65em;font:inherit}
+#streetQuery::placeholder{color:#c0d2dc}#streetInfo{display:block;color:#dcff62}
 #cityPanel>div{display:flex;gap:.35em;align-items:center}
 #cityPanel select{min-width:0;flex:1;padding:.65em}#cityPanel button{width:auto;margin:0;transform:none;font-size:1em;padding:.65em}
 #cityPanel a{color:#bed0df;font:12px Arial;letter-spacing:0}
 #cityPanel small{display:block;margin:.65em 0}
 #cityPanel button[hidden]{display:none}
+#streetSearch{display:flex;gap:.35em;margin-bottom:.55em}
+#streetQuery{min-width:0;flex:1;background:#162f43;color:white;border:1px solid #7696ac;padding:.65em;font:inherit}
+#streetQuery::placeholder{color:#c0d2dc}#streetInfo{display:block;color:#dcff62}
 #cityPanel>div{flex-wrap:wrap}
 .urban header h1{max-width:38vw;font-size:1.5em}
 #home #play{width:min(300px,80vw);min-height:48px;justify-content:space-between;background:var(--lime);color:#071624;margin:1.3em 0 .7em;touch-action:manipulation}
@@ -112,7 +118,9 @@ select{background:#172f43;color:white;padding:.3em}
 <em>WASD O FLECHAS　 ·　 V　 CÁMARA　 ·　 I　 INSPECCIÓN　 ·　 ESC　 MAPA</em>
 <div class="edition">AMAROK <b>V6</b>　 /　 0.12</div></div>
 <dialog id="menu" aria-label="Mapa de Tandil">
-<div id="cityPanel"><canvas id="cityPlan" width="800" height="500"></canvas>
+<div id="cityPanel">
+<form id="streetSearch"><input id="streetQuery" type="search" list="streetNames" placeholder="Calle o esquina · San Martín y Rodríguez" aria-label="Calle o esquina de Tandil" autocomplete="off"><datalist id="streetNames"></datalist><button>Buscar</button><button type="button" id="blocks" autofocus>Cuadras</button></form>
+<output id="streetInfo" aria-live="polite"></output><canvas id="cityPlan" width="800" height="500"></canvas>
 <div><select id="destination" aria-label="Destino"></select><button id="extent" aria-label="Alternar plano completo">±</button><button id="gps">GPS</button><button id="travel">Viajar</button><button id="clearRoute" hidden>Quitar marca</button></div>
 <small>Stick izquierdo · marcar con A / ✕　 Cruceta · destinos　 X / □ · viajar　 Y / △ · zoom　 LB / L1 · borrar　 Esc / Start · volver</small>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> <small style="display:inline">Relieve © Mapzen · NASA SRTM</small></div>

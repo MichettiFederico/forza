@@ -41,7 +41,7 @@ export function input(p, ui) {
       }
       return;
     }
-    if (key === 'Escape') {
+    if (key === 'Escape' || (key === 'KeyM' && e.target.tagName !== 'INPUT')) {
       e.preventDefault();
       if (!e.repeat) ui.pause();
       return;

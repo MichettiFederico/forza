@@ -1,6 +1,6 @@
-# Sur 40 · Fachadas residenciales · 30 de diciembre de 2026
+# Sur 40 · Plano de Tandil · 2 de enero de 2027
 
-- Base c2ed2a7. Aberturas de casas bajas retraídas 17,6 cm, marcos y rejas en volumen, umbrales y marquesinas. Paños de vidrio con cortinas y reflejos aproximados de una cuadra virtual. Algunas viviendas tienen jardineras, lámparas simuladas y chimeneas con textura de ladrillo. El mobiliario y la numeración son ilustrativos. En las cuadras alrededor del núcleo comercial se intercalan casas bajas sin modificar la red vial.
-- Se compararon seis vistas residenciales de frente y en diagonal con cámara de prueba fija en torno a las coordenadas locales (1400, 500). Se corrigió ruido en los vidrios al usar la orientación de la pared. Además se revisaron seis tomas de circulación en Chromium 133 con SwiftShader, incluyendo General Pinto, Dique, Parque Independencia, Cristo de las Sierras y RN 226.
-- node repo.mjs check incorpora tests/frontage.mjs. Pasaron 512 casos de fachada, orientación de cristales, soportes de jardineras, chimeneas y las 90 rutas. Se verificaron los 84 recursos del servidor local contra el ZIP del ejecutable y los scripts contra el sitio. Go 1.24.3 con Zopfli para JavaScript.
-- La variedad depende de cuatro bases de fachada residencial. Los interiores son una ilusión óptica. Falta comprobar Windows nativo y rendimiento en GPU física.
+- Base 706132e. M o Esc abre el mapa. Buscá una calle o una esquina como San Martín y Rodríguez. El botón Cuadras muestra nombres y manos de circulación cerca del destino. GPS marca el recorrido y Viajar lleva a la Amarok al punto elegido.
+- Se usaron los 782 nombres y 15.499 segmentos de la red local. La búsqueda prioriza coincidencias exactas y selecciona el nodo más cercano de la calle encontrada. Sin numeración domiciliaria. No se modificaron los edificios ni el relieve.
+- Pasaron node repo.mjs check y tests/portable.py en Linux con Go 1.24.1 y Chromium sin interfaz. Se comparó el mapa desde la posición inicial y se verificaron la búsqueda, GPS, reapertura con M y Viajar. Falta validar en Windows.
+- El ejecutable se recompiló y entregó por separado. La transferencia del binario a GitHub falló. Actualizar download/Sur40.exe en la próxima compilación.

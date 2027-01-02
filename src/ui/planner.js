@@ -49,6 +49,91 @@ function route(ctx, path, project, width) {
   ctx.lineWidth = width;
   ctx.stroke();
 }
+const fold = name => name.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
+  .replace(/\bav\b\.?/g,'avenida').replace(/\bgral\b\.?/g,'general').trim().replace(/\s+/g,' ');
+
+// Index both ends, including incoming one-way segments. Only shared graph nodes count.
+export function streetIndex(edges) {
+  const roads = new Map();
+  for (const e of edges) {
+    if (!e.name) continue;
+    if (!roads.has(e.name)) roads.set(e.name, {name:e.name, key:fold(e.name), nodes:new Set()});
+    const road = roads.get(e.name);
+    road.nodes.add(e.a);
+    road.nodes.add(e.b);
+  }
+  const list = [...roads.values()];
+  function matches(term) {
+    return list.filter(r => r.key.includes(term))
+      .sort((a,b) => (a.key !== term) - (b.key !== term) || a.key.length - b.key.length);
+  }
+  function find(query, origin) {
+    const terms = fold(query).split(/\s+y\s+|\s*&\s*/);
+    if (terms.length > 2 || terms.some(t => !t)) return null;
+    const others = terms.length === 2 ? matches(terms[1]) : [null];
+    for (const road of matches(terms[0])) {
+      for (const other of others) {
+        if (road === other) continue;
+        let best, distance = Infinity;
+        for (const n of road.nodes) {
+          if (other && !other.nodes.has(n)) continue;
+          const d = (origin.x-n.x)**2 + (origin.s-n.s)**2;
+          if (d < distance) { best = n; distance = d; }
+        }
+        if (best) return [other ? road.name+' y '+other.name : road.name, best.x, best.s];
+      }
+    }
+    return null;
+  }
+  return {find, names:[...roads.keys()].sort((a,b)=>a.localeCompare(b,'es'))};
+}
+let cityIndex;
+
+function blockLabels(c, project, x, y, scale) {
+  const occupied = [[340,225,460,275]], used = new Set();
+  c.save();
+  c.font = 'bold 14px Arial';
+  c.textAlign = 'center';
+  c.lineJoin = 'round';
+  c.lineWidth = 4;
+  c.strokeStyle = '#112232';
+  c.fillStyle = '#f2faff';
+  const roads = nearby(x,y,420*scale).sort((a,b)=>b.len-a.len);
+  c.fillStyle = '#d4e2e9';
+  for (const e of roads) {
+    if (!(e.type & 4) || e.len < 55) continue;
+    const [a,b] = project({x:e.a.x+22*e.dx,s:e.a.s+22*e.ds});
+    if (a<6 || a>794 || b<50 || b>494) continue;
+    c.save();
+    c.translate(a,b);
+    c.rotate(Math.atan2(-e.ds,e.dx));
+    c.beginPath();
+    c.moveTo(6,0); c.lineTo(-5,-4); c.lineTo(-3,0); c.lineTo(-5,4);
+    c.fill();
+    c.restore();
+  }
+  c.fillStyle = '#f2faff';
+  for (const e of roads) {
+    if (!e.name || used.has(e.name) || e.len < 35) continue;
+    const [a,b] = project({x:(e.a.x+e.b.x)/2,s:(e.a.s+e.b.s)/2});
+    if (a<0 || b<45 || a>800 || b>500) continue;
+    const label = e.name.replace(/^General /,'Gral. ').replace(/^Avenida /,'Av. ');
+    const half = c.measureText(label).width/2;
+    const w = Math.abs(e.dx)*half+12, h = Math.abs(e.ds)*half+18;
+    if (a<w || a>800-w || b<45+h || b>500-h ||
+      occupied.some(([l,t,r,d]) => a+w>l && a-w<r && b+h>t && b-h<d)) continue;
+    occupied.push([a-w,b-h,a+w,b+h]);
+    used.add(e.name);
+    c.save();
+    c.translate(a,b);
+    c.rotate(Math.atan2(-e.ds,e.dx)+(e.dx<0?Math.PI:0));
+    c.strokeText(label,0,-6);
+    c.fillText(label,0,-6);
+    c.restore();
+  }
+  c.restore();
+}
+
 export function panel(p, resume) {
   const canvas = $('cityPlan'),
     c = canvas.getContext('2d'),
@@ -74,7 +159,8 @@ export function panel(p, resume) {
       c.fillStyle = a[0] === 1 ? '#2079ac' : '#27675c';
       c.fill();
     }
-    plot(c, t.edges, proj, 0.97);
+    plot(c, t.edges, proj, k === 1 ? 4 : 0.97);
+    if (k === 1) blockLabels(c,proj,x,y,k);
     for (const [n, x, s] of t.places) {
       const [a, b] = proj({ x, s });
       if (
@@ -119,7 +205,7 @@ export function panel(p, resume) {
     c.fillStyle = 'white';
     c.font = 'bold 22px Arial';
     c.fillText(
-      (pick.q.e.name || pick.label) +
+      (pick.custom ? pick.label : pick.q.e.name || pick.label) +
         '   ·   ' +
         (pick.path.length ? 'GPS disponible' : 'Sin ruta vial'),
       18,
@@ -156,7 +242,42 @@ export function panel(p, resume) {
     p.recheck = 0;
     $('clearRoute').hidden = false;
   }
+  const query = $('streetQuery'), info = $('streetInfo');
+  if (!cityIndex) {
+    cityIndex = streetIndex(t.edges);
+    $('streetNames').replaceChildren(...cityIndex.names.map(name => new Option(name,name)));
+  }
+  query.value = '';
+  info.textContent = '';
+  $('streetSearch').onsubmit = event => {
+    event.preventDefault();
+    const hit = cityIndex.find(query.value,p);
+    if (!hit) {
+      info.textContent = 'Sin coincidencia. Probá una calle o dos calles unidas por “y”.';
+      return;
+    }
+    cursor = null;
+    const [name,x,y] = hit;
+    focus = [x,y,1];
+    const q = locate(x,y);
+    pick = {q,label:name,custom:true,path:itinerary(locate(p.x,p.s),q)};
+    customOption(name);
+    info.textContent = '';
+    draw();
+  };
+  function customOption(label) {
+    if (s.lastChild.value !== 'custom') s.add(new Option(label,'custom'));
+    s.lastChild.text = label;
+    s.value = 'custom';
+  }
+  $('blocks').onclick = () => {
+    cursor = null;
+    focus = focus[2] === 1 ? core() : [pick.q.x,pick.q.s,1];
+    draw();
+  };
   s.onchange = () => {
+    info.textContent = '';
+    if (focus[2] === 1) focus = core();
     cursor = null;
     if (s.value !== 'custom') select(...t.places[+s.value]);
   };
@@ -168,11 +289,11 @@ export function panel(p, resume) {
     cursor = null;
     const [x, y, k] = focus;
     select('Punto elegido', x + (u - 400) * k, y - (v - 250) * k);
-    if (s.lastChild.value !== 'custom') s.add(new Option('Punto elegido', 'custom'));
-    s.value = 'custom';
+    info.textContent = '';
     // A click sets a waypoint even if the road graph has no connected path.
     pick.custom = true;
     pick.label = pick.q.e.name || 'Punto elegido';
+    customOption(pick.label);
     activate();
   };
   $('extent').onclick = () => {
@@ -196,8 +317,8 @@ export function panel(p, resume) {
     resume();
   };
   if (p.route?.custom) {
-    s.add(new Option('Punto elegido', 'custom'));
-    s.value = 'custom';
+    customOption(p.route.label);
+    focus = [p.route.q.x,p.route.q.s,1];
     pick = p.route;
     draw();
   } else {
