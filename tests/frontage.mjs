@@ -100,3 +100,25 @@ for(let id=4;id<16;id++) for(const width of [4,7,11,14,21]){
   }
 }
 console.log('60 storefront, arch and apartment cases passed');
+
+{
+  const cells=new Set();
+  for(let id=4;id<8;id++)for(let style=0;style<4;style++){
+    const out={faces:[],uv:[],colors:[],wallInfo:[],box(){}};
+    frontage(out,0,0,0,1,0,14,6,id,true,style);
+    const signs=[];
+    for(let k=0;k<out.faces.length/3;k++)if(out.wallInfo[k*3+1]===9){
+      const u=out.uv[k*2],v=out.uv[k*2+1];
+      assert(u>0 && v>0 && u<1 && v<1);
+      assert.equal(out.faces[k*3+2],-.127);
+      signs.push(4*Math.floor((1-v)*4)+Math.floor(u*4));
+    }
+    assert.equal(signs.length,12);
+    assert.equal(new Set(signs.slice(0,6)).size,1);
+    assert.equal(new Set(signs.slice(6)).size,1);
+    assert.equal(signs[0],style*4+(id%4));
+    cells.add(signs[0]);
+  }
+  assert.equal(cells.size,16);
+  console.log('16 commercial sign variants passed');
+}

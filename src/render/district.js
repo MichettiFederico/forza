@@ -492,25 +492,29 @@ export function district(w, t) {
         }
         continue;
       }
-      const count = Math.max(1, Math.floor(e.len / 14)),
-        step = e.len / count;
+      // Keep a return at each crossing but span the intermediate map node.
+      const lead=e.paseo && profile.start ? 8.3 : 0;
+      const run=e.len-lead-(e.paseo && profile.end ? 8.3 : 0);
+      const count = Math.max(1, Math.floor(run / 14)),
+        step = run / count;
       for (let j = 0; j < count; j++) {
-        const u = (j + 0.5) * step,
+        const u = lead + (j + 0.5) * step,
           ax = a.x + dx * u,
           as = a.s + ds * u;
         if (!inTile(ax, as)) continue;
         for (const side of [-1, 1]) {
           const nx = ds * side,
             ns = -dx * side;
-          const bx = ax + nx * (width + 3.1),
-            bs = as + ns * (width + 3.1);
+          // Preserve the existing building line when the footway widens.
+          const setback = width + (e.paseo ? 4.25 : 3.1);
+          const bx = ax + nx * setback, bs = as + ns * setback;
           const cx = bx + nx * 5,
             cs = bs + ns * 5;
           if(civicLot(cx,cs) || pintoLot(cx,cs)) continue;
           const center = Math.hypot(cx, cs);
           const local = nearest(cx, cs, list);
           if (local.d < width + 6 || nearest(bx, bs, list).d < width + 2.5) continue;
-          if (j % 3 === 0 && side === 1 && !(e.type & 8)) {
+          if ((e.paseo ? (j+side+1)%3===0 : j%3===0 && side===1) && !(e.type & 8)) {
             const x = ax + nx * (width + 1),
               s = as + ns * (width + 1),
               y = height(x, s);
@@ -550,7 +554,7 @@ export function district(w, t) {
             const variation=planted ? rand() : .5+.5*Math.sin(ax+as);
             const h=mature ? 12+variation*3 : 6+variation*7;
             // Keep street planting out of the kerb ramps and crossing roads.
-            if (profile.urban && !clearWalk(x,s) && clearance(x,s)>1.1 && u>profile.start+1 && e.len-u>profile.end+1) {
+            if (profile.urban && !e.paseo && !clearWalk(x,s) && clearance(x,s)>1.1 && u>profile.start+1 && e.len-u>profile.end+1) {
               tree(x,s,h,true);
               const y=height(x,s), parts=[];
               details.push({x,s,parts});
@@ -569,8 +573,23 @@ export function district(w, t) {
             } else if (!profile.urban) tree(x,s,h);
           }
           // Benches on the grass side of the central square, facing the walk.
-          const px=ax+nx*(width+4.25), ps=as+ns*(width+4.25);
-          if (open && j%2===0 && Math.hypot(px-14,ps+71)<94 && clearance(px,ps)>3.5) {
+          const furnishing=width+(e.paseo ? 1.03 : 4.25);
+          const px=ax+nx*furnishing, ps=as+ns*furnishing;
+          const slot=(j+side+1)%3;
+          const clear=e.paseo && u>profile.start+4 && e.len-u>profile.end+4 && clearance(px,ps)>.86;
+          if(clear && slot===2){
+            const y=height(px,ps);
+            solids.push(obstacle(px,ps,dx,ds,1.52,.78));
+            box(px,y+.33,ps,1.49,.65,.74,angle,0x776558);
+            box(px,y+.64,ps,1.56,.11,.81,angle,0xc5b5a1);
+            box(px,y+.7,ps,1.36,.025,.63,angle,0x473b30);
+            for(let k=-2;k<=2;k++){
+              const h=.67+.21*Math.cos(k*2.7+px);
+              tufts.push([px+k*.26*dx,y+.68+h*.47,-ps-k*.26*ds,.72,h]);
+            }
+            shade.push([px,ps,1.21]);
+          }
+          if ((clear && slot===1) || (open && j%2===0 && Math.hypot(px-14,ps+71)<94 && clearance(px,ps)>3.5)) {
             solids.push(obstacle(px,ps,dx,ds,1.94,.48));
             const parts=[], y=height(px,ps);
             details.push({x:px,s:ps,parts});
@@ -590,15 +609,23 @@ export function district(w, t) {
           if(open && profile.urban && Math.hypot(px-14,ps+71)<106 && j%2===1) {
             bed(px+nx*1.45,ps+ns*1.45,dx,ds,1.18);
           }
-          if (open || rand() < (sparse ? 0.67 : 0.065)) continue;
+          if (open) continue;
+          const vacant=rand()<(sparse ? .67 : .065);
+          if(vacant && !e.paseo)continue;
+          // Filling an empty lot should not consume additional random samples.
+          const previousSeed=seed;
           const urban = center < 870;
           const use = urban ? (rand() < 0.18 ? 3 : rand() < 0.53 ? 2 : 1) : rand() > 0.77 ? 1 : 0;
           // Retain the central shopping core but mix low houses into the
           // surrounding blocks without disturbing the seeded layout.
-          const row=urban && center>205 && use===1 && Math.cos(cx*.63+cs*.28)>.44 ? 0 : use;
+          const residential=urban && center>205 && use===1 && Math.cos(cx*.63+cs*.28)>.44;
+          // Alternate low shops with taller mixed-use buildings on the two blocks.
+          const pattern=(j+side+1+Math.abs(a.x))%6;
+          const row=e.paseo ? [2,1,2,1,1,3][pattern] : residential ? 0 : use;
           const id = row * 4 + Math.floor(rand() * 4),
             h = [5.1, 5.5, 9.4, 17.2][row] + rand() * 1.6;
-          const len = Math.min(21, step - 0.35),
+          if(vacant)seed=previousSeed;
+          const len = Math.min(21, step - (e.paseo ? .06 : .35)),
             y = height(bx, bs) - 0.5;
           if (
             [-1, 1].some(
@@ -631,7 +658,7 @@ export function district(w, t) {
               box(tx,roof+4.76-.24*k,ts,1.1+.28*k,.045,.047,angle,0x48474a);
           }
           details.push({x:bx,s:bs,parts:[]});
-          facade(bx, y, bs, dx * side, ds * side, len, h, id, true);
+          facade(bx, y, bs, dx * side, ds * side, len, h, id, true, e.paseo ? (j+side+1+Math.abs(a.s))%4 : null);
           for (const k of [-1, 1])
             facade(cx + dx * k * len * 0.502, y, cs + ds * k * len * 0.502, k * ds, -k * dx, 10, h, id);
           facade(cx + nx * 5, y, cs + ns * 5, -dx * side, -ds * side, len, h, id);

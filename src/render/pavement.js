@@ -89,16 +89,32 @@ export function pavement({
     const roads = list.map(e => ({ e, ...roadProfile(e) }));
     c.lineCap = 'round';
     for (const { e, urban, route } of roads) {
-      stroke(e, e.width * 2 + (urban ? 6.5 : 5), urban ? '#b7ad9f' : route ? '#9f8c70' : '#a39768');
+      stroke(e, e.width * 2 + (e.paseo ? 8.8 : urban ? 6.5 : 5), urban ? '#b7ad9f' : route ? '#9f8c70' : '#a39768');
     }
     // Lay concrete and gutters before filling pavement so side streets stay open.
     for (const { e, urban, route } of roads) {
       if (urban) {
         c.lineCap = 'butt';
-        c.setLineDash([0.13, 1.37]);
-        for (const side of [-1, 1]) stroke(e, 2.86, '#5a5148aa', side * (e.width + 1.8));
-        c.setLineDash([]);
-        for (const side of [-1, 1]) stroke(e, 0.12, '#61564799', side * (e.width + 1.8));
+        if(e.paseo){
+          // Light concrete modules, contrasting bands and curbside service strip.
+          for(const side of [-1,1]){
+            const line=(d,w,col)=>stroke(e,w,col,side*(e.width+d));
+            line(2.29,4.18,'#cfc4b0');
+            line(.94,1.12,'#998577');
+            line(1.59,.17,'#665f57');
+            line(3.94,.21,'#736859');
+            c.setLineDash([.09,.71]);
+            line(2.29,4.1,'#473d3680');
+            c.setLineDash([.22,4.58]);
+            line(2.29,4.1,'#766962');
+            c.setLineDash([]);
+          }
+        } else {
+          c.setLineDash([0.13, 1.37]);
+          for (const side of [-1, 1]) stroke(e, 2.86, '#5a5148aa', side * (e.width + 1.8));
+          c.setLineDash([]);
+          for (const side of [-1, 1]) stroke(e, 0.12, '#61564799', side * (e.width + 1.8));
+        }
         c.lineCap = 'round';
         stroke(e, e.width * 2 + 0.88, '#d4c4ad');
         stroke(e, e.width * 2 + 0.48, '#39373a');

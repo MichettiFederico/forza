@@ -8,7 +8,7 @@ export function parking(e) {
   cache.set(e, cars);
   const { urban, start, end } = roadProfile(e);
   const oneWay = !!(e.type & 4);
-  if (!urban || !e.name || (!oneWay && e.width < 5.5)) return cars;
+  if (e.paseo || !urban || !e.name || (!oneWay && e.width < 5.5)) return cars;
   let seed = (Math.imul(e.a.x, 7853) ^ Math.imul(e.b.s, 104729) ^ e.a.s ^ 596) >>> 0;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   // Use the opposite curb from the spawn lane on narrow one-way streets.

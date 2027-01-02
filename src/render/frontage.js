@@ -7,7 +7,7 @@ const iron = 0x374048;
 
 // Local U goes to the viewer's right. Positive depth points toward the street.
 // Geometry goes straight into the tile's wall buffer and nearby detail batch.
-export function frontage({faces,uv,colors,box,wallInfo,permanent=box}, x,y,s,dx,ds,width,h,id,street=false) {
+export function frontage({faces,uv,colors,box,wallInfo,permanent=box}, x,y,s,dx,ds,width,h,id,street=false,shopRow=null) {
   const row = Math.floor(id/4);
   const [top,bottom] = bands[row];
   const angle = Math.atan2(ds,dx);
@@ -266,6 +266,19 @@ export function frontage({faces,uv,colors,box,wallInfo,permanent=box}, x,y,s,dx,
         part(edge,.572,.48,.042,.075,.98,iron);
       part(.5,.77,.079,span*.94,.074,.17,stone);
       part(.5,.96,.079,span*.94,.074,.17,stone);
+      if(shopRow!==null){
+        const style=(shopRow+bay)%4;
+        // Match the sign face to its two metal returns and keep UVs inside
+        // the gutters so distant lettering cannot bleed into the next shop.
+        for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+          const [east,north]=at(u ? .962 : .038,.127);
+          const level=v ? .963 : .752;
+          faces.push(east,y+level*h,-north);
+          uv.push((col+.009+.982*u)/4,1-(style+.025+.95*(1-v))/4);
+          wallInfo.push(h*level-.5,9,light);
+          colors.push(daylight*.91,daylight*.89,daylight*.87);
+        }
+      }
       // Metal returns on the shop fascia, visible along the pavement.
       for(const u of [.039,.961]) part(u,.861,.058,.062,h*.18,.14,ink);
     } else if(row>=2) {
@@ -456,14 +469,51 @@ function clayCourses(texture) {
   return map;
 }
 
+// Illustrative shop names. Each column follows the product display in tandil.webp.
+// Four lettering styles share the existing wall draw call.
+function shopSigns(texture){
+  const labels=[
+    ['La Espiga','Botica del Centro','Café de la Plaza','REVISTAS'],
+    ['Pan de Sierra','FARMACIA','El Andén','KIOSCO'],
+    ['Trigo y Miel','Perfumería','La Tostada','Punto Nueve'],
+    ['El Trigal','Salud y Vida','Café Serrano','DIARIOS']
+  ];
+  const subtitles=['PANADERÍA   ·   CONFITERÍA','SALUD   Y   CUIDADO','CAFÉ   ·   PASTELERÍA','LIBRERÍA   ·   GOLOSINAS'];
+  const signs=texture(2048,512,c=>{
+    for(let row=0;row<4;row++)for(let col=0;col<4;col++){
+      c.save();c.translate(col*512,row*128);
+      const light=(col+row)%3===1;
+      const ink=light?'#173f3c':'#ffedcc';
+      c.fillStyle=light?'#e1d3b5':['#592d21','#154940','#372e29','#1c344b'][col];
+      c.fillRect(0,0,512,128);
+      c.strokeStyle=ink;c.lineWidth=2;
+      c.strokeRect(13,11,486,106);
+      c.textAlign='center';c.textBaseline='middle';
+      c.fillStyle=ink;
+      c.font=['italic bold 60px Georgia','bold 55px Arial','bold 59px Georgia','bold 57px Arial'][row];
+      c.fillText(labels[row][col],256,49,438);
+      c.font='bold 19px Arial';
+      c.fillText(subtitles[col],256,94,408);
+      const g=c.createLinearGradient(0,0,0,128);
+      g.addColorStop(0,'#140e09a0');g.addColorStop(.26,'#ffffff0e');
+      g.addColorStop(.83,'#120f0c1a');g.addColorStop(1,'#120f0c99');
+      c.fillStyle=g;c.fillRect(0,0,512,128);
+      c.restore();
+    }
+  });
+  signs.anisotropy=4;
+  return signs;
+}
+
 // A reflected view of the opposite block, projected onto a plane across
 // the road. Restrict the effect to the shop band below the fabric awnings.
 export function streetWalls(atlas,sideMap,light,texture) {
-  const courses=clayCourses(texture), homes=homeDetails(texture);
+  const courses=clayCourses(texture), homes=homeDetails(texture), signs=shopSigns(texture);
   const walls=new THREE.MeshBasicMaterial({map:atlas,vertexColors:true,side:THREE.DoubleSide});
-  walls.addEventListener('dispose',()=>{courses.dispose();homes.dispose();});
+  walls.addEventListener('dispose',()=>{courses.dispose();homes.dispose();signs.dispose();});
   walls.extensions={derivatives:true};
   walls.onBeforeCompile=shader=>{
+    shader.uniforms.shopMap={value:signs};
     shader.uniforms.homes={value:homes};
     shader.uniforms.courses={value:courses};
     shader.uniforms.sideMap={value:sideMap};
@@ -474,9 +524,10 @@ export function streetWalls(atlas,sideMap,light,texture) {
       `#include <begin_vertex>
        wallData=wallInfo;
        streetPosition=(modelMatrix*vec4(position,1.)).xyz;`);
-    shader.fragmentShader='uniform sampler2D sideMap,streetShade,courses,homes; uniform vec2 shadowOrigin;\n'+header+
+    shader.fragmentShader='uniform sampler2D sideMap,streetShade,courses,homes,shopMap; uniform vec2 shadowOrigin;\n'+header+
       shader.fragmentShader.replace('#include <map_fragment>',`
-        if(wallData.y>7.5){
+        if(wallData.y>8.5) diffuseColor*=texture2D(shopMap,vMapUv);
+        else if(wallData.y>7.5){
           vec4 plant=texture2D(homes,vMapUv);
           if(plant.a<.37)discard;
           diffuseColor.rgb=plant.rgb*(.61+.74*wallData.z);

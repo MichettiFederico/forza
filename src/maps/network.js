@@ -41,6 +41,12 @@ for (const [name, type, ...points] of ways) {
       type,
       width: [4.7, 5.5, 6.6, 3.3][type & 3],
     };
+    // 9 de Julio between Pinto and Sarmiento. Split at San Martín
+    // and at the intermediate node on the 500 block. Widths are estimates.
+    if(e.name==='9 de Julio' && Math.min(a.s,b.s)>=116 && Math.max(a.s,b.s)<=375){
+      e.paseo=true;
+      e.width=3.55;
+    }
     // Include incoming one-way streets when sizing the junction footprint.
     for (const endpoint of [a, b]) {
       endpoint.degree = (endpoint.degree || 0) + 1;

@@ -1,5 +1,9 @@
-# Sur 40 · Vidrieras y balcones · 2 de enero de 2027
+# Sur 40 · Paseo 9 de Julio · 2 de enero de 2027
 
-- Base d8e8117. En los frentes comerciales y de departamentos se retranquearon accesos 32 cm y vidrieras 14,5 cm. Se ajustó el núcleo del edificio para despejar los huecos. Los dos modelos de acceso en arco tienen intradós curvo. Se agregaron umbrales, herrajes, cornisas, ménsulas y barandas. El vidrio refleja una cuadra simulada y usa la orientación del muro. Se conserva el límite de 4096 piezas cercanas.
-- Se compararon cuatro tomas fijas de prueba en Chromium. Pasaron node repo.mjs check con 512 casos de fachada y 60 adicionales, y tests/portable.py con Go 1.24.1, Chromium y SwiftShader en Linux. El ZIP de Windows se entrega por separado. El ejecutable del repositorio sigue pendiente de actualización.
-- Son tipologías ilustrativas con texturas del proyecto. Falta cotejar frentes individuales con fotografías autorizadas, medir rendimiento en GPU y validar el arranque en Windows.
+- Base a939040. El nuevo destino «Paseo 9 de Julio · Centro comercial» lleva al tramo de 9 de Julio entre General Pinto y San Martín. Continúa hasta Sarmiento. Se conservan las coordenadas y el sentido de los tres segmentos de OpenStreetMap.
+- Veredas ampliadas con bandas y solados, luminarias sobre ambas veredas, bancos y maceteros. Los locales y departamentos se alternan a lo largo de la línea de edificación y se agregaron 16 carteles ilustrativos. Medidas estimadas de diseño de 7,1 m de calzada y 4,25 m de vereda por lado. Se excluyeron estacionados simulados en esas dos cuadras. No se verificaron regulaciones de estacionamiento, alturas o nombres de cada local.
+- Referencias para el tramo y el mobiliario, sin extraer imágenes ni modelos
+  - [Pinto a San Martín](https://www.lavozdetandil.com.ar/2011/08/22/avanzan-las-obras-y-comienza-a-tomar-formael-nuevo-centro-comercial-a-cielo-abierto-)
+  - [San Martín a Sarmiento](https://www.lavozdetandil.com.ar/nota-habilitaron-el-transito-en-la-segunda-cuadra-del-centro-comercial-a-cielo-abierto-19403)
+  - [Equipamiento del paseo](https://www.eleco.com.ar/interes-general/el-centro-comercial-a-cielo-abierto-quedo-habilitado-y-sin-restricciones-en-la-circulacion)
+- node repo.mjs check validó los límites, el contacto de neumáticos, estacionamiento, los 19 destinos y la selección de carteles. El ejecutable actualizado se entrega por separado. Falta probar el arranque nativo en Windows.

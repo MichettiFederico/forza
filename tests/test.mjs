@@ -567,3 +567,28 @@ function brakeRun(surface) {
   }
   console.log('OK ·',streets.names.length,'calles con nombre y búsqueda de esquinas');
 }
+
+{
+  const {edges,locate} = await import('../src/maps/network.js');
+  const {parking} = await import('../src/maps/parking.js');
+  const paseo=edges.filter(e=>e.paseo).sort((a,b)=>a.a.s-b.a.s);
+  assert.deepEqual(paseo.map(e=>[e.a.x,e.a.s,e.b.x,e.b.s]),
+    [[218,116,190,174],[190,174,156,246],[156,246,96,375]]);
+  for (const e of paseo) {
+    assert.equal(e.name,'9 de Julio');
+    assert(e.type&4);
+    assert.equal(parking(e).length,0);
+    for(const side of [-1,1]){
+      const at=d=>maps[0].contact(e.a.x+e.dx*e.len/2+side*e.ds*d,
+        e.a.s+e.ds*e.len/2-side*e.dx*d).nombre;
+      assert.equal(at(3.2),'Asfalto');
+      assert.equal(at(4.1),'Vereda');
+      assert.equal(at(7.45),'Vereda');
+    }
+  }
+  const [,x,s]=maps[0].places.find(([name])=>name.startsWith('Paseo 9 de Julio'));
+  assert.equal(locate(x,s).e,paseo[0]);
+  assert.equal(locate(230,91).e.width,4.7);
+  assert.equal(locate(65,440).e.width,4.7);
+  console.log('9 de Julio · Pinto to Sarmiento, sidewalks, parking and GPS passed');
+}

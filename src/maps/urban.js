@@ -25,6 +25,7 @@ export const places = [
   ['La Elena', -3781, 198],
   ['Camino de los Pioneros', -173, -4019],
   ['Pinto y Rodríguez', 55, 38],
+  ['Paseo 9 de Julio · Centro comercial', 208, 137],
 ];
 export function place(p, x, s, align = false) {
   const q = locate(x, s),
@@ -97,7 +98,7 @@ function contact(x,s) {
     if(distance>0) return shoulder[Math.min(16,Math.round(distance*8))];
   }
   if(margin<=0) return surfaces[q.e.type&8 ? 1 : 0];
-  if(margin<=3 && roadProfile(q.e).urban) return surfaces[2];
+  if(margin<=(q.e.paseo ? 4.25 : 3) && roadProfile(q.e).urban) return surfaces[2];
   return grass;
 }
 // Round the 14 cm kerb over the tyre contact arc. Its concrete strip
