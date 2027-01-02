@@ -16,6 +16,10 @@ function generate(id,angle,street,width){
     if(street && id<4 && width>=4) {
       assert([0,3,4,5,6,7,8].includes(kind));
       assert.equal(kind,wallInfo[i-i%9+1], 'a triangle cannot mix materials');
+    } else if(kind===-1){
+      assert(street && width>=4 && id>=4);
+      assert.equal(kind,wallInfo[i-i%9+1]);
+      assert(Math.abs((wallInfo[i+2]-.5)*Math.PI*2-angle)<1e-6);
     } else assert.equal(kind,street?0:1);
     assert(wallInfo[i+2]>=0 && wallInfo[i+2]<=1);
     assert(Math.abs(wallInfo[i]-(faces[i+1]-10.5))<1e-6);
@@ -82,3 +86,17 @@ console.log('Window orientation and planter supports passed');
   assert.equal(roof.faces.length,roof.colors.length);
   console.log('All four chimney faces passed');
 }
+
+for(let id=4;id<16;id++) for(const width of [4,7,11,14,21]){
+  const {faces,parts,wallInfo}=generate(id,0,true,width);
+  const depth=faces.filter((_,i)=>i%3===2).map(z=>51-z);
+  assert(Math.abs(Math.min(...depth)+.32)<1e-6);
+  assert(Math.min(...depth)>-.37,'shell must clear the vestibule');
+  assert(parts.length<120,'nearby detail pool budget');
+  assert(wallInfo.some((n,i)=>i%3===1 && n===-1));
+  if(id===8 || id===10) {
+    const curve=depth.filter((d,i)=>d<-.31 && faces[i*3+1]>11.54);
+    assert(curve.length>=12,'missing curved reveal');
+  }
+}
+console.log('60 storefront, arch and apartment cases passed');

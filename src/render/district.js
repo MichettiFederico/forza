@@ -612,7 +612,7 @@ export function district(w, t) {
             cs,
             len,
             h + 2,
-            row===0 ? 9.54 : 9.87,
+            row===0 ? 9.54 : 9.26,
             angle,
             [0xac957d, 0xbaa186, 0xbaafa0, 0xc9bdb0][row],
           );
